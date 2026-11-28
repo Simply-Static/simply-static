@@ -75,6 +75,30 @@ it( 'docks the original WordPress screen tabs and restores their position on unm
     }
 } );
 
+it( 'uses the native close action when an open Help panel loses its mobile trigger', () => {
+    const fixture = document.createElement( 'div' );
+    fixture.innerHTML = '<div id="contextual-help-wrap" tabindex="-1"></div><div id="screen-meta-links">' +
+        '<button id="contextual-help-link" aria-controls="contextual-help-wrap" aria-expanded="true">Help</button></div>';
+    document.body.appendChild( fixture );
+    const help = fixture.querySelector( 'button' );
+    const close = jest.fn();
+    help.addEventListener( 'click', close );
+    const media = Object.assign( new EventTarget(), { matches: false } );
+    window.matchMedia = () => media;
+    const { unmount } = renderDashboard();
+    try {
+        expect( close ).not.toHaveBeenCalled();
+        fixture.querySelector( '#contextual-help-wrap' ).focus();
+        media.matches = true;
+        act( () => media.dispatchEvent( new Event( 'change' ) ) );
+        expect( close ).toHaveBeenCalledTimes( 1 );
+        expect( document.activeElement ).toBe( screen.getByRole( 'button', { name: 'Search settings' } ) );
+    } finally {
+        unmount();
+        fixture.remove();
+    }
+} );
+
 it( 'links an administrator with an older Pro installation to WordPress updates', () => {
     options.pro_dashboard_update_url = '/wp-admin/update-core.php';
     renderDashboard();

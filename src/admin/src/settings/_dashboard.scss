@@ -567,11 +567,22 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-search-trigger span, .ss-search-trigger kbd { display: none; }
 }
 @media (max-width: 782px) {
+  #wpbody-content:has(#simplystatic-settings) #contextual-help-link-wrap,
+  .ss-screen-tabs:not(:has(#screen-meta-links > :not(#contextual-help-link-wrap))) { display: none; }
   .ss-workspace-header:has(.ss-screen-tabs > #screen-meta-links) {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 56px; padding-inline: 10px;
-    .ss-command-bar { display: contents; }
-    .ss-screen-tabs { margin-inline-start: auto; }
-    #screen-meta-links { padding: 0; }
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+    gap: 4px; min-height: 56px; padding: 5px 8px;
+    .ss-command-bar {
+      container-type: normal; flex: 1 0 max-content; flex-wrap: nowrap;
+      width: auto; max-width: 100%; min-height: 44px; padding: 0; margin: 0;
+    }
+    .ss-screen-tabs { align-self: center; max-width: 100%; }
+    #screen-meta-links { padding: 0; gap: 4px; }
+    #screen-meta-links .show-settings {
+      display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin: 0; padding: 0 6px;
+      border: 1px solid var(--ss-border); border-radius: 6px; font-size: 12px; line-height: 1.3;
+      &::after { padding: 0; font-size: 16px; line-height: 1; }
+    }
   }
   .ss-main-navigation { display: none; }
   .ss-menu-trigger {
@@ -593,18 +604,17 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-site-row > strong, .ss-settings-section > summary > strong { flex-basis: 8rem; }
 }
 @media (max-width: 480px) {
-  .ss-workspace-header:has(.ss-screen-tabs > #screen-meta-links) {
-    display: grid; grid-template-columns: max-content minmax(0, 1fr); row-gap: 0;
-    .ss-workspace-nav { grid-area: 1 / 1; gap: 0; }
-    .ss-menu-trigger { gap: 4px; padding-inline: 2px; }
-    .ss-screen-tabs { grid-area: 1 / 2; max-width: 100%; }
-    .ss-toolbar-actions { grid-area: 2 / 1 / 3 / -1; }
-    #screen-meta-links .show-settings { padding-inline: 6px 0; font-size: 12px; }
-  }
   .ss-command-bar { padding-inline: 10px; }
-  .ss-workspace-nav { gap: 6px; }
+  .ss-command-bar .ss-search-trigger { justify-content: center; }
+  .ss-command-bar .ss-notification-trigger { position: relative; }
+  .ss-notification-trigger .ss-bell-count {
+    position: absolute; inset-block-start: 1px; inset-inline-end: 0;
+    min-width: 15px; height: 15px; padding-inline: 3px; font-size: 10px;
+  }
 }
-@media (max-width: 370px) {
+@media (max-width: 390px) {
+  .ss-menu-trigger { justify-content: center; min-width: 40px; }
+  .ss-menu-trigger span { display: none; }
   .ss-toolbar-actions .ss-diagnostics-indicator span { display: none; }
 }
 @media (max-width: 600px) {
