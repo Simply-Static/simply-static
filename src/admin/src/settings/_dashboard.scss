@@ -1,3 +1,6 @@
+// Keep the workspace below WordPress's floated Help and Screen Options tabs.
+#simplystatic-settings { clear: both; }
+
 .plugin-settings-container {
   --ss-ink: #1e293b;
   --ss-muted: #4b5563;
@@ -550,8 +553,6 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-search-trigger span, .ss-search-trigger kbd { display: none; }
 }
 @media (max-width: 782px) {
-  // The WordPress Help and Screen Options tabs float above the plugin mount.
-  #simplystatic-settings { clear: both; }
   .ss-main-navigation { display: none; }
   .ss-menu-trigger {
     display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 8px;
