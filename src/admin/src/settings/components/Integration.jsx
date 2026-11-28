@@ -1,71 +1,60 @@
-import {Button, Card, CardHeader, Flex, FlexBlock, ToggleControl} from "@wordpress/components";
+import ProductTags from './ProductTags';
+import StudioIcon from './StudioIcon';
+import { ToggleControl } from '@wordpress/components';
+import { useState } from '@wordpress/element';
 
-const {__} = wp.i18n;
+const { __ } = wp.i18n;
 
-function Integration({integration, settings, toggleIntegration}) {
+const brandedIntegrations = new Set( [
+    'aio-seo', 'complianz', 'cookieyes', 'divi', 'elementor', 'nsg-seo-generator',
+    'rank-math', 'search-and-filter', 'seopress', 'the-events-calendar', 'yoast',
+] );
 
-    let isActive = integration.active;
-    const isPro = integration.pro;
-    const canRun = integration.can_run;
-    const alwaysActive = integration.always_active;
+const featureIcons = new Map( [
+    [ 'ss-adminbar', 'menu' ], [ 'ss-command-center', 'activity' ], [ 'ss-uam', 'lock' ],
+    [ 'environments', 'environment' ], [ 'multisite', 'copy' ], [ 'multilingual', 'language' ],
+    [ 'markdown', 'edit' ], [ 'redirection', 'link' ], [ 'static-snapshot', 'copy' ],
+] );
 
-    if (typeof settings.integrations !== 'undefined' && settings.integrations !== false) {
-        isActive = settings.integrations.indexOf(integration.id) >= 0;
-    }
-
-    let canUse = options.plan === 'pro' || !isPro;
-
-    // Auto-disable admin bar when command center is active.
-    const isAdminBar = integration.id === 'ss-adminbar';
-    let commandCenterActive = false;
-    if ( isAdminBar && typeof settings.integrations !== 'undefined' && settings.integrations !== false ) {
-        commandCenterActive = settings.integrations.indexOf( 'ss-command-center' ) >= 0;
-    }
-    const forceDisabled = isAdminBar && commandCenterActive;
-
-    return <Card>
-        <CardHeader className={'ss-integration'}>
-            <Flex align="flex-start" justify="space-between">
-                <FlexBlock style={{ flex: '0 0 70%', maxWidth: '70%' }}>
-                    <strong>
-                        {integration.name || integration.id}
-                    </strong>
-                    {integration.description !== '' && (
-                        <>
-                            <br/>
-                            {integration.description}
-                        </>
-                    )}
-                </FlexBlock>
-                <FlexBlock style={{ flex: '0 0 30%', maxWidth: '30%' }} className={'ss-align-right ss-no-shrink'}>
-                    {!canRun && <span><em>{__('Missing plugin', 'simply-static')}</em>{!canUse &&
-                        <div><Button variant="link" href={"https://simplystatic.com/pricing/"}>
-                            {__('Requires Simply Static Pro', 'simply-static')}
-                        </Button></div>}</span>}
-                    {(canRun && canUse && !alwaysActive) &&
-                        <Flex justify="flex-end" direction="column" style={{ alignItems: 'flex-end' }}>
-                            <ToggleControl
-                                className={'integration-toggle'}
-                                __nextHasNoMarginBottom
-                                checked={forceDisabled ? false : isActive}
-                                disabled={forceDisabled}
-                                onChange={(value) => {
-                                    toggleIntegration(integration.id, value);
-                                }}
-                            />
-                            {forceDisabled && <em style={{ fontSize: '12px', color: '#757575' }}>{__('Disabled by Command Center', 'simply-static')}</em>}
-                        </Flex>
-                    }
-                    {(canRun && canUse && alwaysActive) && <em>{__('Always active', 'simply-static')}</em>}
-                    {(canRun && !canUse) &&
-                        <Button variant="primary" href={"https://simplystatic.com/pricing/"}>
-                            {__('Get the Pro version', 'simply-static')}
-                        </Button>
-                    }
-                </FlexBlock>
-            </Flex>
-        </CardHeader>
-    </Card>
+function IntegrationMark( { id } ) {
+    const [ failed, setFailed ] = useState( false );
+    // The Free listing and Pro implementation share the same Search & Filter identity.
+    const brand = id === 'search-filter-pro' ? 'search-and-filter' : id;
+    const showLogo = options.integration_logos_url && brandedIntegrations.has( brand ) && !failed;
+    return <span className="ss-integration-mark" aria-hidden="true">
+        { showLogo
+            ? <img src={ options.integration_logos_url + '/' + brand + '.png' } alt=""
+                width="32" height="32" loading="lazy" onError={ () => setFailed( true ) } />
+            : <StudioIcon name={ featureIcons.get( id ) || 'settings' } /> }
+    </span>;
 }
 
-export default Integration;
+export default function Integration( { integration, settings, toggleIntegration } ) {
+    const { id, name, description, pro, can_run: canRun } = integration;
+    const selected = settings.integrations;
+    const isActive = Array.isArray( selected ) ? selected.includes( id ) : integration.active;
+    const canUse = options.plan === 'pro' || !pro;
+    const requiresStudio = id === 'static-snapshot' && !canRun;
+    const disabledByCommandCenter = id === 'ss-adminbar' && Array.isArray( selected ) && selected.includes( 'ss-command-center' );
+
+    return <article className="ss-integration">
+        <IntegrationMark id={ id } />
+        <div className="ss-integration-description">
+            <h3>{ name || id }</h3>
+            { description && <p>{ description }</p> }
+        </div>
+        <div className="ss-integration-action">
+            { requiresStudio && <ProductTags products="studio" /> }
+            { !canRun && !requiresStudio && <small>{ __( 'Missing plugin', 'simply-static' ) }</small> }
+            { !canUse && !requiresStudio && <ProductTags products="both" /> }
+            { canRun && canUse && <ToggleControl
+                aria-label={ name || id }
+                __nextHasNoMarginBottom
+                checked={ !disabledByCommandCenter && isActive }
+                disabled={ disabledByCommandCenter }
+                onChange={ value => toggleIntegration( id, value ) }
+            /> }
+            { disabledByCommandCenter && <small>{ __( 'Disabled by Command Center', 'simply-static' ) }</small> }
+        </div>
+    </article>;
+}

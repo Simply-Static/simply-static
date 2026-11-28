@@ -339,13 +339,14 @@ class Page extends Model {
 	/**
 	 * Get the number of pages for each group of status codes, e.g. 1xx, 2xx, 3xx
 	 *
+	 * @param Query|null $scope Optional export scope before searching or pagination.
 	 * @return array Assoc. array of status code to number of pages, e.g. '2' => 183
 	 */
-	public static function get_http_status_codes_summary() {
+	public static function get_http_status_codes_summary( $scope = null ) {
 		global $wpdb;
 
-		$query = 'SELECT LEFT(http_status_code, 1) AS status, COUNT(*) AS count';
-		$query .= ' FROM ' . self::table_name();
+		$fields = 'LEFT(http_status_code, 1) AS status, COUNT(*) AS count';
+		$query  = $scope ? $scope->get_raw_sql( $fields ) : 'SELECT ' . $fields . ' FROM ' . self::table_name();
 		$query .= ' GROUP BY LEFT(http_status_code, 1)';
 		$query .= ' ORDER BY status';
 

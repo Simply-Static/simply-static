@@ -691,9 +691,9 @@ class Diagnostic {
 
 			if ( ! is_string( $basic_auth_user ) || ! is_string( $basic_auth_pass ) || '' === $basic_auth_user || '' === $basic_auth_pass ) {
 				$test    = false;
-				$message = __( 'Basic Auth is enabled, but no username or password is set in Simply Static -> Settings -> Debug -> Basic Auth', 'simply-static' );
+				$message = __( 'Basic Auth is enabled, but no username or password is set in Simply Static → Settings → Basic Auth', 'simply-static' );
 			} else {
-				$message = __( 'Basic Auth is enabled, and username and password are set in Simply Static -> Settings -> Debug -> Basic Auth', 'simply-static' );
+				$message = __( 'Basic Auth is enabled, and username and password are set in Simply Static → Settings → Basic Auth', 'simply-static' );
 			}
 		}
 

@@ -93,6 +93,18 @@ describe( 'SettingsContext actions and polling', () => {
 		return useInterval.mock.calls.filter( ( [ , delay ] ) => delay === 5000 ).pop()[ 0 ];
 	}
 
+	it( 'requires a successful application response before confirming a save', async () => {
+		await renderProvider();
+		apiFetch.mockResolvedValueOnce( '{"status":409,"message":"Export active"}' );
+		await expect( currentContext.saveSettings() ).rejects.toThrow( 'Export active' );
+		apiFetch.mockResolvedValueOnce( '{}' );
+		await expect( currentContext.saveSettings() ).rejects.toThrow( 'Could not save settings.' );
+		apiFetch.mockResolvedValueOnce( '{"status":200,"message":"Ok"}' );
+		await act( async () => {
+			await expect( currentContext.saveSettings() ).resolves.toMatchObject( { shouldReload: false } );
+		} );
+	} );
+
 	it( 'keeps one status request pending across interval ticks and renders', async () => {
 		await renderProvider();
 		await act( async () => currentContext.setIsRunning( true ) );
@@ -139,6 +151,48 @@ describe( 'SettingsContext actions and polling', () => {
 		expect( currentContext.isRunning ).toBe( false );
 		expect( apiFetch.mock.calls.filter( ( [ request ] ) => request.path === '/simplystatic/v1/is-running' ) ).toHaveLength( 3 );
 	} );
+
+    it('keeps a push starting through stale idle results and submits once on a double click', async () => {
+        await renderProvider();
+        let resolveStart, resolveIdle;
+        const idle = { running: false, paused: false, last_export_result: 'done' };
+        apiFetch.mockImplementationOnce(() => new Promise(resolve => { resolveIdle = resolve; }))
+            .mockImplementationOnce(() => new Promise(resolve => { resolveStart = resolve; }));
+        let stale, request;
+        act(() => {
+            stale = currentContext.checkIfRunning();
+            request = currentContext.startPush({ blog_id: 1, type: 'export' });
+            currentContext.startPush({ blog_id: 1, type: 'export' });
+        });
+        expect(currentContext.isStarting).toBe(true);
+        expect(currentContext.isRunning).toBe(false);
+        expect(apiFetch.mock.calls.filter(([r]) => r.path.endsWith('/start-export'))).toHaveLength(1);
+        await act(async () => { resolveIdle(idle); await stale; });
+        expect(currentContext.isStarting).toBe(true);
+        apiFetch.mockResolvedValueOnce(idle);
+        await act(async () => currentContext.checkIfRunning());
+        expect(currentContext.isStarting).toBe(true);
+        apiFetch.mockResolvedValueOnce({ running: true, paused: false, progress: 7 });
+        await act(async () => { resolveStart({status: 200}); await request; });
+        expect(currentContext.isStarting).toBe(false);
+        expect(currentContext.isRunning).toBe(true);
+        expect(currentContext.lastPush.progress).toBe(7);
+    });
+
+    it('releases a rejected start and reconciles an inline completion on retry', async () => {
+        await renderProvider();
+        const failure = {status: 409, message: 'Already active'};
+        apiFetch.mockResolvedValueOnce(JSON.stringify(failure));
+        await act(async () => {
+            await expect(currentContext.startPush({})).rejects.toEqual(failure);
+        });
+        expect(currentContext.isStarting).toBe(false);
+        apiFetch.mockResolvedValueOnce({status: 200})
+            .mockResolvedValueOnce({running: false, paused: false, last_export_result: 'done', last_export_end: 'new end'});
+        await act(async () => currentContext.startPush({}));
+        expect(currentContext.isStarting).toBe(false);
+        expect(currentContext.lastExportEnd).toBe('new end');
+    });
 
 	it( 'marks portable imports and refreshes the server-sanitized settings', async () => {
 		await renderProvider();

@@ -115,7 +115,7 @@ function Sites (props) {
 
     return (
         <>
-            <table className={'wp-list-table widefat fixed striped posts simple-static-sites'}>
+            <table className="simple-static-sites">
                 <thead>
                     <tr>
                         <th>{__('Name', 'simply-static')}</th>

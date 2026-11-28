@@ -15,6 +15,7 @@ final class AdminRestTest extends UnitTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
+		$this->requireSource( 'src/class-ss-options.php' );
 		$this->requireSource( 'src/class-ss-util.php' );
 		$this->requireSource( 'src/admin/inc/class-ss-admin-rest.php' );
 
@@ -64,6 +65,63 @@ final class AdminRestTest extends UnitTestCase {
 		);
 	}
 
+	public function test_initial_link_format_is_prefilled_without_overwriting_a_configured_destination(): void {
+		WpEnv::$home_url = 'http://localhost:10026/news/';
+		WpEnv::$options['simply-static'] = array( 'integrations' => array() );
+		WpEnv::$transients['simply_static_has_build_terms'] = 0;
+		$settings = $this->rest->get_settings();
+		self::assertSame( 'http://localhost:10026/news', \Simply_Static\Options::reinstance()->get_destination_url() );
+		self::assertSame( 'absolute', $settings['destination_url_type'] );
+		self::assertSame( 'http://', $settings['destination_scheme'] );
+		self::assertSame( 'localhost:10026/news', $settings['destination_host'] );
+
+		$this->saveSettings( array( 'destination_url_type' => 'absolute', 'destination_scheme' => '//', 'destination_host' => 'static.test/press%20room', 'integrations' => array() ) );
+		self::assertSame( 'static.test/press%20room', $this->rest->get_settings()['destination_host'] );
+		self::assertSame( '//', $this->rest->get_settings()['destination_scheme'] );
+		$this->saveSettings( array( 'delivery_method' => 'zip' ) );
+		self::assertSame( 'static.test/press%20room', WpEnv::$options['simply-static']['destination_host'] );
+	}
+
+	/** @dataProvider invalidLinkFormats */
+	public function test_invalid_link_destination_is_rejected_without_changing_settings( array $destination ): void {
+		$original = array( 'delivery_method' => 'zip' );
+		WpEnv::$options['simply-static'] = $original;
+		$request = new \WP_REST_Request( $destination );
+		$response = json_decode( $this->rest->save_settings( $request ), true );
+		self::assertSame( 400, $response['status'] );
+		self::assertSame( $original, WpEnv::$options['simply-static'] );
+	}
+
+	public function invalidLinkFormats(): array {
+		return array(
+			'offline'    => array( array( 'destination_url_type' => 'offline' ) ),
+			'root'       => array( array( 'destination_url_type' => 'relative', 'relative_path' => '/' ) ),
+			'empty path' => array( array( 'destination_url_type' => 'relative', 'relative_path' => '' ) ),
+			'dot path'   => array( array( 'destination_url_type' => 'relative', 'relative_path' => '/blog/%2e%2e/' ) ),
+			'domain'     => array( array( 'destination_url_type' => 'relative', 'relative_path' => '//elsewhere.test/' ) ),
+			'query'      => array( array( 'destination_url_type' => 'absolute', 'destination_scheme' => 'https://', 'destination_host' => 'example.test/?x=1' ) ),
+		);
+	}
+
+	public function test_advanced_link_options_require_separate_opt_ins_and_keep_legacy_exports_working(): void {
+		$relative = array( 'destination_url_type' => 'relative', 'relative_path' => '/my%20blog/' );
+		$this->saveSettings( $relative );
+		self::assertSame( '/my%20blog/', WpEnv::$options['simply-static']['relative_path'] );
+		add_filter( 'ss_allow_relative_root', '__return_true' );
+		$this->saveSettings( array( 'destination_url_type' => 'relative', 'relative_path' => '/' ) );
+		$offline = array( 'destination_url_type' => 'offline' );
+		$response = json_decode( $this->rest->save_settings( new \WP_REST_Request( $offline ) ), true );
+		self::assertSame( 400, $response['status'] );
+		add_filter( 'ss_allow_offline_urls', '__return_true' );
+		$this->saveSettings( $offline );
+		remove_filter( 'ss_allow_offline_urls', '__return_true' );
+		$this->saveSettings( $offline + array( 'debugging_mode' => true ) );
+		self::assertSame( 'offline', WpEnv::$options['simply-static']['destination_url_type'] );
+		$this->saveSettings( $relative );
+		$response = json_decode( $this->rest->save_settings( new \WP_REST_Request( $offline ) ), true );
+		self::assertSame( 400, $response['status'] );
+	}
+
 	public function test_save_settings_normalizes_multiline_booleans_and_nested_unknown_arrays(): void {
 		$this->saveSettings(
 			array(
@@ -103,6 +161,19 @@ final class AdminRestTest extends UnitTestCase {
 			),
 			$saved['custom_provider']
 		);
+	}
+
+	public function test_target_picker_keeps_patterns_url_escapes_and_legacy_exclusions(): void {
+		$regex = '/(?<part>archive)\/\d+$/i';
+		$targets = "https://example.test/a%20page/\n" . $regex;
+		$rows = array( array( 'url' => 'preview' ), array( 'url' => $regex ) );
+		WpEnv::$options['simply-static'] = array( 'urls_to_exclude' => $rows, 'integrations' => array() );
+		WpEnv::$transients['simply_static_has_build_terms'] = 0;
+		self::assertSame( "preview\n" . $regex, $this->rest->get_settings()['urls_to_exclude'] );
+		$this->saveSettings( array( 'additional_urls' => $targets, 'additional_files' => $regex, 'urls_to_exclude' => $rows ) );
+		self::assertSame( $targets, WpEnv::$options['simply-static']['additional_urls'] );
+		self::assertSame( $regex, WpEnv::$options['simply-static']['additional_files'] );
+		self::assertSame( "preview\n" . $regex, WpEnv::$options['simply-static']['urls_to_exclude'] );
 	}
 
 	public function test_save_settings_normalizes_ftp_and_sftp_connection_controls(): void {

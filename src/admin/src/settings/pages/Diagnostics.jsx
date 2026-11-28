@@ -1,113 +1,48 @@
-import {
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    Dashicon,
-    Button,
-    Animate, Notice
-} from "@wordpress/components";
-import {useContext, useState} from "@wordpress/element";
-import {SettingsContext} from "../context/SettingsContext";
+import StudioIcon from '../components/StudioIcon';
+import { Button, Notice } from '@wordpress/components';
+import { useContext, useState } from '@wordpress/element';
+import { SettingsContext } from '../context/SettingsContext';
+import { getDiagnosticGroups } from '../utils/diagnostics';
 
-const {__} = wp.i18n;
+const { __, sprintf } = wp.i18n;
 
-function Diagnostics() {
-    const {configs, resetDiagnostics} = useContext(SettingsContext);
-    const [isReset, setIsReset] = useState(false);
-
-    const runResetDiagnostics = () => {
-        resetDiagnostics();
-        setIsReset(true);
-
-        setTimeout(function () {
-            window.location.reload();
-        }, 2000);
+export default function Diagnostics( { failuresOnly = false } ) {
+    const { configs, passedChecks, resetDiagnostics } = useContext( SettingsContext );
+    const [ busy, setBusy ] = useState( false );
+    const [ error, setError ] = useState( '' );
+    const groups = getDiagnosticGroups( configs );
+    const checks = groups.flatMap( group => group.checks );
+    const failed = checks.filter( item => !item.passed ).length;
+    async function run() {
+        setBusy( true );
+        setError( '' );
+        try { await resetDiagnostics(); }
+        catch { setError( __( 'Could not refresh diagnostics. Try again.', 'simply-static' ) ); }
+        finally { setBusy( false ); }
     }
-
-    const statusData = () => (
-        <div>
-            <Card>
-                <CardHeader>
-                    <b>{__('Diagnostics', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
-                    <p>
-                        {__('Our diagnostics tool provides detailed insights into your WordPress installation and server configuration and tells you exactly what needs to be optimized to get the most out of Simply Static. Click the button below to get the latest results.', 'simply-static')}
-                    </p>
-                    <p>
-                        <Button onClick={runResetDiagnostics} variant="secondary">{__('Reset Diagnostics', 'simply-static')}</Button>
-                    </p>
-                    {isReset ?
-                        <Animate type="slide-in" options={{origin: 'top'}}>
-                            {() => (
-                                <Notice status="success" isDismissible={false}>
-                                    <p>
-                                        {__('Diagnostics resetted successfully.', 'simply-static')}
-                                    </p>
-                                </Notice>
-                            )}
-                        </Animate>
-                        :
-                        ''
-                    }
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            {
-                Object.keys(configs).map(key => {
-                    const items = configs[key];
-
-                    return (
-                        <div key={key}>
-                            <Card>
-                                <CardHeader>
-                                    <b>{key}</b>
-                                </CardHeader>
-                                <CardBody>
-                                    <div>
-                                        <table style={{width: "100%", tableLayout: "fixed"}}>
-                                            <tbody className={"table-data"}>
-                                            {
-                                                Object.entries(items).map(item => {
-
-                                                    return (
-                                                        <tr className={"table-row"} key={item[0]}>
-                                                            <td className={"diagnostics-icon"}> {item[1].test ?
-                                                                <Dashicon className={"icon-yes"} icon="yes"/> :
-                                                                <Dashicon className={"icon-no"} icon="no"/>}
-                                                            </td>
-                                                            <td className={"diagnostics-test"}><b>{item[0]}</b></td>
-                                                            <td>{item[1].test}</td>
-                                                            <td className={"diagnostics-result"}> {
-                                                                item[1].test ?
-                                                                    <p>{item[1].description}</p> :
-                                                                    <p>{item[1].error}</p>
-                                                            }
-                                                            </td>
-                                                        </tr>
-                                                    )
-                                                })
-                                            }
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                            <Spacer margin={5}/>
-                        </div>
-                    )
-                })
-            }
+    return <div className="inner-settings ss-diagnostics">
+        <div className="ss-check-toolbar">
+            <div className="ss-view-switch">
+                <button type="button" aria-pressed={ !failuresOnly } onClick={ () => { window.location.hash = 'diagnostics'; } }>{ __( 'All checks', 'simply-static' ) } <b>{ checks.length }</b></button>
+                <button type="button" aria-pressed={ failuresOnly } onClick={ () => { window.location.hash = 'diagnostics?filter=issues'; } }>{ __( 'Needs attention', 'simply-static' ) } <b>{ failed }</b></button>
+            </div>
+            <Button variant="secondary" icon={ <StudioIcon name="refresh" /> } disabled={ busy } onClick={ run }>{ busy ? __( 'Checking…', 'simply-static' ) : __( 'Run checks', 'simply-static' ) }</Button>
         </div>
-    );
-
-
-    return (
-        <div className={"inner-settings"}>
-            {statusData()}
-        </div>
-    )
+        { error && <Notice status="error" isDismissible={ false }>{ error }</Notice> }
+        { !checks.length && <p role="status">{ passedChecks === 'unavailable' ? __( 'Diagnostics are unavailable.', 'simply-static' ) :
+            passedChecks === 'empty' ? __( 'No checks were returned.', 'simply-static' ) : __( 'Loading checks…', 'simply-static' ) }</p> }
+        { !!checks.length && failuresOnly && !failed && <p role="status">{ __( 'All checks passed.', 'simply-static' ) }</p> }
+        { groups.map( group => {
+            const visible = group.checks.filter( check => !failuresOnly || !check.passed );
+            if ( !visible.length ) return null;
+            return <section className="ss-panel" key={ group.title }>
+                <h2 className="ss-panel-heading">{ group.title }<small>{ sprintf( __( '%1$d of %2$d passed', 'simply-static' ), group.checks.filter( item => item.passed ).length, group.checks.length ) }</small></h2>
+                { visible.map( check => <div key={ check.name } className="ss-check-row">
+                    <StudioIcon name={ check.passed ? 'check' : 'warning' } className={ check.passed ? 'ss-check-good' : 'ss-check-bad' } />
+                    <div><strong>{ check.name }</strong><p>{ check.message }</p></div>
+                    <span className={ 'ss-status-pill ' + ( check.passed ? 'good' : 'warning' ) }>{ check.passed ? __( 'Passed', 'simply-static' ) : __( 'Needs attention', 'simply-static' ) }</span>
+                </div> ) }
+            </section>;
+        } ) }
+    </div>;
 }
-
-export default Diagnostics;

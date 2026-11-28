@@ -1,13 +1,18 @@
 import SettingsContextProvider from './context/SettingsContext';
 import SettingsPage from './components/SettingsPage';
+import { ThemeProvider } from '@chakra-ui/react';
+import { workspaceTheme } from './workspaceTheme';
 import './settings.scss';
 
 function Settings() {
 	return (
 		<SettingsContextProvider>
-			<div>
+			<ThemeProvider
+				theme={ workspaceTheme }
+				cssVarsRoot="#simplystatic-settings"
+			>
 				<SettingsPage />
-			</div>
+			</ThemeProvider>
 		</SettingsContextProvider>
 	);
 }

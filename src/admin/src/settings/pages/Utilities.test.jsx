@@ -14,7 +14,7 @@ jest.mock( '@wordpress/components', () => {
 
 	return {
 		Animate: ( { children } ) => children(),
-		Button: ( { children, isBusy, ...props } ) =>
+		Button: ( { children, isBusy, isDestructive, ...props } ) =>
 			React.createElement( 'button', props, children ),
 		Card: wrap( 'section' ),
 		CardBody: wrap( 'div' ),

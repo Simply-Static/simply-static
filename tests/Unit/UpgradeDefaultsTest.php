@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Simply_Static\Tests\Unit;
 
 use Simply_Static\Tests\Support\UnitTestCase;
+use Simply_Static\Tests\Support\WpTestEnvironment as WpEnv;
 use Simply_Static\Upgrade_Handler;
 
 final class UpgradeDefaultsTest extends UnitTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
+		$this->requireSource( 'src/class-ss-options.php' );
 		$this->requireSource( 'src/class-ss-upgrade-handler.php' );
 	}
 
@@ -67,6 +69,14 @@ final class UpgradeDefaultsTest extends UnitTestCase {
 			self::assertArrayHasKey( $key, $defaults );
 			self::assertSame( $type, gettype( $defaults[ $key ] ), $key );
 		}
+	}
+
+	public function test_new_site_defaults_to_its_public_wordpress_address(): void {
+		WpEnv::$home_url = 'http://localhost:10026/magazine/';
+		$defaults = Upgrade_Handler::get_default_options();
+		self::assertSame( 'absolute', $defaults['destination_url_type'] );
+		self::assertSame( 'http://', $defaults['destination_scheme'] );
+		self::assertSame( 'localhost:10026/magazine', $defaults['destination_host'] );
 	}
 
 	public function test_security_sensitive_defaults_are_disabled_or_empty(): void {

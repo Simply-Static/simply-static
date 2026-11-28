@@ -1,35 +1,19 @@
-import {
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    __experimentalNumberControl as NumberControl,
-    Notice,
-    Animate,
-    TextControl, SelectControl, TextareaControl, ToggleControl, Modal, Flex, FlexItem, ExternalLink
-} from "@wordpress/components";
+import TargetField from "../components/TargetField";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import SettingsSection from "../components/SettingsSection";
+import { Button, __experimentalSpacer as Spacer, __experimentalNumberControl as NumberControl, Notice, TextControl, SelectControl, ToggleControl, Modal, Flex, FlexItem } from "@wordpress/components";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
 
 const {__} = wp.i18n;
 
 function SearchSettings() {
-    const {settings, updateSetting, saveSettings, settingsSaved, setSettingsSaved, isPro} = useContext(SettingsContext);
+    const {settings, updateSetting, isPro} = useContext(SettingsContext);
     const [useSearch, setUseSearch] = useState(false);
     const [searchType, setSearchType] = useState('fuse');
     const [isMetaModalOpen, setMetaModalOpen] = useState(false);
     const openMetaModal = () => setMetaModalOpen(true);
     const closeMetaModal = () => setMetaModalOpen(false);
-
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
-    }
 
     useEffect(() => {
         if (Object.prototype.hasOwnProperty.call(settings, 'use_search')) {
@@ -46,30 +30,12 @@ function SearchSettings() {
     // Default is now: submit button disabled by default (false)
     const showSubmit = (settings.search_show_submit ?? settings.search_fuse_show_submit ?? false);
 
-    return (<div className={"inner-settings"}>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Search', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+    return (<div className="inner-settings ss-panel-list">
+        <SettingsSection title={__('Search', 'simply-static')} hint={__('Let visitors search published content.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <ToggleControl
                     label={__('Use search?', 'simply-static')}
                     __nextHasNoMarginBottom
-                    help={
-                        useSearch
-                            ? __('Use search on your static website.', 'simply-static')
-                            : __('Don\'t use search on your static website.', 'simply-static')
-                    }
+                    help={__('Build an index so visitors can search without contacting WordPress.', 'simply-static')}
                     disabled={('free' === options.plan || !isPro())}
                     checked={useSearch}
                     onChange={(value) => {
@@ -80,7 +46,7 @@ function SearchSettings() {
                 <SelectControl
                     label={__('Search Type', 'simply-static')}
                     value={searchType}
-                    help={__('Decide which search type you want to use. Fuse runs locally based on a file, and Algolia is an external API service.', 'simply-static')}
+                    help={__('Fuse.js searches a file bundled with the site. Algolia uses a hosted index and needs API credentials.', 'simply-static')}
                     __next40pxDefaultSize
                     __nextHasNoMarginBottom
                     options={[
@@ -164,8 +130,7 @@ function SearchSettings() {
                         />
                     </>
                 )}
-            </CardBody>
-        </Card>
+            </SettingsSection>
         <>
             {isMetaModalOpen && (
                 <Modal title={__('How to select data with meta tags', 'simply-static')} onRequestClose={closeMetaModal}>
@@ -190,22 +155,8 @@ function SearchSettings() {
                     </p>
                 </Modal>
             )}
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <Flex>
-                        <FlexItem>
-                            <b>{__('Indexing', 'simply-static')}</b>
-                        </FlexItem>
-                        {('free' === options.plan || !isPro()) &&
-                            <FlexItem>
-                                <ExternalLink
-                                    href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                            </FlexItem>
-                        }
-                    </Flex>
-                </CardHeader>
-                <CardBody>
+
+            <SettingsSection title={__('Indexing', 'simply-static')} hint={__('Choose the content visitors can find.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                     <TextControl
                         label={__('CSS selector for title', 'simply-static')}
                         type={"text"}
@@ -268,10 +219,9 @@ function SearchSettings() {
                         }}
                     />
 
-                    <TextareaControl
+                    <TargetField id="ss-search-excludable" kind="urls"
                         label={__('Exclude URLs', 'simply-static')}
                         placeholder={"author\narchive\ncategory"}
-                        __nextHasNoMarginBottom
                         help={__('Exclude URLs from indexing (one per line). You can use full URLs, parts of a URL, or plain words (such as stop words).', 'simply-static')}
                         disabled={('free' === options.plan || !isPro())}
                         value={settings.search_excludable}
@@ -279,27 +229,12 @@ function SearchSettings() {
                             updateSetting('search_excludable', excludes);
                         }}
                     />
-                </CardBody>
-            </Card>
+                </SettingsSection>
         </>
         {searchType === 'fuse' &&
             <>
-                <Spacer margin={5}/>
-                <Card>
-                    <CardHeader>
-                        <Flex>
-                            <FlexItem>
-                                <b>{__('Fuse.js', 'simply-static')}</b>
-                            </FlexItem>
-                            {('free' === options.plan || !isPro()) &&
-                                <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                                </FlexItem>
-                            }
-                        </Flex>
-                    </CardHeader>
-                    <CardBody>
+
+                <SettingsSection title={__('Fuse.js', 'simply-static')} hint={__('Connect the local search index to your theme.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                         <TextControl
                             label={__('CSS selector', 'simply-static')}
                             type={"text"}
@@ -315,7 +250,7 @@ function SearchSettings() {
                         <Notice status="warning" isDismissible={false}>
                             {__('If you have multiple search elements with different CSS selectors, separate them by a comma (,) such as: .search-form, .custom-search-form', 'simply-static')}
                         </Notice>
-                        <Spacer margin={5} />
+
                         <NumberControl
                             label={__('Threshold', 'simply-static')}
                             isShiftStepEnabled={ true }
@@ -332,7 +267,7 @@ function SearchSettings() {
                                 updateSetting('fuse_threshold', threshold);
                             }}
                         />
-                        <Spacer margin={5} />
+
                         <ToggleControl
                             label={__('Use Extended Search', 'simply-static')}
                             __nextHasNoMarginBottom
@@ -353,7 +288,7 @@ function SearchSettings() {
                                 updateSetting('fuse_ignore_location', value);
                             }}
                         />
-                        <Spacer margin={5} />
+
                         <h4>{__('Weight', 'simply-static')}</h4>
                         <p>{__('Weighted search allows you to prioritize certain fields in your search results. A higher weight means results matching that field will appear higher in the results list. Default weight is 1.', 'simply-static')}</p>
                         <Spacer margin={3} />
@@ -410,29 +345,14 @@ function SearchSettings() {
                                 />
                             </FlexItem>
                         </Flex>
-                    </CardBody>
-                </Card>
+                    </SettingsSection>
             </>
         }
 
         {searchType === 'algolia' &&
             <>
-                <Spacer margin={5}/>
-                <Card>
-                    <CardHeader>
-                        <Flex>
-                            <FlexItem>
-                                <b>{__('Algolia API', 'simply-static')}</b>
-                            </FlexItem>
-                            {('free' === options.plan || !isPro()) &&
-                                <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                                </FlexItem>
-                            }
-                        </Flex>
-                    </CardHeader>
-                    <CardBody>
+
+                <SettingsSection title={__('Algolia API', 'simply-static')} hint={__('Connect your Algolia account and search form.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                         <TextControl
                             label={__('Application ID', 'simply-static')}
                             type={"password"}
@@ -499,29 +419,13 @@ function SearchSettings() {
                         <Notice status="warning" isDismissible={false}>
                             {__('If you have multiple search elements with different CSS selectors, separate them by a comma (,) such as: .search-form, .custom-search-form', 'simply-static')}
                         </Notice>
-                    </CardBody>
-                </Card>
+                    </SettingsSection>
             </>
         }
-        <Spacer margin={5}/>
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
+
         <div className={"save-settings"}>
             {'pro' === options.plan && isPro() &&
-                <Button onClick={setSavingSettings}
-                        variant="primary">{__('Save Settings', 'simply-static')}</Button>
+                <SaveSettingsButton />
             }
         </div>
     </div>)

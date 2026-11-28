@@ -106,10 +106,6 @@ msgstr "Export ansehen"
 msgid "Simply Static Pro"
 msgstr "Simply Static Pro"
 
-#: src/admin/inc/class-ss-admin-dashboard-widget.php:281
-msgid "GitHub & CDN deployment, forms, search, and more."
-msgstr "Deployment über GitHub und CDN, Formulare, Suche und mehr."
-
 #: src/admin/inc/class-ss-admin-dashboard-widget.php:284
 #: src/admin/inc/class-ss-admin-settings.php:212
 #: src/admin/inc/class-ss-admin-settings.php:252
@@ -119,10 +115,6 @@ msgstr "Deployment über GitHub und CDN, Formulare, Suche und mehr."
 #: src/admin/src/settings/pages/DeploymentSettings.jsx:218
 msgid "Static Studio"
 msgstr "Static Studio"
-
-#: src/admin/inc/class-ss-admin-dashboard-widget.php:285
-msgid "WordPress operations with Site Health, reports, uptime, performance checks, and hosting."
-msgstr "WordPress-Betrieb mit Website-Zustand, Berichten, Verfügbarkeits- und Leistungsprüfungen sowie Hosting."
 
 #: src/admin/inc/class-ss-admin-dashboard-widget.php:301
 #: src/admin/src/settings/pages/DeploymentSettings.jsx:48
@@ -1782,15 +1774,6 @@ msgstr "Log löschen"
 msgid "Log file cleared."
 msgstr "Log-Datei erfolgreich geleert."
 
-#. translators: %s: Black Friday coupon code.
-#: src/admin/src/settings/components/Marketing/BFBanner.jsx:67
-msgid "BLACK FRIDAY: Upgrade to Simply Static Pro and save 25%% with code %s."
-msgstr "BLACK FRIDAY: Wechsle zu Simply Static Pro und spare mit dem Code %s 25 %%."
-
-#: src/admin/src/settings/components/Marketing/BFBanner.jsx:78
-msgid "Buy now"
-msgstr "Jetzt kaufen"
-
 #: src/admin/src/settings/components/OperationsMode.jsx:19
 msgid "The operations mode request could not be completed."
 msgstr "Die Anfrage für den Betriebsmodus konnte nicht abgeschlossen werden."
@@ -1923,10 +1906,6 @@ msgstr "Zentrales Dashboard für alle Websites"
 #: src/admin/src/settings/components/PromoSidebar.jsx:49
 msgid "Automated WordPress migration"
 msgstr "Automatisierte WordPress-Migration"
-
-#: src/admin/src/settings/components/PromoSidebar.jsx:50
-msgid "Site health, security, and performance checks"
-msgstr "Prüfungen von Website-Zustand, Sicherheit und Leistung"
 
 #: src/admin/src/settings/components/PromoSidebar.jsx:59
 msgid "Start 14-Day Free Trial →"
@@ -2427,10 +2406,6 @@ msgstr "Mehr über Static Studio erfahren"
 #: src/admin/src/settings/pages/DeploymentSettings.jsx:257
 msgid "ZIP"
 msgstr "ZIP"
-
-#: src/admin/src/settings/pages/DeploymentSettings.jsx:261
-msgid "Get a download link in the activity log once the static export has finished."
-msgstr "Du bekommst einen Download-Link im Aktivitätsprotokoll angezeigt sobald der Export abgeschlossen ist."
 
 #: src/admin/src/settings/pages/DeploymentSettings.jsx:274
 #: src/admin/src/settings/pages/GeneralSettings.jsx:370
@@ -4487,3 +4462,1066 @@ msgstr "Einzeln"
 #: src/admin/src/settings/pages/Workflow.jsx:504
 msgid "Payload includes event, site_url, export_type, identifiers (when available), timestamp, and success."
 msgstr "Der Payload umfasst Ereignis, site_url, export_type, IDs (sofern verfügbar), Zeitstempel und Erfolg."
+
+#: src/admin/src/settings/pages/Generate.jsx:22
+msgid "Status unavailable"
+msgstr "Status nicht verfügbar"
+
+#: src/admin/src/settings/pages/Generate.jsx:24
+msgid "Push paused"
+msgstr "Push pausiert"
+
+#: src/admin/src/settings/pages/Generate.jsx:25
+msgid "Pushing changes"
+msgstr "Änderungen werden veröffentlicht"
+
+#: src/admin/src/settings/pages/Generate.jsx:26
+msgid "Checking status…"
+msgstr "Status wird geprüft …"
+
+#: src/admin/src/settings/pages/Generate.jsx:27
+msgid "Push failed"
+msgstr "Push fehlgeschlagen"
+
+#: src/admin/src/settings/pages/Generate.jsx:28
+msgid "Push cancelled"
+msgstr "Push abgebrochen"
+
+#: src/admin/src/settings/pages/Generate.jsx:29
+msgid "Push completed"
+msgstr "Push abgeschlossen"
+
+#: src/admin/src/settings/pages/Generate.jsx:30
+msgid "Push ended"
+msgstr "Push beendet"
+
+#: src/admin/src/settings/pages/Generate.jsx:30
+msgid "No pushes yet"
+msgstr "Noch kein Push"
+
+#: src/admin/src/settings/pages/Generate.jsx:47
+msgid "Push progress"
+msgstr "Push-Fortschritt"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:61 src/admin/src/settings/pages/Generate.jsx:57
+msgid "Checking for changes…"
+msgstr "Änderungen werden geprüft …"
+
+#: src/admin/src/settings/pages/Generate.jsx:59
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
+#: src/admin/src/settings/pages/Generate.jsx:60
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:66 src/admin/src/settings/pages/Generate.jsx:65
+msgid "Review Full Site requirement"
+msgstr "Grund für vollständigen Export ansehen"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:67 src/admin/src/settings/pages/Generate.jsx:65
+msgid "Review changes"
+msgstr "Änderungen ansehen"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:63 src/admin/src/settings/pages/Generate.jsx:68
+msgid "No pending changes"
+msgstr "Keine ausstehenden Änderungen"
+
+#: src/admin/src/settings/pages/Generate.jsx:71
+msgid "Unpushed changes"
+msgstr "Unveröffentlichte Änderungen"
+
+#: src/admin/src/settings/pages/Generate.jsx:96
+#, js-format
+msgid "Review %d HTTP error"
+msgid_plural "Review %d HTTP errors"
+msgstr[0] "%d HTTP-Fehler ansehen"
+msgstr[1] "%d HTTP-Fehler ansehen"
+
+#: src/admin/src/settings/pages/Generate.jsx:110
+msgid "Your role does not have access to push activity."
+msgstr "Deine Rolle hat keinen Zugriff auf die Push-Aktivität."
+
+#: src/admin/src/settings/components/ActivityLog.jsx:187
+msgid "Could not refresh push activity."
+msgstr "Die Push-Aktivität konnte nicht aktualisiert werden."
+
+#: src/admin/src/settings/components/ActivityLog.jsx:201
+msgid "No push activity yet"
+msgstr "Noch keine Push-Aktivität"
+
+#: src/admin/src/settings/components/ActivityLog.jsx:202
+msgid "Export steps appear here as your site is generated."
+msgstr "Während deine Website generiert wird, erscheinen hier die Exportschritte."
+
+#: src/admin/src/settings/components/ExportLog.jsx:332
+msgid "Search URLs…"
+msgstr "URLs durchsuchen …"
+
+#: src/admin/src/settings/components/ExportLog.jsx:337
+msgid "HTTP errors only"
+msgstr "Nur HTTP-Fehler"
+
+#: src/admin/src/settings/components/ExportLog.jsx:351
+msgid "No URLs match these filters."
+msgstr "Keine URLs entsprechen diesen Filtern."
+
+#: src/admin/src/settings/components/ExportLog.jsx:351
+msgid "Exported URLs will appear here after a push."
+msgstr "Nach einem Push erscheinen hier die exportierten URLs."
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:18
+msgid "WordPress site"
+msgstr "WordPress-Website"
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:48
+msgid "Simply Static dashboard"
+msgstr "Simply-Static-Dashboard"
+
+#: src/admin/src/settings/components/WorkspaceSearch.jsx:67 src/admin/src/settings/components/WorkspaceSearch.jsx:70 src/admin/src/settings/components/WorkspaceHeader.jsx:49 src/admin/src/settings/components/WorkspaceHeader.jsx:50
+msgid "Search settings"
+msgstr "Einstellungen durchsuchen"
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:56
+msgid "Site tools"
+msgstr "Website-Werkzeuge"
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:61
+msgid "Download debug log"
+msgstr "Debug-Protokoll herunterladen"
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:81
+msgid "View static site"
+msgstr "Statische Website ansehen"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:13
+#, js-format
+msgid "%d unpushed change"
+msgid_plural "%d unpushed changes"
+msgstr[0] "%d unveröffentlichte Änderung"
+msgstr[1] "%d unveröffentlichte Änderungen"
+
+#: src/admin/src/settings/components/PendingChangesModal.jsx:30 src/admin/src/settings/components/NotificationCenter.jsx:16
+msgid "Media"
+msgstr "Medien"
+
+#: src/admin/src/settings/components/PendingChangesModal.jsx:32 src/admin/src/settings/components/NotificationCenter.jsx:17
+msgid "Deleted"
+msgstr "Gelöscht"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:19
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:42 src/admin/src/settings/components/NotificationCenter.jsx:53
+msgid "Full Site push required"
+msgstr "Vollständiger Export erforderlich"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:50
+msgid "Refresh notifications"
+msgstr "Benachrichtigungen aktualisieren"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:54
+msgid "A site-wide change requires a Full Site export to refresh all affected pages and archives."
+msgstr "Eine websiteweite Änderung erfordert einen vollständigen Export, um alle betroffenen Seiten und Archive zu aktualisieren."
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:59
+msgid "WordPress changes waiting for your next push."
+msgstr "Diese WordPress-Änderungen warten auf deinen nächsten Push."
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:60
+msgid "Changes could not be checked. Refresh notifications to try again."
+msgstr "Die Änderungen konnten nicht geprüft werden. Aktualisiere die Benachrichtigungen, um es erneut zu versuchen."
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:63
+msgid "Tracked changes will appear here."
+msgstr "Hier erscheinen erfasste Änderungen."
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:66
+#, js-format
+msgid "Review %d unpushed change"
+msgid_plural "Review %d unpushed changes"
+msgstr[0] "%d unveröffentlichte Änderung ansehen"
+msgstr[1] "%d unveröffentlichte Änderungen ansehen"
+
+#: src/admin/inc/class-ss-admin-settings.php:156 src/admin/inc/class-ss-admin-settings.php:157 src/admin/src/settings/components/SettingsPage.jsx:33 src/admin/src/settings/components/SettingsPage.jsx:34 src/admin/src/settings/components/SettingsPage.jsx:205
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:34
+msgid "Site overview"
+msgstr "Website-Übersicht"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:29
+msgid "Set up the links, pages, and files in your static export."
+msgstr "Lege die Links, Seiten und Dateien für deinen statischen Export fest."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:30
+msgid "Deployment"
+msgstr "Bereitstellung"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:30
+msgid "Choose where each push delivers your static site."
+msgstr "Lege fest, wohin deine statische Website bei einem Push übertragen wird."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:31
+msgid "Keep forms and comments working after publication."
+msgstr "Richte Formulare und Kommentare für die veröffentlichte Website ein."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:32
+msgid "Set up search for visitors to your published site."
+msgstr "Richte die Suche für Besucher deiner veröffentlichten Website ein."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:33
+msgid "Optimization"
+msgstr "Optimierung"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:33
+msgid "Choose how your site loads scripts, styles, and images."
+msgstr "Lege fest, wie deine Website Skripte, Stylesheets und Bilder lädt."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:34
+msgid "Choose which WordPress paths and metadata appear in exported pages."
+msgstr "Wähle, welche WordPress-Pfade und Metadaten auf exportierten Seiten erscheinen."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:35
+msgid "Choose when to publish and what to update with each push."
+msgstr "Lege fest, wann veröffentlicht wird und was jeder Push aktualisiert."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:36
+msgid "User access"
+msgstr "Benutzerzugriff"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:36
+msgid "Choose the minimum WordPress role for each setting and action."
+msgstr "Wähle für jede Einstellung und Aktion die erforderliche WordPress-Rolle."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:39
+msgid "Connect the plugins and services your static site uses."
+msgstr "Verbinde die Plugins und Dienste für deine statische Website."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:45
+msgid "Back up, transfer, or recover your configuration."
+msgstr "Sichere, übertrage oder restauriere deine Konfiguration."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:46
+msgid "Trace a failed push or adjust how WordPress runs the exporter."
+msgstr "Untersuche einen fehlgeschlagenen Push oder passe an, wie WordPress den Export ausführt."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:142 src/admin/src/settings/components/SettingsPage.jsx:150
+msgid "Simply Static sections"
+msgstr "Simply-Static-Bereiche"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:143
+msgid "Section"
+msgstr "Bereich"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:205
+msgid "Network dashboard"
+msgstr "Netzwerk-Dashboard"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:164
+msgid "Some diagnostic checks need attention before your next push."
+msgstr "Prüfe vor dem nächsten Push die Hinweise in der Diagnose."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:165
+msgid "Review diagnostics"
+msgstr "Diagnose ansehen"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:169
+msgid "Simply Static Pro is installed. Check your Pro connection to use its features."
+msgstr "Simply Static Pro ist installiert. Prüfe deine Pro-Verbindung, um die Funktionen zu nutzen."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:181
+#, js-format
+msgid "“%s” is available with a different configuration on this screen."
+msgstr "„%s“ ist auf dieser Seite mit einer anderen Konfiguration verfügbar."
+
+#: src/admin/src/settings/pages/DeploymentSettings.jsx:198
+msgid "After the push finishes, download your ZIP from the Activity Log on the Dashboard."
+msgstr "Lade nach dem Push deine ZIP-Datei im Aktivitätsprotokoll auf dem Dashboard herunter."
+
+#: src/admin/src/settings/components/ActivityLog.jsx:217
+msgid "Show all activity"
+msgstr "Alle Aktivitäten anzeigen"
+
+#: src/admin/src/settings/pages/Generate.jsx:56
+msgid "Diagnostics are unavailable."
+msgstr "Die Diagnose ist nicht verfügbar."
+
+#: src/admin/src/settings/pages/Generate.jsx:57
+#, js-format
+msgid "%1$d of %2$d passed"
+msgstr "%1$d von %2$d bestanden"
+
+#: src/admin/src/settings/pages/Generate.jsx:58
+msgid "No checks were returned."
+msgstr "Es wurden keine Prüfergebnisse zurückgegeben."
+
+#: src/admin/src/settings/pages/Generate.jsx:58
+msgid "Loading checks…"
+msgstr "Prüfergebnisse werden geladen …"
+
+#: src/admin/src/settings/pages/Generate.jsx:62
+msgid "Review issues"
+msgstr "Probleme prüfen"
+
+#: src/admin/src/settings/pages/Generate.jsx:62
+msgid "View diagnostics"
+msgstr "Diagnose ansehen"
+
+#: src/admin/src/settings/pages/Generate.jsx:107
+msgid "Push status"
+msgstr "Push-Status"
+
+#: src/admin/src/settings/pages/Generate.jsx:121
+#, js-format
+msgid "%d URL"
+msgid_plural "%d URLs"
+msgstr[0] "%d URL"
+msgstr[1] "%d URLs"
+
+#: src/admin/src/settings/pages/FormSettings.jsx:144
+msgid "Collect submissions from your static pages."
+msgstr "Empfange Formulareinsendungen von deinen statischen Seiten."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:148
+msgid "Connect a form to accept submissions from the exported site."
+msgstr "Verbinde ein Formular, um Einsendungen von der exportierten Website zu empfangen."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:160
+msgid "Keep a copy of submissions in WordPress when using the Simply Static webhook."
+msgstr "Speichere beim Einsatz des Simply-Static-Webhooks eine Kopie der Einsendungen in WordPress."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:187
+msgid "Manage form connections"
+msgstr "Formularverbindungen verwalten"
+
+#: src/admin/src/settings/pages/FormSettings.jsx:195
+msgid "Accept replies and send visitors to a confirmation page."
+msgstr "Erlaube Antworten und leite Besucher auf eine Bestätigungsseite weiter."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:199
+msgid "Send comments from published pages back to WordPress."
+msgstr "Sende Kommentare von veröffentlichten Seiten an WordPress."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:211
+msgid "Select a redirect page"
+msgstr "Weiterleitungsseite auswählen"
+
+#: src/admin/src/settings/pages/FormSettings.jsx:213
+msgid "Send visitors here while the page rebuilds with their comment."
+msgstr "Leite Besucher hierhin weiter, während die Seite mit ihrem Kommentar neu erstellt wird."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:228
+msgid "Protect submissions with a verification service."
+msgstr "Schütze Formulare mit einem Verifizierungsdienst."
+
+#: src/admin/src/settings/pages/FormSettings.jsx:229
+msgid "Choose a service and enter its keys to verify submissions."
+msgstr "Wähle einen Dienst und gib seine Schlüssel ein, um Einsendungen zu prüfen."
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:70
+msgid "Breadcrumb"
+msgstr "Navigationspfad"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:33
+msgid "No suggestions found. You can add your own value."
+msgstr "Keine Vorschläge gefunden. Du kannst einen eigenen Wert hinzufügen."
+
+#: src/admin/src/settings/components/BuildTargets.jsx:36
+msgid "Suggestions are unavailable. You can still enter a value."
+msgstr "Vorschläge sind nicht verfügbar. Du kannst einen eigenen Wert eingeben."
+
+#: src/admin/src/settings/components/BuildTargets.jsx:72
+msgid "Edit as text"
+msgstr "Als Text bearbeiten"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:72
+msgid "Use suggestions"
+msgstr "Vorschläge verwenden"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:74
+msgid "Find a media file or its folder, or enter a file or directory path."
+msgstr "Suche eine Mediendatei oder ihren Ordner oder gib einen Datei- oder Verzeichnispfad ein."
+
+#: src/admin/src/settings/components/BuildTargets.jsx:75
+msgid "Find a published page or enter a URL. Wildcard patterns are supported."
+msgstr "Suche eine veröffentlichte Seite oder gib eine URL ein. Platzhalter werden unterstützt."
+
+#: src/admin/src/settings/components/BuildTargets.jsx:76
+msgid "One per line"
+msgstr "Ein Eintrag pro Zeile"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:85
+msgid "Search media or enter a path…"
+msgstr "Medien suchen oder Pfad eingeben …"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:85
+msgid "Search pages or enter a URL…"
+msgstr "Seiten suchen oder URL eingeben …"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:96
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: src/admin/src/settings/components/BuildTargets.jsx:100
+#, js-format
+msgid "Remove %s"
+msgstr "%s entfernen"
+
+#: src/admin/src/settings/components/ActivityLog.jsx:234
+msgid "Preparing your push"
+msgstr "Dein Push wird vorbereitet"
+
+#: src/admin/src/settings/components/ActivityLog.jsx:235
+msgid "The first export steps will appear here automatically."
+msgstr "Die ersten Exportschritte erscheinen hier automatisch."
+
+#: src/admin/src/settings/components/GenerateButtons.jsx:13 src/admin/src/settings/pages/Builds.jsx:185 src/admin/src/settings/pages/Generate.jsx:24
+msgid "Starting push…"
+msgstr "Push startet …"
+
+#: src/admin/src/settings/components/MobileNavigation.jsx:21
+msgid "Dashboard navigation"
+msgstr "Dashboard-Navigation"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:40
+msgid "Password-protect the WordPress site you publish from and give the exporter access."
+msgstr "Schütze die WordPress-Website, von der aus du veröffentlichst, mit einem Passwort und gewähre dem Exporter Zugriff."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:48
+msgid "Publish a saved selection of pages and files together."
+msgstr "Veröffentliche eine gespeicherte Auswahl von Seiten und Dateien gemeinsam."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:196
+msgid "Pending changes"
+msgstr "Ausstehende Änderungen"
+
+#: src/admin/src/settings/components/SettingsPage.jsx:198 src/admin/src/settings/pages/Builds.jsx:167
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+#: src/admin/src/settings/components/ExportLog.jsx:349
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+#: src/admin/src/settings/components/Site.jsx:53 src/admin/src/settings/context/SettingsContext.jsx:179
+msgid "The export could not be started. Please try again."
+msgstr "Der Export konnte nicht gestartet werden. Versuche es erneut."
+
+#: src/admin/src/settings/components/Site.jsx:54
+msgid "Rollback in progress. Please wait before starting an export."
+msgstr "Wiederherstellung läuft. Warte, bevor du einen Export startest."
+
+#: src/admin/src/settings/components/Site.jsx:144
+msgid "Site settings"
+msgstr "Website-Einstellungen"
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:24 src/admin/src/settings/pages/Generate.jsx:87
+msgid "Changes could not be checked."
+msgstr "Die Änderungen konnten nicht geprüft werden."
+
+#: src/admin/src/settings/components/NotificationCenter.jsx:72 src/admin/src/settings/pages/Generate.jsx:75
+msgid "Review Changes"
+msgstr "Änderungen prüfen"
+
+#: src/admin/src/settings/pages/Builds.jsx:18 src/admin/src/settings/pages/Builds.jsx:74 src/admin/src/settings/pages/Builds.jsx:155
+msgid "The build action could not be completed."
+msgstr "Die Build-Aktion konnte nicht abgeschlossen werden."
+
+#: src/admin/src/settings/pages/Builds.jsx:43
+msgid "Leave without saving your build changes?"
+msgstr "Diese Seite verlassen, ohne die Änderungen am Build zu speichern?"
+
+#: src/admin/src/settings/pages/Builds.jsx:52
+msgid "Add the value in the search field or clear it before saving."
+msgstr "Füge den Wert im Suchfeld hinzu oder leere das Feld vor dem Speichern."
+
+#: src/admin/src/settings/pages/Builds.jsx:56
+#, js-format
+msgid "Delete the saved build “%s” and its post assignments? Published files will stay on the static site."
+msgstr "Den gespeicherten Build „%s“ und seine Beitragszuweisungen löschen? Veröffentlichte Dateien bleiben auf der statischen Website."
+
+#: src/admin/src/settings/pages/Builds.jsx:57
+#, js-format
+msgid "Delete the published files for “%s” from the static site? This cannot be undone."
+msgstr "Die veröffentlichten Dateien für „%s“ von der statischen Website löschen? Das lässt sich nicht rückgängig machen."
+
+#: src/admin/src/settings/pages/Builds.jsx:71
+msgid "Build deleted."
+msgstr "Build gelöscht."
+
+#: src/admin/src/settings/pages/Builds.jsx:71
+msgid "Build saved."
+msgstr "Build gespeichert."
+
+#: src/admin/src/settings/pages/Builds.jsx:71
+msgid "Published files deleted."
+msgstr "Veröffentlichte Dateien gelöscht."
+
+#: src/admin/src/settings/pages/Builds.jsx:92
+msgid "All builds"
+msgstr "Alle Builds"
+
+#: src/admin/src/settings/pages/Builds.jsx:96 src/admin/src/settings/pages/Builds.jsx:175
+msgid "Create build"
+msgstr "Build erstellen"
+
+#: src/admin/src/settings/pages/Builds.jsx:96
+msgid "Edit build"
+msgstr "Build bearbeiten"
+
+#: src/admin/src/settings/pages/Builds.jsx:97
+msgid "Save build"
+msgstr "Build speichern"
+
+#: src/admin/src/settings/pages/Builds.jsx:97
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+#: src/admin/src/settings/pages/Builds.jsx:100 src/admin/src/settings/pages/Builds.jsx:177
+msgid "Build name"
+msgstr "Build-Name"
+
+#: src/admin/src/settings/pages/Builds.jsx:101
+msgid "Parent build"
+msgstr "Übergeordneter Build"
+
+#: src/admin/src/settings/pages/Builds.jsx:102
+msgid "None"
+msgstr "Keiner"
+
+#: src/admin/src/settings/pages/Builds.jsx:105
+msgid "Files and directories"
+msgstr "Dateien und Verzeichnisse"
+
+#: src/admin/src/settings/pages/Builds.jsx:109
+msgid "Include page assets"
+msgstr "Seitenressourcen einbeziehen"
+
+#: src/admin/src/settings/pages/Builds.jsx:109
+msgid "Push stylesheets, scripts, and images referenced by these pages."
+msgstr "Übertrage Stylesheets, Skripte und Bilder, auf die diese Seiten verweisen."
+
+#: src/admin/src/settings/pages/Builds.jsx:112
+msgid "Delete build"
+msgstr "Build löschen"
+
+#: src/admin/src/settings/pages/Builds.jsx:113
+msgid "Delete published files"
+msgstr "Veröffentlichte Dateien löschen"
+
+#: src/admin/src/settings/pages/Builds.jsx:116
+msgid "Loading build…"
+msgstr "Build wird geladen …"
+
+#: src/admin/src/settings/pages/Builds.jsx:139
+msgid "Could not load builds."
+msgstr "Die Builds konnten nicht geladen werden."
+
+#: src/admin/src/settings/pages/Builds.jsx:153
+#, js-format
+msgid "Push started for “%s”."
+msgstr "Push für „%s“ gestartet."
+
+#: src/admin/src/settings/pages/Builds.jsx:173
+msgid "Search builds"
+msgstr "Builds durchsuchen"
+
+#: src/admin/src/settings/pages/Builds.jsx:174
+msgid "Search builds…"
+msgstr "Builds durchsuchen …"
+
+#: src/admin/src/settings/pages/Builds.jsx:176
+msgid "Loading builds…"
+msgstr "Builds werden geladen …"
+
+#: src/admin/src/settings/pages/Builds.jsx:177 src/admin/src/settings/pages/Builds.jsx:180
+msgid "Assigned posts"
+msgstr "Zugewiesene Beiträge"
+
+#: src/admin/src/settings/pages/Builds.jsx:177 src/admin/src/settings/pages/Builds.jsx:182
+msgid "File paths"
+msgstr "Dateipfade"
+
+#: src/admin/src/settings/pages/Builds.jsx:183
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/admin/src/settings/pages/Builds.jsx:186
+msgid "Create your first build"
+msgstr "Erstelle deinen ersten Build"
+
+#: src/admin/src/settings/pages/Builds.jsx:186
+msgid "No matching builds"
+msgstr "Keine passenden Builds"
+
+#: src/admin/src/settings/pages/Builds.jsx:187
+msgid "Group the pages and files you publish together. You can also assign posts to a build from the WordPress editor."
+msgstr "Gruppiere Seiten und Dateien, die du gemeinsam veröffentlichst. Im WordPress-Editor kannst du einem Build auch Beiträge zuweisen."
+
+#: src/admin/src/settings/pages/Builds.jsx:187
+msgid "Try a different build name."
+msgstr "Versuche es mit einem anderen Build-Namen."
+
+#: src/admin/src/settings/pages/Builds.jsx:188
+msgid "Build pages"
+msgstr "Build-Liste"
+
+#: src/admin/src/settings/pages/Builds.jsx:189
+msgid "Previous"
+msgstr "Zurück"
+
+#: src/admin/src/settings/pages/Builds.jsx:190
+#, js-format
+msgid "Page %1$d of %2$d"
+msgstr "Seite %1$d von %2$d"
+
+#: src/admin/src/settings/pages/Builds.jsx:191
+msgid "Next"
+msgstr "Weiter"
+
+#: src/admin/src/settings/pages/BasicAuthSettings.jsx:16
+msgid "WordPress access"
+msgstr "WordPress-Zugriff"
+
+#: src/admin/src/settings/pages/BasicAuthSettings.jsx:18
+msgid "If your host already protects WordPress with HTTP Basic Auth, enter those credentials here so Simply Static can fetch your pages during a push."
+msgstr "Wenn dein Hoster WordPress bereits mit HTTP Basic Auth schützt, gib hier die Zugangsdaten ein, damit Simply Static deine Seiten beim Push abrufen kann."
+
+#: src/admin/src/settings/pages/BasicAuthSettings.jsx:30
+msgid "Require these credentials when someone opens your WordPress site. After saving, open the WordPress homepage in a private window to check the prompt."
+msgstr "Verlange diese Zugangsdaten beim Aufrufen deiner WordPress-Website. Öffne die Startseite nach dem Speichern in einem privaten Fenster, um die Abfrage zu prüfen."
+
+#: src/admin/src/settings/pages/BasicAuthSettings.jsx:31
+msgid "Enable password protection at your host, or use Simply Static Pro to turn it on here."
+msgstr "Aktiviere den Passwortschutz bei deinem Hoster oder schalte ihn hier mit Simply Static Pro ein."
+
+#: src/admin/src/settings/pages/BasicAuthSettings.jsx:35
+msgid "Enter both a username and a password to enable protection."
+msgstr "Gib einen Benutzernamen und ein Passwort ein, um den Schutz zu aktivieren."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:48
+msgid "Record what happens during a push."
+msgstr "Protokolliere, was während eines Pushs passiert."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:51
+msgid "Log each step of a push. You can download the resulting file from the dashboard header."
+msgstr "Protokolliere jeden Schritt eines Pushs. Die Protokolldatei kannst du in der Kopfzeile des Dashboards herunterladen."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:61
+msgid "Choose where to build and store temporary files."
+msgstr "Wähle, wo temporäre Dateien erstellt und gespeichert werden."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:104
+msgid "Skip known plugins when running diagnostics."
+msgstr "Überspringe bekannte Plugins bei der Diagnose."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:108
+msgid "Enter one plugin slug per line to skip it in the compatibility check."
+msgstr "Gib einen Plugin-Slug pro Zeile ein, um das Plugin bei der Kompatibilitätsprüfung zu überspringen."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:117
+msgid "Set the public address used by your reverse proxy."
+msgstr "Lege die öffentliche Adresse deines Reverse Proxys fest."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:129
+msgid "If visitors reach WordPress through a reverse proxy, enter its public URL."
+msgstr "Wenn Besucher WordPress über einen Reverse Proxy erreichen, gib dessen öffentliche URL ein."
+
+#: src/admin/src/settings/pages/DebugSettings.jsx:142
+msgid "Run background tasks with a server scheduler."
+msgstr "Führe Hintergrundaufgaben über die Zeitplanung deines Servers aus."
+
+#: src/admin/src/settings/pages/Generate.jsx:24
+msgid "Waiting for push status…"
+msgstr "Warte auf den Push-Status …"
+
+#: src/admin/src/settings/pages/Generate.jsx:79
+#, js-format
+msgid "%d change"
+msgid_plural "%d changes"
+msgstr[0] "%d Änderung"
+msgstr[1] "%d Änderungen"
+
+#: src/admin/src/settings/pages/Generate.jsx:83
+msgid "Waiting for the next push."
+msgstr "Wartet auf den nächsten Push."
+
+#: src/admin/src/settings/pages/Workflow.jsx:211
+msgid "Publish one post or page from the editor."
+msgstr "Veröffentliche einen einzelnen Beitrag oder eine einzelne Seite aus dem Editor."
+
+#: src/admin/src/settings/pages/Workflow.jsx:359
+msgid "Republish a saved group of pages and files."
+msgstr "Veröffentliche eine gespeicherte Gruppe von Seiten und Dateien erneut."
+
+#: src/admin/src/settings/pages/Workflow.jsx:373
+msgid "Manage builds"
+msgstr "Builds verwalten"
+
+#: src/admin/src/settings/pages/Workflow.jsx:376
+msgid "Choose where Simply Static appears in WordPress."
+msgstr "Wähle, wo Simply Static in WordPress erscheint."
+
+#: src/admin/src/settings/pages/Workflow.jsx:392
+msgid "Notify another service when a push finishes."
+msgstr "Benachrichtige einen anderen Dienst, sobald ein Push abgeschlossen ist."
+
+#: src/class-ss-diagnostic.php:694
+msgid "Basic Auth is enabled, but no username or password is set in Simply Static → Settings → Basic Auth"
+msgstr "Basic Auth ist aktiviert, aber unter Simply Static → Einstellungen → Basic Auth fehlen die Zugangsdaten."
+
+#: src/class-ss-diagnostic.php:696
+msgid "Basic Auth is enabled, and username and password are set in Simply Static → Settings → Basic Auth"
+msgstr "Basic Auth ist aktiviert. Benutzername und Passwort sind unter Simply Static → Einstellungen → Basic Auth hinterlegt."
+
+#: src/class-ss-plugin.php:321
+msgid "Enter your credentials in Simply Static → Settings → Basic Auth to continue the export."
+msgstr "Gib deine Zugangsdaten unter Simply Static → Einstellungen → Basic Auth ein, um den Export fortzusetzen."
+
+#: src/admin/src/settings/components/TargetField.jsx:28
+msgid "Find a page…"
+msgstr "Seite suchen …"
+
+#: src/admin/src/settings/components/TargetField.jsx:28
+msgid "Find an exported asset or enter a pattern…"
+msgstr "Exportierte Datei suchen oder Muster eingeben …"
+
+#: src/admin/src/settings/components/TargetField.jsx:40
+msgid "No matching pages."
+msgstr "Keine passenden Seiten gefunden."
+
+#: src/admin/src/settings/components/TargetField.jsx:90
+msgid "Regex"
+msgstr "Regex"
+
+#: src/admin/src/settings/components/TargetField.jsx:97
+#, js-format
+msgid "Enter a regular expression with its delimiters and optional flags, for example %s."
+msgstr "Gib einen regulären Ausdruck mit Begrenzungszeichen und optionalen Modifikatoren ein, zum Beispiel %s."
+
+#: src/admin/src/settings/components/OperationsMode.jsx:105
+msgid "Enabled · Manage access to settings."
+msgstr "Aktiv · Zugriff auf Einstellungen verwalten."
+
+#: src/admin/src/settings/components/OperationsMode.jsx:105
+msgid "Protect settings with an operations password."
+msgstr "Schütze die Einstellungen mit einem Betriebspasswort."
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:17
+msgid "Needs attention"
+msgstr "Handlungsbedarf"
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:58
+msgid "Download the debug log to troubleshoot a push or share it with support."
+msgstr "Lade das Debug-Protokoll herunter, um Probleme bei einem Push zu untersuchen oder es mit dem Support zu teilen."
+
+#: src/admin/src/settings/components/WorkspaceHeader.jsx:60
+msgid "Debug log"
+msgstr "Debug-Protokoll"
+
+#: src/admin/src/settings/components/SaveSettingsButton.jsx:28
+msgid "Add your entry or clear the search field before saving."
+msgstr "Füge den Eintrag hinzu oder leere das Suchfeld, bevor du speicherst."
+
+#: src/admin/src/settings/components/SaveSettingsButton.jsx:42
+msgid "Could not save settings. Please try again."
+msgstr "Die Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:23 src/admin/inc/class-ss-admin-rest.php:1436
+msgid "Enter the full public address, including http:// or https://."
+msgstr "Gib die vollständige öffentliche Adresse mit http:// oder https:// ein."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:27 src/admin/inc/class-ss-admin-rest.php:1446
+msgid "For a site at the domain root, choose Absolute URLs."
+msgstr "Wähle für eine Website im Stammverzeichnis der Domain „Absolute URLs“."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:35 src/admin/inc/class-ss-admin-rest.php:1454
+msgid "Enter a subdirectory beginning with /, such as /blog/."
+msgstr "Gib ein Unterverzeichnis an, das mit / beginnt, zum Beispiel /blog/."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:38
+msgid "This site uses a legacy offline format. Choose a link format to update these settings."
+msgstr "Diese Website verwendet ein früheres Offline-Format. Wähle ein Linkformat, um diese Einstellungen zu aktualisieren."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:294
+msgid "Use the full public address of your static site."
+msgstr "Verwende die vollständige öffentliche Adresse deiner statischen Website."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:295
+msgid "Relative path"
+msgstr "Relativer Pfad"
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:296
+msgid "Publish with paths relative to your domain."
+msgstr "Veröffentliche mit Pfaden relativ zu deiner Domain."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:297
+msgid "Only for sites published in a subdirectory, such as /blog/."
+msgstr "Nur für Websites in einem Unterverzeichnis wie /blog/."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:299
+msgid "Offline usage"
+msgstr "Offline-Nutzung"
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:299
+msgid "Open the files on your computer."
+msgstr "Öffne die Dateien auf deinem Computer."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:316
+msgid "Choose how links work on the exported site."
+msgstr "Lege das Linkformat für die exportierte Website fest."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:326
+msgid "Link format"
+msgstr "Linkformat"
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:336
+msgid "Static site URL"
+msgstr "URL der statischen Website"
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:339
+msgid "Enter the address visitors will use, including any subdirectory."
+msgstr "Gib die öffentliche Adresse mit dem gegebenenfalls verwendeten Unterverzeichnis ein."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:342
+msgid "Subdirectory path"
+msgstr "Pfad zum Unterverzeichnis"
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:345
+msgid "Enter the public subdirectory, or / for the domain root."
+msgstr "Gib das öffentliche Unterverzeichnis ein oder / für das Stammverzeichnis der Domain."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:346
+msgid "For example.com/blog/, enter /blog/. For example.com itself, choose Absolute URLs."
+msgstr "Gib für example.com/blog/ den Pfad /blog/ ein. Wähle für example.com selbst „Absolute URLs“."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:368
+msgid "Find pages and assets through WordPress."
+msgstr "Finde Seiten und Dateien über WordPress."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:369
+msgid "Use this when linked pages alone leave content out of an export. Choose the content types and assets to discover below."
+msgstr "Verwende diese Option, wenn beim Folgen von Links Inhalte im Export fehlen. Wähle die zu erfassenden Inhaltstypen und Dateien aus."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:633
+msgid "Choose what visitors see at a missing URL."
+msgstr "Wähle die Seite für nicht gefundene URLs."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:724
+msgid "Add pages, files, and feeds to the export."
+msgstr "Ergänze den Export um Seiten, Dateien und Feeds."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:729
+msgid "Find a published page, enter a URL, or add a regex."
+msgstr "Suche eine veröffentlichte Seite, gib eine URL ein oder füge einen regulären Ausdruck hinzu."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:739
+msgid "Find a media file or folder, enter an absolute path, or add a regex."
+msgstr "Suche eine Mediendatei oder einen Ordner, gib einen absoluten Pfad ein oder füge einen regulären Ausdruck hinzu."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:797
+msgid "Leave specific URLs or files out of the export."
+msgstr "Schließe bestimmte URLs oder Dateien vom Export aus."
+
+#: src/admin/src/settings/pages/GeneralSettings.jsx:802
+msgid "Find a page, enter part of a URL, or add a regex to exclude matching URLs."
+msgstr "Suche eine Seite, gib einen URL-Teil ein oder schließe passende URLs mit einem regulären Ausdruck aus."
+
+#: src/admin/src/settings/pages/SearchSettings.jsx:34
+msgid "Let visitors search published content."
+msgstr "Ermögliche Besuchern die Suche in veröffentlichten Inhalten."
+
+#: src/admin/src/settings/pages/SearchSettings.jsx:38
+msgid "Build an index so visitors can search without contacting WordPress."
+msgstr "Erstelle einen Suchindex, den Besucher ohne Verbindung zu WordPress durchsuchen können."
+
+#: src/admin/src/settings/pages/SearchSettings.jsx:49
+msgid "Fuse.js searches a file bundled with the site. Algolia uses a hosted index and needs API credentials."
+msgstr "Fuse.js durchsucht eine mit der Website exportierte Datei. Algolia verwendet einen gehosteten Index und benötigt API-Zugangsdaten."
+
+#: src/admin/src/settings/pages/SearchSettings.jsx:159
+msgid "Choose the content visitors can find."
+msgstr "Wähle die durchsuchbaren Inhalte aus."
+
+#: src/admin/src/settings/pages/SearchSettings.jsx:237
+msgid "Connect the local search index to your theme."
+msgstr "Verbinde den lokalen Suchindex mit deinem Theme."
+
+#: src/admin/src/settings/pages/SearchSettings.jsx:355
+msgid "Connect your Algolia account and search form."
+msgstr "Verbinde dein Algolia-Konto und dein Suchformular."
+
+#: src/admin/src/settings/pages/Optimize.jsx:122
+msgid "Reduce the size and number of HTML, CSS, and JavaScript files."
+msgstr "Verringere die Größe und Anzahl der HTML-, CSS- und JavaScript-Dateien."
+
+#: src/admin/src/settings/pages/Optimize.jsx:259
+msgid "Control when scripts load and run."
+msgstr "Lege fest, wann Skripte geladen und ausgeführt werden."
+
+#: src/admin/src/settings/pages/Optimize.jsx:405
+msgid "Compress exported images with ShortPixel."
+msgstr "Komprimiere exportierte Bilder mit ShortPixel."
+
+#: src/admin/src/settings/pages/Optimize.jsx:486
+msgid "Load the styles needed for the first screen."
+msgstr "Lade die für den ersten sichtbaren Bereich benötigten Stile."
+
+#: src/admin/src/settings/pages/Optimize.jsx:529
+msgid "Refresh cached assets when their content changes."
+msgstr "Aktualisiere zwischengespeicherte Dateien, sobald sich ihr Inhalt ändert."
+
+#: src/admin/src/settings/pages/Workflow.jsx:254
+msgid "Choose additional pages to update during a Single Push. Leave this empty to use the homepage."
+msgstr "Wähle weitere Seiten für die Einzelaktualisierung aus. Lasse das Feld für die Startseite leer."
+
+#: src/admin/src/settings/pages/Utilities.jsx:150
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: src/admin/src/settings/pages/Utilities.jsx:151
+msgid "Back up your settings as JSON."
+msgstr "Sichere deine Einstellungen als JSON-Datei."
+
+#: src/admin/src/settings/pages/Utilities.jsx:151
+msgid "Export settings"
+msgstr "Einstellungen exportieren"
+
+#: src/admin/src/settings/pages/Utilities.jsx:156
+msgid "Exported settings"
+msgstr "Exportierte Einstellungen"
+
+#: src/admin/src/settings/pages/Utilities.jsx:160
+msgid "Download JSON"
+msgstr "JSON herunterladen"
+
+#: src/admin/src/settings/pages/Utilities.jsx:168
+msgid "Import settings"
+msgstr "Einstellungen importieren"
+
+#: src/admin/src/settings/pages/Utilities.jsx:168
+msgid "Restore settings from a JSON backup."
+msgstr "Stelle die Einstellungen aus einer JSON-Sicherung wieder her."
+
+#: src/admin/src/settings/pages/Utilities.jsx:169
+msgid "Paste the JSON from a Simply Static settings export."
+msgstr "Füge die JSON-Daten aus einem Einstellungsexport von Simply Static ein."
+
+#: src/admin/src/settings/pages/Utilities.jsx:202
+msgid "Settings access"
+msgstr "Zugriff auf Einstellungen"
+
+#: src/admin/src/settings/pages/Utilities.jsx:203
+msgid "Maintenance"
+msgstr "Wartung"
+
+#: src/admin/src/settings/pages/Utilities.jsx:204
+msgid "Restore defaults or clear a stuck export queue."
+msgstr "Stelle die Standardwerte wieder her oder leere eine blockierte Exportwarteschlange."
+
+#: src/admin/src/settings/pages/Utilities.jsx:207
+msgid "Restore all plugin settings to their defaults. Export a backup first to keep your configuration."
+msgstr "Setze alle Plugin-Einstellungen auf ihre Standardwerte zurück. Exportiere zuerst eine Sicherung deiner Konfiguration."
+
+#: src/admin/src/settings/pages/Utilities.jsx:213
+msgid "Recreate the export table and keep your current settings."
+msgstr "Erstelle die Exporttabelle neu und behalte deine aktuellen Einstellungen."
+
+#: src/admin/src/settings/pages/Utilities.jsx:219
+msgid "Clear the background queue and its locks if a push is stuck."
+msgstr "Leere die Warteschlange und löse ihre Sperren, wenn ein Push festhängt."
+
+#: src/admin/src/settings/pages/Utilities.jsx:266
+msgid "Bring settings forward from an older plugin version."
+msgstr "Übernimm Einstellungen aus einer älteren Plugin-Version."
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:13
+msgid "All"
+msgstr "Alle"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:13
+msgid "Core"
+msgstr "Kernfunktionen"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:14
+msgid "Headless"
+msgstr "Headless"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:14
+msgid "Static"
+msgstr "Statisch"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:22
+msgid "Available integrations"
+msgstr "Verfügbare Integrationen"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:23
+msgid "Additional integrations"
+msgstr "Weitere Integrationen"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:34
+msgid "Find an integration"
+msgstr "Integration suchen"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:35
+msgid "Find an integration…"
+msgstr "Integration suchen …"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:37
+msgid "Integration type"
+msgstr "Integrationstyp"
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:42
+msgid "These integrations need WordPress to stay online to handle requests from visitors."
+msgstr "Für diese Integrationen muss WordPress online bleiben, um Anfragen von Besuchern zu verarbeiten."
+
+#: src/admin/src/settings/pages/IntegrationsSettings.jsx:49
+msgid "No integrations found."
+msgstr "Keine Integrationen gefunden."
+
+#: src/admin/inc/class-ss-admin-rest.php:1461
+msgid "Choose Absolute URLs or Relative path for this site."
+msgstr "Wähle für diese Website „Absolute URLs“ oder „Relativer Pfad“."
+
+#: src/admin/src/settings/pages/DeploymentSettings.jsx:179
+msgid "Studio hosts your WordPress editor and your published site. Choose how much storage your sites share. Every storage plan includes unlimited sites."
+msgstr "Studio hostet deinen WordPress-Editor und deine veröffentlichte Website. Wähle, wie viel Speicherplatz sich deine Websites teilen. Jeder Tarif umfasst unbegrenzt viele Websites."
+
+#: src/admin/inc/class-ss-admin-dashboard-widget.php:281
+msgid "Publish changes directly to your own host. Add forms and search to your static site."
+msgstr "Veröffentliche Änderungen direkt bei deinem Hoster. Ergänze deine statische Website um Formulare und eine Suche."
+
+#: src/admin/inc/class-ss-admin-dashboard-widget.php:285
+msgid "Let Studio host WordPress and your static sites. Unlimited sites share one storage plan."
+msgstr "Studio hostet WordPress und deine statischen Websites. Unbegrenzt viele Websites teilen sich einen Speichertarif."
+
+#: src/admin/src/settings/components/ProductTags.jsx:13
+msgid "Included with Simply Static Pro"
+msgstr "In Simply Static Pro enthalten"
+
+#: src/admin/src/settings/components/ProductTags.jsx:16
+msgid "Included with Simply Static Studio"
+msgstr "In Simply Static Studio enthalten"
+
+#: src/admin/src/settings/pages/BasicAuthSettings.jsx:38
+msgid "Pro can turn on password protection for you. To set it up yourself, enable Basic Auth at your host and enter the credentials above."
+msgstr "Pro kann den Passwortschutz für dich aktivieren. Wenn du ihn selbst einrichten möchtest, aktiviere Basic Auth bei deinem Hoster und gib oben die Zugangsdaten ein."
+
+#: src/admin/src/settings/components/PublishingControls.jsx:333
+msgid "Changes Only (Pro or Studio)"
+msgstr "Nur Änderungen (Pro oder Studio)"
+
+#: src/admin/src/settings/components/PublishingControls.jsx:375
+msgid "Another site is pushing. Queued pushes are available with Pro."
+msgstr "Eine andere Website veröffentlicht gerade. Mit Pro kannst du weitere Veröffentlichungen in die Warteschlange stellen."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:216
+msgid "Update Simply Static Pro to manage forms and builds in this dashboard."
+msgstr "Aktualisiere Simply Static Pro, um Formulare und Builds in diesem Dashboard zu verwalten."
+
+#: src/admin/src/settings/components/SettingsPage.jsx:217
+msgid "View plugin updates"
+msgstr "Plugin-Updates ansehen"

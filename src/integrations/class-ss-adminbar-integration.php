@@ -107,7 +107,7 @@ class SS_Adminbar_Integration extends Integration {
 				'id'     => 'ss-admin-bar-pro-upsell',
 				'parent' => 'ss-admin-bar',
  			'title'  => '<span class="ss-pro-upsell">' . esc_html__( 'Simply Static Pro', 'simply-static' ) . '</span>',
-				'href'   => 'https://simplystatic.com/simply-static-pro/?utm_source=wordpress&utm_medium=adminbar&utm_campaign=upsell',
+				'href'   => 'https://simplystatic.com/plugin/',
 				'meta'   => [
 					'target' => '_blank',
 					'class'  => 'ss-pro-upsell-item',
@@ -118,7 +118,7 @@ class SS_Adminbar_Integration extends Integration {
 				'id'     => 'ss-admin-bar-studio-upsell',
 				'parent' => 'ss-admin-bar',
  			'title'  => '<span class="ss-pro-upsell">' . esc_html__( 'Static Studio', 'simply-static' ) . '</span>',
-				'href'   => 'https://simplystatic.com/simply-static-studio/?utm_source=wordpress&utm_medium=adminbar&utm_campaign=upsell',
+				'href'   => 'https://simplystatic.com/studio/',
 				'meta'   => [
 					'target' => '_blank',
 					'class'  => 'ss-pro-upsell-item',

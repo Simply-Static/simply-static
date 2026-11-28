@@ -1,4 +1,5 @@
 import {useState, createContext, useEffect, useRef} from "@wordpress/element";
+import { getDiagnosticGroups } from '../utils/diagnostics';
 import apiFetch from '@wordpress/api-fetch';
 import useInterval from "../../hooks/useInterval";
 
@@ -38,19 +39,23 @@ function SettingsContextProvider(props) {
         };
     };
 
+    const [builds, setBuilds] = useState(options.builds || {});
+    const pendingPush = useRef(null);
+    const [isStarting, setIsStarting] = useState(false);
     const [isRunning, setIsRunning] = useState(false);
     const [isDelayed, setIsDelayed] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [isResumed, setIsResumed] = useState(false);
     const [snapshotRollback, setSnapshotRollback] = useState(() => normalizeSnapshotRollback(options.snapshot_rollback));
-    const [settingsSaved, setSettingsSaved] = useState(false);
     const [settings, setSettings] = useState({});
     const settingsRef = useRef(settings);
     const [configs, setConfigs] = useState({});
-    const [passedChecks, setPassedChecks] = useState('yes');
-    const [blogId, setBlogId] = useState(1);
+    const [passedChecks, setPassedChecks] = useState(null);
+    const [statusAvailability, setStatusAvailability] = useState('checking');
+    const [lastExportEnd, setLastExportEnd] = useState(options.last_export_end || '');
+    const [lastPush, setLastPush] = useState({});
+    const [blogId, setBlogId] = useState(options.blog_id || 1);
     const [queuedIntegrations, setQueuedIntegrations] = useState([]);
-    const [showMobileNav, setShowMobileNav] = useState(false);
     const runningCheckPending = useRef(false);
     const isRollbackRunning = !!snapshotRollback.running;
 
@@ -71,6 +76,10 @@ function SettingsContextProvider(props) {
             method: 'POST',
             data: settingsRef.current,
         }).then(resp => {
+            const result = parseActionResponse(resp);
+            if ( Number( result?.status ) !== 200 ) {
+                throw new Error( __( 'Could not save settings. Please try again.', 'simply-static' ) );
+            }
             // Clear any queued integration markers and resolve with reload hint.
             setQueuedIntegrations([]);
             return { resp, shouldReload };
@@ -121,12 +130,27 @@ function SettingsContextProvider(props) {
         }
 
         runningCheckPending.current = true;
+        const attempt = pendingPush.current;
+        const afterAcceptance = attempt?.accepted;
         try {
             const resp = await apiFetch({
                 path: '/simplystatic/v1/is-running',
                 method: 'GET'
             });
             const json = parseActionResponse(resp);
+            // An idle poll launched before the click or before the start request settled
+            // can still describe the previous push.
+            if (attempt !== pendingPush.current) return;
+            if (typeof json?.running !== 'boolean' || typeof json?.paused !== 'boolean') {
+                throw new Error('Invalid push status');
+            }
+            if (attempt && (json.running || json.paused || afterAcceptance)) {
+                pendingPush.current = null;
+                setIsStarting(false);
+            }
+            setStatusAvailability('ready');
+            setLastPush({ start: json.last_export_start, result: json.last_export_result, progress: json.progress });
+            if ('last_export_end' in json) setLastExportEnd(json.last_export_end);
             setIsRunning(json.running);
             setIsPaused(json.paused);
             if ( json.snapshot_rollback ) {
@@ -136,12 +160,37 @@ function SettingsContextProvider(props) {
               setIsDelayed(json.delayed_until);
             }
         } catch (error) {
-            // Keep the last known state after a transient polling failure.
-            // The next interval can retry without piling up pending requests.
+            setStatusAvailability('unavailable');
         } finally {
             runningCheckPending.current = false;
         }
     }
+
+    const startPush = async (data, performStart) => {
+        if (pendingPush.current || isRunning || isPaused || isRollbackRunning) return;
+        const attempt = { accepted: false };
+        pendingPush.current = attempt;
+        setIsStarting(true);
+        setIsResumed(false);
+        try {
+            const response = performStart ? await performStart() : await apiFetch({ path: '/simplystatic/v1/start-export', method: 'POST', data });
+            const result = typeof response === 'string' ? JSON.parse(response) : response;
+            if (Number(result?.status) !== 200) {
+                throw result || new Error(__('The export could not be started. Please try again.', 'simply-static'));
+            }
+            attempt.accepted = true;
+        } catch (error) {
+            if (pendingPush.current === attempt) {
+                pendingPush.current = null;
+                setIsStarting(false);
+            }
+            throw error;
+        } finally {
+            // A successful start has persisted the job. A fresh read can now
+            // confirm either a running worker or a push that finished inline.
+            checkIfRunning();
+        }
+    };
 
     const importSettings = (newSettings) => {
         return apiFetch({
@@ -172,27 +221,23 @@ function SettingsContextProvider(props) {
         });
     };
 
-    const getStatus = () => {
-        apiFetch({path: '/simplystatic/v1/system-status'}).then((configs) => {
-            setConfigs(configs);
-
-            getStatusPassed();
-
-        });
+    const getStatus = async () => {
+        try {
+            const results = await apiFetch({path: '/simplystatic/v1/system-status'});
+            const checks = getDiagnosticGroups(results).flatMap(group => group.checks);
+            setConfigs(results);
+            setPassedChecks(checks.length ? (checks.some(check => !check.passed) ? 'no' : 'yes') : 'empty');
+        } catch (error) {
+            setConfigs({});
+            setPassedChecks('unavailable');
+            throw error;
+        }
     }
 
-    const getStatusPassed = () => {
-        apiFetch({path: '/simplystatic/v1/system-status/passed'}).then((result) => {
-            let test = JSON.parse(result);
-            setPassedChecks(test.passed);
-        });
-    }
-
-    const resetDiagnostics = () => {
-        apiFetch({
-            path: '/simplystatic/v1/reset-diagnostics',
-            method: 'POST',
-        });
+    const resetDiagnostics = async () => {
+        const response = await apiFetch({path: '/simplystatic/v1/reset-diagnostics', method: 'POST'});
+        parseActionResponse(response);
+        return getStatus();
     }
 
     const isPro = () => {
@@ -317,7 +362,8 @@ function SettingsContextProvider(props) {
     }, isDelayed > 0 ? 1000 : null);
 
 
-  useInterval(checkIfRunning, isRunning || isDelayed || isRollbackRunning ? 5000 : null);
+    const needsStatusPoll = isStarting || isRunning || isPaused || isDelayed || isRollbackRunning || statusAvailability === 'unavailable';
+    useInterval(checkIfRunning, options.can_generate !== false && needsStatusPoll ? (isStarting ? 1500 : 5000) : null);
 
     // Removed legacy redirect marker handler; router uses 'ss-initial-page' on bootstrap
 
@@ -331,10 +377,9 @@ function SettingsContextProvider(props) {
             getSettings();
         }
 		if (options.can_view_diagnostics) {
-			getStatus();
+			getStatus().catch(() => {});
 		}
-        checkIfRunning();
-        setBlogId(options.blog_id)
+        if (options.can_generate !== false) checkIfRunning();
     }, []);
 
     return (
@@ -343,8 +388,10 @@ function SettingsContextProvider(props) {
                 settings,
                 configs,
                 passedChecks,
-                settingsSaved,
-                setSettingsSaved,
+                checkIfRunning,
+                statusAvailability,
+                lastExportEnd,
+                lastPush,
                 updateSetting,
                 setSettings,
                 saveSettings,
@@ -356,6 +403,9 @@ function SettingsContextProvider(props) {
                 importSettings,
                 migrateSettings,
                 resetDiagnostics,
+                startPush,
+                builds, setBuilds,
+                isStarting,
                 isRunning,
                 setIsRunning,
                 isPaused,
@@ -375,8 +425,6 @@ function SettingsContextProvider(props) {
                 maybeUnqueueIntegration,
                 isQueuedIntegration,
                 getIntegrationById,
-                showMobileNav,
-                setShowMobileNav,
                 isDelayed
             }}
         >

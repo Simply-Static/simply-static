@@ -1,8 +1,9 @@
+import ProductTags from './ProductTags';
+import StudioIcon from './StudioIcon';
 import apiFetch from "@wordpress/api-fetch";
 import Buttons from "./GenerateButtons";
-import {useState} from "@wordpress/element";
-import {useEffect} from "react";
-import {Button, Dashicon, Notice} from "@wordpress/components";
+import {useEffect, useRef, useState} from "@wordpress/element";
+import {Button, Notice} from "@wordpress/components";
 import {getExportStartErrorMessage} from "../utils/export";
 
 const {__} = wp.i18n;
@@ -13,6 +14,8 @@ function Site(props) {
     const [canGenerate, setCanGenerate] = useState(!site.running && !site.paused);
     const [isRunning, setIsRunning] = useState(site.running);
     const [isPaused, setIsPaused] = useState(site.paused);
+    const pendingStart = useRef(false);
+    const [isStarting, setIsStarting] = useState(false);
     const [exportError, setExportError] = useState('');
 
     useEffect(() => {
@@ -28,6 +31,9 @@ function Site(props) {
     }, [site]);
 
     const startExport = () => {
+        if (pendingStart.current || isRunning || isPaused) return;
+        pendingStart.current = true;
+        setIsStarting(true);
         setExportError('');
         setCanGenerate(false);
         setIsPaused(false);
@@ -42,9 +48,10 @@ function Site(props) {
             }
         }).then(resp => {
             const json = typeof resp === 'string' ? JSON.parse(resp) : resp;
-            if (json && Number(json.status) >= 400) {
+            if (Number(json?.status) !== 200) {
                 throw json;
             }
+            setCanGenerate(false);
             setIsRunning(true);
         }).catch(error => {
             setExportError(getExportStartErrorMessage(
@@ -54,6 +61,9 @@ function Site(props) {
             ));
             setIsRunning(false);
             setCanGenerate(true);
+        }).finally(() => {
+            pendingStart.current = false;
+            setIsStarting(false);
         });
     }
 
@@ -107,10 +117,10 @@ function Site(props) {
     return (
         <tr>
             <td>
-                {site.name}<br/>
+                <strong>{site.name}</strong><br/>
                 <a href={site.url}>{site.url}</a>
             </td>
-            <td>
+            <td data-label={ __('Status', 'simply-static') }>
                 {site.status}
             </td>
             <td className={'generate-container network-generate-container'}>
@@ -119,7 +129,8 @@ function Site(props) {
                 </Notice>}
                 <Buttons
                     site={site}
-                    canGenerate={canGenerate}
+                    canGenerate={canGenerate && !isStarting}
+                    isStarting={isStarting}
                     startExport={canRunFromNetwork() ? startExport : null}
                     isPaused={isPaused}
                     isRunning={isRunning}
@@ -134,23 +145,18 @@ function Site(props) {
                             className={'generate'}
                             disabled
                         >
-                            <Dashicon icon="update"/>
+                            <StudioIcon name="refresh"/>
                             {__('Generate', 'simply-static')}
                         </Button>
                     }
                     <Button
                         className={"sub-site-settings"}
+                        aria-label={ __( 'Site settings', 'simply-static' ) }
                         onClick={() => window.location = site.settings_url}>
-                        <Dashicon icon="admin-generic"/>
+                        <StudioIcon name="settings"/>
                     </Button>
                     {!canRunFromNetwork() &&
-                        <Button
-                            target={'_blank'}
-                            variant={'link'}
-                            href={"https://simplystatic.com/pricing/"}
-                        >
-                            {__('Upgrade to manage from network.', 'simply-static')}
-                        </Button>
+                        <ProductTags products="pro" />
                     }
                 </Buttons>
 

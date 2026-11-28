@@ -134,10 +134,11 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 
 	public function test_rest_routes_register_expected_callbacks_and_capability_contexts(): void {
 		$this->rest->rest_api_init();
-		self::assertCount( 37, WpEnv::$routes );
+		self::assertCount( 38, WpEnv::$routes );
 
 		$expected_callbacks = array(
 			array( '/settings', 'GET', 'get_settings' ),
+			array( '/settings/target-suggestions', 'GET', 'get_target_suggestions' ),
 			array( '/settings', 'POST', 'save_settings' ),
 			array( '/settings/reset', 'POST', 'reset_settings' ),
 			array( '/reset-diagnostics', 'POST', 'reset_diagnostics' ),
@@ -170,8 +171,10 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		);
 
 		self::assertFalse( $this->routePermission( '/settings', 'GET' ) );
+		self::assertFalse( $this->routePermission( '/settings/target-suggestions', 'GET' ) );
 		WpEnv::$capabilities['test_settings'] = true;
 		self::assertTrue( $this->routePermission( '/settings', 'GET' ) );
+		self::assertTrue( $this->routePermission( '/settings/target-suggestions', 'GET' ) );
 		self::assertTrue( $this->routePermission( '/settings', 'POST' ) );
 
 		self::assertFalse( $this->routePermission( '/system-status', 'GET' ) );
@@ -249,7 +252,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 	public function test_multisite_routes_require_network_capabilities(): void {
 		WpEnv::$multisite = true;
 		$this->rest->rest_api_init();
-		self::assertCount( 41, WpEnv::$routes );
+		self::assertCount( 42, WpEnv::$routes );
 
 		self::assertTrue( $this->hasRegisteredRoute( '/sites', 'GET' ) );
 		self::assertTrue( $this->hasRegisteredRoute( '/trigger-cron', 'POST' ) );
@@ -279,10 +282,10 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		try {
 			$settings = Admin_Settings::get_instance();
 			$settings->rest_api_init();
-			self::assertCount( 37, WpEnv::$routes );
+			self::assertCount( 38, WpEnv::$routes );
 
 			$settings->rest_api_init();
-			self::assertCount( 37, WpEnv::$routes );
+			self::assertCount( 38, WpEnv::$routes );
 		} finally {
 			$instance_property->setValue( null, $previous_instance );
 		}
@@ -457,7 +460,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 			/** @var int[] */
 			public $activity_blog_ids = array();
 
-			/** @var array<int,array{int,int,int,string}> */
+			/** @var array<int,array{int,int,int,string,bool}> */
 			public $export_calls = array();
 
 			/** @param mixed $job */
@@ -470,8 +473,8 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				return array( 'fetch' => array( 'message' => 'Ready', 'datetime' => 'Now' ) );
 			}
 
-			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '' ) {
-				$this->export_calls[] = array( $per_page, $current_page, $blog_id, $search );
+			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false ) {
+				$this->export_calls[] = array( $per_page, $current_page, $blog_id, $search, $errors_only );
 				return array( 'static_pages' => array(), 'total_static_pages' => 0 );
 			}
 
@@ -494,21 +497,22 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		$export_response = $this->rest->get_export_log(
 			new \WP_REST_Request(
 				array(
-					'blog_id'  => '-3',
-					'per_page' => 9999,
-					'page'     => 0,
-					'search'   => "<b> needle </b>\nvalue",
+					'blog_id'     => '-3',
+					'errors_only' => '1',
+					'per_page'    => 9999,
+					'page'        => 0,
+					'search'      => "<b> needle </b>\nvalue",
 				)
 			)
 		);
 		self::assertInstanceOf( \WP_REST_Response::class, $export_response );
 		$export = $export_response->get_data();
-		self::assertSame( array( 200, 1, 3, 'needle value' ), $plugin->export_calls[0] );
+		self::assertSame( array( 200, 1, 3, 'needle value', true ), $plugin->export_calls[0] );
 		self::assertSame( 200, $export['status'] ?? null );
 		self::assertSame( array(), $export['data']['static_pages'] ?? null );
 
 		$this->rest->get_export_log( new \WP_REST_Request() );
-		self::assertSame( array( 25, 1, 0, '' ), $plugin->export_calls[1] );
+		self::assertSame( array( 25, 1, 0, '', false ), $plugin->export_calls[1] );
 	}
 
 	/**
@@ -538,7 +542,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				throw new \RuntimeException( 'Activity log failed.' );
 			}
 
-			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '' ) {
+			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false ) {
 				throw new \RuntimeException( 'Export log failed.' );
 			}
 
@@ -635,7 +639,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		);
 		$this->wpdb->count_value = 401;
 
-		$log = $plugin->get_export_log( 500, 2, 0, 'needle_%' );
+		$log = $plugin->get_export_log( 500, 2, 0, 'needle_%', true );
 
 		self::assertSame( 401, $log['total_static_pages'] );
 		self::assertSame( 3.0, $log['total_pages'] );
@@ -655,10 +659,27 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 
 		$queries = implode( "\n", $this->wpdb->queries );
 		self::assertStringContainsString( 'LIMIT 200 OFFSET 200', $queries );
+		self::assertSame( 2, substr_count( $queries, 'http_status_code BETWEEN 400 AND 599' ) );
 		self::assertStringContainsString( 'status_message LIKE', $queries );
 		self::assertStringContainsString( 'needle\\_\\%', $queries );
 		self::assertContains( 'ss_before_render_export_log', WpEnv::$action_log );
 		self::assertContains( 'ss_after_render_export_log', WpEnv::$action_log );
+	}
+
+	public function test_export_log_scopes_summary_filtered_count_and_rows_to_the_selected_build(): void {
+		WpEnv::$options['simply-static-use-build'] = 17;
+		$plugin = ( new ReflectionClass( Plugin::class ) )->newInstanceWithoutConstructor();
+		$this->setPluginProperty( $plugin, 'options', Options::reinstance() );
+		$this->setPluginProperty( $plugin, 'archive_creation_job', new \stdClass() );
+
+		$plugin->get_export_log( 25, 2, 0, '', true );
+
+		$build_queries = array_values( preg_grep( '/build_id\s*=\s*[\x27]?17/', $this->wpdb->queries ) );
+		self::assertCount( 3, $build_queries );
+		self::assertStringContainsString( 'GROUP BY', $build_queries[0] );
+		self::assertStringNotContainsString( 'BETWEEN', $build_queries[0] );
+		self::assertStringContainsString( 'BETWEEN 400 AND 599', $build_queries[1] );
+		self::assertStringContainsString( 'LIMIT 25 OFFSET 25', $build_queries[2] );
 	}
 
 	/** @return array<string,mixed> */

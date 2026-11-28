@@ -1,3 +1,6 @@
+@use "dashboard";
+@use "tables";
+
 #wpcontent {
   padding-left: 0;
 }
@@ -10,37 +13,12 @@
   display: none;
 }
 
-toplevel_page_simply-static img {
-  width: 100%;
-}
-
 .settings-error.notice.notice-warning {
   display: none;
 }
 
-/* Start plugin settings */
+/* Settings form controls */
 .plugin-settings-container {
-  background: #f0f0f1;
-
-  .components-flex {
-    align-items: flex-start;
-    height: 100%;
-  }
-
-  .components-flex-item {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .inner-settings > * {
-    width: 100%;
-    max-width: 850px;
-  }
-
-  .react-terminal-wrapper:after {
-    top: 14px;
-  }
-
   a.components-external-link {
     display: block;
     text-align: right;
@@ -54,8 +32,8 @@ toplevel_page_simply-static img {
     box-sizing: border-box;
 
     button {
-      &:not(:first-child) {
-        margin-left: 10px;
+      &.is-secondary {
+        margin-inline-start: 10px;
         background: #f0f0f1;
       }
 
@@ -70,29 +48,24 @@ toplevel_page_simply-static img {
     margin: 0 0 10px 0;
   }
 
-  .studio-settings-notice.components-notice.is-warning {
-    background: #fff8e5;
-    border-left-color: #dba617;
-    margin: 0 0 16px 0;
-    padding-bottom: 16px;
+  .studio-settings-notice.components-notice.is-info {
+    background: var(--ss-tint);
+    border-inline-start-color: var(--ss-brand);
+    margin: 0 0 16px;
 
     h3 {
-      color: #6b4e00;
-      font-size: 16px;
-      line-height: 1.35;
-      margin: 0 0 8px 0;
+      color: var(--ss-ink);
+      font-size: 14px;
+      line-height: 1.5;
+      margin: 0 0 4px;
     }
 
     p {
-      margin: 0 0 10px 0;
+      margin: 0;
     }
 
     .studio-settings-notice__body {
       max-width: 720px;
-    }
-
-    .studio-settings-notice__cta {
-      margin-top: 4px;
     }
   }
 
@@ -104,9 +77,6 @@ toplevel_page_simply-static img {
       box-shadow: inset 0 0 0 1px #b32d2e !important;
       color: #b32d2e !important;
     }
-  }
-
-  .diagnostics-notice-generate {
   }
 
   .upgrade-network-notice {
@@ -138,34 +108,7 @@ toplevel_page_simply-static img {
     flex-shrink: 0;
   }
 
-  .ss-integration {
-    align-items: center;
-
-    .ss-text-notice {
-      text-transform: uppercase;
-      font-size: 10px;
-      color: rgb(104, 4, 204);
-      margin-left: 10px;
-    }
-
-    .integration-toggle {
-      margin: 0;
-    }
-  }
-
-  .sidebar {
-    padding: 25px;
-    background: white;
-    box-sizing: border-box;
-    height: 100%;
-    max-width: 220px;
-    margin: 0;
-  }
-
-  /* Navigation */
-
-  .simple-static-sites,
-  .plugin-nav {
+  .simple-static-sites {
     .generate-container {
       .generate-type {
         height: 40px;
@@ -181,7 +124,7 @@ toplevel_page_simply-static img {
           button {
             width: 100%;
 
-            &.components-button > .dashicon {
+            &.components-button > .ss-icon {
               margin: 0 auto;
             }
           }
@@ -284,7 +227,7 @@ toplevel_page_simply-static img {
       margin: 0;
     }
 
-    .dashicon {
+    .ss-icon {
       color: #996800;
       flex: 0 0 auto;
       margin-top: 1px;
@@ -301,96 +244,8 @@ toplevel_page_simply-static img {
     }
   }
 
-  .plugin-nav {
-    height: 100%;
-    box-shadow: none;
-
-    button:focus, button:focus-visible, button:hover {
-      box-shadow: none;
-    }
-
-    .generate-container {
-      margin-top: 30px;
-
-    }
-
-    .environment-container {
-      button {
-        text-align: center;
-      }
-    }
-
-    .import-container {
-      button {
-        text-align: center;
-      }
-    }
-
-    .environment-delete-button {
-      margin-top: 4px;
-      color: #b32d2e;
-    }
-
-    .components-button {
-      width: 100%;
-      text-align: left;
-      padding: 0;
-      display: block !important;
-    }
-
-    .components-card__body {
-      padding: 20px 0;
-    }
-
-    .components-button.is-primary {
-      padding: 10px 5px;
-      box-sizing: border-box;
-      width: 100%;
-    }
-
-    .dashicon.dashicons.dashicons-admin-links {
-      font-size: 15px;
-      position: relative;
-    }
-
-    .components-button > .dashicon {
-      margin-right: 10px;
-      position: relative;
-    }
-
-    .components-card__body {
-      .components-button > .dashicon {
-        top: -2px;
-      }
-    }
-
-    .plugin-logo {
-      max-width: 150px;
-    }
-
-    .is-active-item {
-      color: rgb(104, 4, 204);
-    }
-
-    h4.settings-headline {
-      text-transform: uppercase;
-    }
-  }
-
   /* Settings */
   .plugin-settings {
-    padding: 25px;
-    box-sizing: border-box;
-    height: auto;
-    background: #f0f0f1;
-
-    /* Prevent auto-focus outline when switching pages via NavigatorScreen */
-    a:focus:not(:focus-visible),
-    button:focus:not(:focus-visible) {
-      outline: none;
-      box-shadow: none;
-    }
-
     .description {
       font-size: 12px;
       margin: 5px 0 10px 0;
@@ -415,35 +270,11 @@ toplevel_page_simply-static img {
       }
     }
 
-    /* Tables */
-    table {
-      width: 100%;
-
-      th {
-        text-align: left;
-        text-transform: uppercase;
-      }
-
-      td.diagnostics-icon {
-        width: 15%;
-      }
-
-      td.diagnostics-test {
-        width: 30%;
-        line-break: anywhere;
-      }
-
-      td.diagnostics-result {
-        width: 55%;
-        line-break: anywhere;
-      }
-    }
-
     /* Notices */
     .components-notice {
       margin: 15px 0 0 0;
       box-sizing: border-box;
-      max-width: 850px;
+
     }
 
     /* Tooltips */
@@ -452,20 +283,6 @@ toplevel_page_simply-static img {
       top: -2px;
       position: relative;
       margin-left: 5px;
-    }
-
-    .dashicons-yes.icon-yes, .dashicons-no.icon-no {
-      border: solid 1px;
-      border-radius: 50%;
-      padding: 2px 2px;
-    }
-
-    .dashicons-yes.icon-yes {
-      color: #51aa51;
-    }
-
-    .dashicons-no.icon-no {
-      color: #ca4242;
     }
 
     .formatted-label {
@@ -479,23 +296,6 @@ toplevel_page_simply-static img {
     .simplycdn-connect {
       position: relative;
       top: -7px;
-    }
-
-    /* Terminal */
-    .react-terminal-line {
-      margin-bottom: 10px;
-    }
-
-    .react-terminal-line .is-error {
-      color: #ca4242;
-    }
-
-    .react-terminal-line .is-success {
-      color: #51aa51;
-    }
-
-    .react-terminal-line a {
-      color: #6fa4df;
     }
 
     .ss-theme-style-name {
@@ -518,23 +318,6 @@ toplevel_page_simply-static img {
       }
     }
   }
-
-  .ss-export-log-search {
-    width: 100%;
-    display: block;
-    background: #f0f0f1;
-    border: none;
-    border-radius: 1px;
-    padding: 4px 10px;
-    margin-bottom: 10px;
-
-    :focus {
-      outline: none;
-      box-shadow: none;
-      border-color: #3858e9;
-    }
-  }
-
 
   /* Style for disabled settings */
   input:disabled, textarea:disabled, select:disabled {
@@ -568,36 +351,11 @@ toplevel_page_simply-static img {
     color: #7a7a7a;
   }
 
-  .components-card {
-    border-radius: 0 !important;
-  }
-
   .ss-get-pro {
     background: #6804cc !important;
     border: solid 1px #50059b;
   }
 
-  .bf-banner {
-    background: #6804cc;
-    color: white;
-    border-left: none;
-
-    p {
-      text-align: center;
-      font-size: 16px;
-    }
-
-    .is-primary, .is-primary:hover {
-      background:white;
-      color: #6804cc;
-      border: solid 1px;
-    }
-
-    .components-button svg {
-      color:white;
-    }
-
-  }
 
 }
 
@@ -648,15 +406,6 @@ toplevel_page_simply-static img {
   }
 
   .pending-changes-table {
-    border-spacing: 0;
-
-    th,
-    td {
-      padding: 10px;
-      text-align: left;
-      vertical-align: top;
-    }
-
     th:nth-child(2),
     td:nth-child(2) {
       width: 100px;
@@ -669,9 +418,9 @@ toplevel_page_simply-static img {
 
     code {
       background: transparent;
-      color: #646970;
+      color: var(--ss-table-secondary);
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       margin-top: 4px;
       overflow-wrap: anywhere;
       padding: 0;
@@ -748,10 +497,6 @@ toplevel_page_simply-static img {
   }
 }
 
-.log-table-container .rdt_Pagination select + svg {
-  display: none;
-}
-
 .dashicons.spin {
   animation: dashicons-spin 2s infinite;
   animation-timing-function: linear;
@@ -793,349 +538,7 @@ toplevel_page_simply-static img {
   }
 }
 
-/* Promo Sidebar */
-.promo-sidebar-container {
-  max-width: 300px;
-  min-width: 300px;
-  padding: 25px 25px 25px 0;
-  box-sizing: border-box;
-}
-
-.promo-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-
-  .promo-card {
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-
-    &:hover {
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-      transform: translateY(-2px);
-    }
-  }
-
-  .promo-card-pro {
-    background: linear-gradient(135deg, #6804cc 0%, #4a0099 100%);
-  }
-
-  .promo-card-studio {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-  }
-
-  .promo-card-inner {
-    padding: 24px;
-  }
-
-  .promo-badge {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    padding: 4px 10px;
-    border-radius: 20px;
-    margin-bottom: 14px;
-  }
-
-  .promo-headline {
-    margin: 0 0 10px 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: #fff;
-    line-height: 1.3;
-  }
-
-  .promo-description {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.85);
-    margin: 0 0 16px 0;
-    line-height: 1.6;
-  }
-
-  .promo-features {
-    list-style: none;
-    margin: 0 0 20px 0;
-    padding: 0;
-
-    li {
-      position: relative;
-      padding-left: 20px;
-      margin-bottom: 8px;
-      font-size: 12.5px;
-      color: rgba(255, 255, 255, 0.9);
-      line-height: 1.4;
-
-      &::before {
-        content: "✓";
-        position: absolute;
-        left: 0;
-        color: #7df78d;
-        font-weight: 700;
-      }
-    }
-  }
-
-  .promo-button {
-    background: #fff !important;
-    color: #6804cc !important;
-    border: none !important;
-    width: 100%;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 10px 16px;
-    border-radius: 8px;
-    transition: opacity 0.2s ease;
-
-    &:hover {
-      opacity: 0.9;
-      background: #fff !important;
-      color: #6804cc !important;
-    }
-
-    &:focus {
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
-    }
-  }
-
-  .promo-button-studio {
-    color: #1a1a2e !important;
-
-    &:hover {
-      color: #1a1a2e !important;
-    }
-  }
-}
-
-/* Responsive Design */
-.show-nav {
-  display: none;
-}
-
-.mobile-nav-overlay {
-  display: none;
-}
-
 @media screen and (max-width: 782px) {
-  div#wpwrap {
-    background: white;
-  }
-
-  .promo-sidebar-container {
-    display: none;
-  }
-
-  /* Main layout: stack vertically on mobile */
-  .plugin-settings-container > .components-flex {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    background: white;
-    gap: 0;
-    position: relative;
-  }
-
-  .plugin-logo {
-    display: none;
-  }
-
-  /* Sidebar: hidden by default on mobile, shown as full-width modal */
-  .plugin-settings-container .sidebar {
-    display: none;
-  }
-
-  /* Full-width modal navigation overlay */
-  .mobile-nav-overlay {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 100001;
-    background: #fff;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 0;
-
-    .mobile-nav-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 15px;
-      border-bottom: 1px solid #ddd;
-      background: #f0f0f1;
-
-      span {
-        font-weight: 600;
-        font-size: 14px;
-      }
-
-      .components-button {
-        min-width: auto;
-        padding: 4px 8px;
-      }
-    }
-
-    .mobile-nav-content {
-      padding: 15px;
-    }
-  }
-
-  .plugin-settings-container .plugin-nav {
-    padding: 0;
-    min-height: auto;
-    max-width: 100%;
-    box-shadow: none;
-
-    .components-card__body {
-      padding: 10px 0;
-    }
-
-    .components-button {
-      font-size: 13px;
-    }
-
-    .generate-container {
-      margin-top: 10px;
-
-      .generate-type {
-        max-width: 100%;
-      }
-
-      button {
-        max-width: 100%;
-      }
-
-      .unpushed-changes-notice {
-        max-width: 100%;
-      }
-    }
-  }
-
-  /* Toggle nav button — fixed at top, always centered */
-	.show-nav {
-    display: block;
-    text-align: center;
-    color: #1e1e1e;
-    width: 100%;
-    background: #f0f0f1;
-    padding: 12px 15px;
-    font-weight: 600;
-    cursor: pointer;
-    border-bottom: 1px solid #ddd;
-    box-sizing: border-box;
-  }
-
-  /* Content FlexItem — take full width */
-  .plugin-settings-container > .components-flex > .components-flex-item:not(.sidebar) {
-    flex: 1 1 100% !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-
-  /* Settings content area — always visible, constrained width */
-  .plugin-settings-container .plugin-settings {
-    box-sizing: border-box;
-    padding: 15px;
-    width: 100%;
-    max-width: 90%;
-    margin: 0px auto;
-    overflow: hidden;
-
-    .inner-settings {
-      max-width: 100%;
-      overflow-x: hidden;
-
-      > * {
-        max-width: 100%;
-        box-sizing: border-box;
-      }
-    }
-
-    .components-notice {
-      max-width: 100%;
-    }
-
-    .components-card {
-      max-width: 100%;
-      overflow: hidden;
-    }
-
-    .components-card__body {
-      max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    table {
-      display: block;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-  }
-
-  /* Export log: allow full width with horizontal scroll */
-  .log-table-container {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    box-sizing: border-box;
-
-    .rdt_Table {
-      min-width: 0;
-    }
-
-    /* Prevent react-data-table from truncating column headers */
-    .rdt_TableCol,
-    .rdt_TableCell {
-      overflow: visible;
-      text-overflow: unset;
-      white-space: normal;
-    }
-  }
-
-  /* Activity log terminal */
-  .react-terminal {
-    height: 180px !important;
-    max-width: 100% !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
-
-  .react-terminal-wrapper {
-    max-width: 100% !important;
-    width: 100% !important;
-    overflow: hidden !important;
-    padding: 50px 10px 0;
-    box-sizing: border-box;
-  }
-
-  .react-terminal-line {
-    font-size: 12px;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-
-  /* Generate page: stack Flex items on mobile */
-  .inner-settings > .components-flex {
-    flex-direction: column;
-    max-width: 100%;
-
-    .components-flex-item {
-      max-width: 100% !important;
-      width: 100% !important;
-      min-width: 0 !important;
-    }
-  }
-
   /* Token/tag inputs: allow wrapping and scrolling */
   .components-form-token-field__token-list {
     max-width: 100%;
@@ -1148,21 +551,6 @@ toplevel_page_simply-static img {
     overflow: hidden;
   }
 
-  /* Integration cards: stack on mobile */
-  .plugin-settings-container .ss-integration .components-flex {
-    flex-direction: column;
-
-    .components-flex-block {
-      flex: 1 1 100% !important;
-      max-width: 100% !important;
-    }
-
-    .ss-align-right {
-      text-align: left;
-      margin-top: 8px;
-    }
-  }
-
   .auto-fold #wpcontent {
     padding-left: 0;
   }
@@ -1171,7 +559,7 @@ toplevel_page_simply-static img {
     margin: 10px 0;
   }
 
-  select, textarea::placeholder, input::placeholder {
+  .plugin-settings-container select, .plugin-settings-container textarea::placeholder, .plugin-settings-container input::placeholder {
     font-size: 13px !important;
   }
 

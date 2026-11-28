@@ -11,6 +11,41 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Simply Static options class
  */
 class Options {
+	/** Default public address for a site without a configured destination. */
+	public static function get_destination_defaults() {
+		$home = untrailingslashit( home_url() );
+		return array(
+			'destination_url_type' => 'absolute',
+			'destination_scheme'   => wp_parse_url( $home, PHP_URL_SCHEME ) . '://',
+			'destination_host'     => preg_replace( '#^https?://#i', '', $home ),
+		);
+	}
+
+	/** Fill the initial destination without replacing a site's chosen format or address. */
+	public static function with_default_destination( $settings ) {
+		if ( empty( $settings['destination_url_type'] ) || 'absolute' === $settings['destination_url_type'] ) {
+			$defaults = self::get_destination_defaults();
+			if ( empty( $settings['destination_host'] ) ) {
+				return array_merge( $settings, $defaults );
+			}
+			$settings['destination_url_type'] = 'absolute';
+			if ( empty( $settings['destination_scheme'] ) ) {
+				$settings['destination_scheme'] = $defaults['destination_scheme'];
+			}
+		}
+		return $settings;
+	}
+
+	/** Advanced link formats available in the dashboard and settings API. */
+	public static function get_link_format_options() {
+		return array(
+			/** Enable the offline link format in General settings. */
+			'offline'       => (bool) apply_filters( 'ss_allow_offline_urls', false ),
+			/** Allow a relative path of / for domain-independent root deployments. */
+			'relative_root' => (bool) apply_filters( 'ss_allow_relative_root', false ),
+		);
+	}
+
 	/**
 	 * Singleton instance
 	 * @var \Simply_Static\Options
@@ -217,7 +252,7 @@ class Options {
 		$db_options = $network ? get_site_option( Plugin::SLUG ) : get_option( Plugin::SLUG );
 		$options    = apply_filters( 'ss_get_options', $db_options );
 
-		return is_array( $options ) ? $options : array();
+		return is_array( $options ) && $options ? self::with_default_destination( $options ) : array();
 	}
 
 	/**

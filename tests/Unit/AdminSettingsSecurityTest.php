@@ -96,6 +96,21 @@ final class AdminSettingsSecurityTest extends UnitTestCase {
 		}
 	}
 
+	public function test_entries_only_role_gets_only_its_registered_form_route_and_safe_settings(): void {
+		WpEnv::$capabilities['read_submissions'] = true;
+		add_filter( 'ss_dashboard_form_capabilities', static function () {
+			return array( '/form-connections' => 'manage_options', '/form-entries' => 'read_submissions', '/deployment' => 'read_submissions' );
+		} );
+		$pages = Admin_Settings::get_dashboard_form_pages();
+		self::assertSame( array( '/form-entries' => 'read_submissions' ), $pages );
+		$args = array( 'allowed_pages' => array( '/form-connections', '/form-entries', '/deployment' ) );
+		$restricted = $this->settings->apply_admin_bootstrap_capability_boundary(
+			$args, array( 'http_basic_auth_password' => 'private' ), false, false, false, array_keys( $pages )
+		);
+		self::assertSame( array( '/form-entries' ), $restricted['allowed_pages'] );
+		self::assertArrayNotHasKey( 'http_basic_auth_password', $restricted['current_settings'] );
+	}
+
 	/**
 	 * @dataProvider diagnosticsAccessProvider
 	 * @param string[] $expected_pages
