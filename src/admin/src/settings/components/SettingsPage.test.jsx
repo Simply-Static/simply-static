@@ -44,6 +44,37 @@ beforeEach( () => {
     apiFetch.mockReset().mockResolvedValue( { status: 200, data: { total: 0 } } );
 } );
 
+it( 'docks the original WordPress screen tabs and restores their position on unmount', () => {
+    const original = document.createElement( 'div' );
+    const tabs = document.createElement( 'div' );
+    tabs.id = 'screen-meta-links';
+    const next = document.createElement( 'div' );
+    original.append( tabs, next );
+    document.body.appendChild( original );
+    const onClick = jest.fn();
+    const buttons = [ 'Screen Options', 'Help' ].map( label => {
+        const button = document.createElement( 'button' );
+        button.textContent = label;
+        button.addEventListener( 'click', onClick );
+        tabs.appendChild( button );
+        return button;
+    } );
+    const { unmount } = renderDashboard();
+    try {
+        const header = within( screen.getByRole( 'banner' ) );
+        for ( const button of buttons ) {
+            expect( header.getByRole( 'button', { name: button.textContent } ) ).toBe( button );
+            fireEvent.click( button );
+        }
+        expect( onClick ).toHaveBeenCalledTimes( 2 );
+        unmount();
+        expect( original.firstChild ).toBe( tabs );
+        expect( tabs.nextSibling ).toBe( next );
+    } finally {
+        original.remove();
+    }
+} );
+
 it( 'links an administrator with an older Pro installation to WordPress updates', () => {
     options.pro_dashboard_update_url = '/wp-admin/update-core.php';
     renderDashboard();

@@ -1,5 +1,5 @@
 import StudioIcon from './StudioIcon';
-import { useContext, useEffect, useState } from '@wordpress/element';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { Box, Flex } from '@chakra-ui/react';
 import { Tooltip } from '@wordpress/components';
 import EnvironmentSwitcher from './EnvironmentSwitcher';
@@ -25,6 +25,16 @@ function DiagnosticsIndicator( { current } ) {
 
 export default function WorkspaceHeader( { groups, children, page, group, hasEnvironments, locked, isStudio, changingEnvironment, onBusyChange, reviewChanges, changes, notificationsOpen, setNotificationsOpen, notificationTrigger, pro, navigate } ) {
     const [ searching, setSearching ] = useState( false );
+    const screenTabs = useRef( null );
+    useLayoutEffect( () => {
+        const tabs = document.getElementById( 'screen-meta-links' );
+        if ( !tabs ) return;
+        // Move the native buttons together so WordPress keeps their handlers and panel associations.
+        const originalPosition = document.createComment( 'screen-meta-links' );
+        tabs.before( originalPosition );
+        screenTabs.current.appendChild( tabs );
+        return () => originalPosition.replaceWith( tabs );
+    }, [] );
     const showNotifications = !options.is_network && options.can_manage_settings !== false;
     const pages = groups.flatMap( group => group.pages );
     const allowed = path => pages.some( page => page.path === path );
@@ -63,6 +73,7 @@ export default function WorkspaceHeader( { groups, children, page, group, hasEnv
                         </Tooltip> }
                 </Flex>
             </Flex>
+            <div className="ss-screen-tabs" ref={ screenTabs } />
         </Box>
         <div className="ss-site-workspace">
             <div className="ss-dashboard-header">
