@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag:  3.8.27
+Stable tag:  3.9.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -268,6 +268,11 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.0 =
+* Redesigned the Simply Static dashboard with a full-width workspace, streamlined publishing controls, settings search, notifications, and refreshed navigation.
+* Integrated WordPress Help and Screen Options into the dashboard header.
+* Improved the mobile dashboard header and responsive workspace tables.
 
 = 3.8.27 =
 * Added a pending changes review modal to inspect and clear tracked Changes Only entries from the settings sidebar.
