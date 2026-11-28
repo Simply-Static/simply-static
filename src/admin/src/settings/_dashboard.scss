@@ -1,6 +1,3 @@
-// Keep the workspace below WordPress's floated Help and Screen Options tabs.
-#simplystatic-settings { clear: both; }
-
 .plugin-settings-container {
   --ss-ink: #1e293b;
   --ss-muted: #4b5563;
@@ -162,6 +159,23 @@
 }
 .ss-workspace-nav { display: flex; align-items: center; min-width: 0; gap: clamp(12px, 2.3vw, 34px); }
 .ss-workspace-header { position: sticky; top: var(--wp-admin--admin-bar--height, 32px); z-index: 12; background: white; border-bottom: 1px solid var(--ss-border); }
+.ss-screen-tabs:empty { display: none; }
+.ss-workspace-header:has(.ss-screen-tabs > #screen-meta-links) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--ss-container)) minmax(max-content, 1fr);
+  .ss-command-bar { grid-column: 2; min-width: 0; flex-wrap: wrap; container: ss-header-controls / inline-size; }
+  .ss-toolbar-actions { margin-inline-start: auto; }
+  .ss-screen-tabs { grid-column: 3; align-self: start; justify-self: end; }
+}
+.ss-screen-tabs #screen-meta-links {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; float: none; margin: 0; padding-inline-end: 6px;
+  > .screen-meta-toggle { float: none; margin: 0; }
+  .show-settings { margin-inline-start: 4px; }
+}
+@container ss-header-controls (max-width: 980px) {
+  .ss-command-bar .ss-search-trigger { min-width: 32px; }
+  .ss-command-bar :is(.ss-search-trigger span, .ss-search-trigger kbd, .ss-debug-download span) { display: none; }
+}
 .ss-command-bar, .ss-site-workspace, .plugin-settings-container .plugin-settings, .ss-dashboard-footer {
   box-sizing: border-box; width: 100%; max-width: var(--ss-container); margin-inline: auto; padding-inline: var(--ss-gutter);
 }
@@ -553,6 +567,12 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-search-trigger span, .ss-search-trigger kbd { display: none; }
 }
 @media (max-width: 782px) {
+  .ss-workspace-header:has(.ss-screen-tabs > #screen-meta-links) {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 56px; padding-inline: 10px;
+    .ss-command-bar { display: contents; }
+    .ss-screen-tabs { margin-inline-start: auto; }
+    #screen-meta-links { padding: 0; }
+  }
   .ss-main-navigation { display: none; }
   .ss-menu-trigger {
     display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 8px;
@@ -573,6 +593,14 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-site-row > strong, .ss-settings-section > summary > strong { flex-basis: 8rem; }
 }
 @media (max-width: 480px) {
+  .ss-workspace-header:has(.ss-screen-tabs > #screen-meta-links) {
+    display: grid; grid-template-columns: max-content minmax(0, 1fr); row-gap: 0;
+    .ss-workspace-nav { grid-area: 1 / 1; gap: 0; }
+    .ss-menu-trigger { gap: 4px; padding-inline: 2px; }
+    .ss-screen-tabs { grid-area: 1 / 2; max-width: 100%; }
+    .ss-toolbar-actions { grid-area: 2 / 1 / 3 / -1; }
+    #screen-meta-links .show-settings { padding-inline: 6px 0; font-size: 12px; }
+  }
   .ss-command-bar { padding-inline: 10px; }
   .ss-workspace-nav { gap: 6px; }
 }
