@@ -215,18 +215,21 @@ function SettingsPage() {
                     { __( 'Simply Static Pro is installed. Check your Pro connection to use its features.', 'simply-static' ) }{' '}
                     <a href="https://simplystatic.com/support/" target="_blank" rel="noopener noreferrer">{ __( 'Contact Support', 'simply-static' ) }</a>
                 </Notice> }
-            <fieldset disabled={ changingEnvironment } className={ group?.pages.length > 1 ? 'ss-settings-layout' : undefined }>
-                { group?.pages.length > 1 && <nav className="ss-section-navigation" aria-label={ group.label }>
-                    <strong>{ group.label }</strong>
-                    { group.pages.map( item => <a key={ item.path } href={ hrefFor( item.path ) } aria-current={ item === page ? 'page' : undefined }>
-                        { item.title }
-                    </a> ) }
-                </nav> }
-                <div className="ss-screen-content" ref={ content }>
-                    { missingSetting && <Notice status="info" onRemove={ () => setMissingSetting( '' ) }>
-                        { wp.i18n.sprintf( __( '“%s” is available with a different configuration on this screen.', 'simply-static' ), missingSetting ) }
-                    </Notice> }
-                    { page?.path === '/' ? <Generate changes={ changes } reviewChanges={ reviewChanges } /> : Screen && <Screen query={ query } canLeave={ canLeave } integrationName={ integrationName } failuresOnly={ query.get( 'filter' ) === 'issues' } /> }
+            <fieldset disabled={ changingEnvironment }>
+                { /* An explicit grid keeps nested container queries working when the sidebar disappears. */ }
+                <div className={ group?.pages.length > 1 ? 'ss-settings-layout' : undefined }>
+                    { group?.pages.length > 1 && <nav className="ss-section-navigation" aria-label={ group.label }>
+                        <strong>{ group.label }</strong>
+                        { group.pages.map( item => <a key={ item.path } href={ hrefFor( item.path ) } aria-current={ item === page ? 'page' : undefined }>
+                            { item.title }
+                        </a> ) }
+                    </nav> }
+                    <div className="ss-screen-content" ref={ content }>
+                        { missingSetting && <Notice status="info" onRemove={ () => setMissingSetting( '' ) }>
+                            { wp.i18n.sprintf( __( '“%s” is available with a different configuration on this screen.', 'simply-static' ), missingSetting ) }
+                        </Notice> }
+                        { page?.path === '/' ? <Generate changes={ changes } reviewChanges={ reviewChanges } /> : Screen && <Screen query={ query } canLeave={ canLeave } integrationName={ integrationName } failuresOnly={ query.get( 'filter' ) === 'issues' } /> }
+                    </div>
                 </div>
             </fieldset>
         </main>

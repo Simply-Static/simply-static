@@ -33,7 +33,24 @@ export default function WorkspaceHeader( { groups, children, page, group, hasEnv
         const originalPosition = document.createComment( 'screen-meta-links' );
         tabs.before( originalPosition );
         screenTabs.current.appendChild( tabs );
-        return () => originalPosition.replaceWith( tabs );
+        const mobile = window.matchMedia( '(max-width: 782px)' );
+        function closeMobileHelp() {
+            const help = tabs.querySelector( '#contextual-help-link' );
+            if ( !mobile.matches || !help ) return;
+            const panel = document.getElementById( help.getAttribute( 'aria-controls' ) );
+            if ( !panel?.getClientRects().length && help.getAttribute( 'aria-expanded' ) !== 'true' ) return;
+            if ( panel?.contains( document.activeElement ) || document.activeElement === help ) {
+                screenTabs.current.closest( 'header' ).querySelector( '.ss-search-trigger' )?.focus( { preventScroll: true } );
+            }
+            // WordPress also restores the sibling Screen Options control when it closes Help.
+            help.click();
+        }
+        closeMobileHelp();
+        mobile.addEventListener( 'change', closeMobileHelp );
+        return () => {
+            mobile.removeEventListener( 'change', closeMobileHelp );
+            originalPosition.replaceWith( tabs );
+        };
     }, [] );
     const showNotifications = !options.is_network && options.can_manage_settings !== false;
     const pages = groups.flatMap( group => group.pages );

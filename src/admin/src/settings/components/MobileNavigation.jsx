@@ -28,7 +28,7 @@ export default function MobileNavigation( { groups, current } ) {
     }
     return <>
         <button type="button" className="ss-menu-trigger" aria-label={ title } aria-haspopup="dialog" aria-expanded={ open } onClick={ () => setOpen( true ) }>
-            <StudioIcon name="menu" />{ __( 'Menu', 'simply-static' ) }
+            <StudioIcon name="menu" /><span>{ __( 'Menu', 'simply-static' ) }</span>
         </button>
         { open && <Modal title={ title } className="ss-navigation-sheet" onRequestClose={ () => setOpen( false ) }>
             <nav aria-label={ __( 'Simply Static sections', 'simply-static' ) }>

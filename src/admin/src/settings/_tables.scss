@@ -41,6 +41,7 @@
   .ss-table-toolbar {
     justify-content: space-between;
     .components-button { min-height: 32px; height: auto; font-size: 14px; }
+    select { line-height: normal; padding-block: 0; background-position-y: center; }
   }
   .ss-table-footer, .rdt_Pagination {
     justify-content: flex-end; border-top: 1px solid #e5e7eb;
@@ -59,6 +60,32 @@
 
 .ss-data-table { container: ss-table / inline-size; }
 .ss-compact-sort-label { display: none; }
+
+.ssp-dashboard-inbox {
+  .sss-entries-filters { display: grid; grid-template-columns: minmax(0, 18rem) max-content; align-items: center; flex-basis: 28rem; }
+}
+
+.ss-build-table {
+  table { table-layout: fixed; }
+  .ss-table-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .ss-log-search { min-height: 36px; }
+  tr > :first-child { padding-inline-start: var(--ss-table-toolbar-x); }
+  tr > :last-child { padding-inline-end: var(--ss-table-toolbar-x); }
+  thead .ss-build-count { width: 14%; }
+  tr > .ss-build-count { text-align: end; font-variant-numeric: tabular-nums; }
+  .ss-build-actions-heading { width: clamp(12rem, 20%, 15rem); text-align: end; }
+  .ss-build-name { color: #4823b8; font-weight: 600; text-decoration: none; }
+  .ss-build-name:hover, .ss-build-name:focus-visible { text-decoration: underline; }
+  .ss-build-actions { justify-content: flex-end; gap: 6px; }
+  .ss-build-actions .ss-build-button {
+    min-height: 32px; padding: 4px 10px; border-radius: 6px; font-size: 13px;
+    .ss-icon { width: 14px; height: 14px; }
+  }
+  .ss-build-actions .ss-build-push {
+    color: #4c23bd; background: var(--ss-tint); border-color: #dacfff;
+    &:hover:enabled { background: #e7dfff; border-color: #c1adff; }
+  }
+}
 
 // An inbox can be narrow even on a tablet with the settings sidebar visible.
 @container ss-table (max-width: 690px) {
@@ -107,7 +134,7 @@
     .rdt_TableCell[data-column-id=created_at], .rdt_TableCell[data-column-id=form_plugin] { grid-column: 1 / -1; color: #536071; font-size: 13px; }
     .rdt_TableCell[data-column-id=actions] { grid-column: 1 / -1; padding-top: 3px; }
     .sss-entry-actions .components-button { min-height: 38px; }
-    .sss-entries-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; flex-basis: 100%; }
+    .sss-entries-filters { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; flex-basis: 100%; }
     .sss-entries-search, .sss-entries-status { width: 100%; min-width: 0; min-height: 40px; }
   }
   :is(.ss-build-table, .ssp-connections-table, .pending-changes-table-wrap, .ss-network-sites) table {
@@ -119,6 +146,15 @@
     tbody :is(td, th) { display: block; width: auto; padding: 0; word-break: normal; overflow-wrap: anywhere; }
     [data-label]::before { content: attr(data-label); margin-inline-end: 8px; color: #536071; font-size: 12px; font-weight: 600; }
     tbody .components-button { min-height: 38px; }
+  }
+  .ss-build-table {
+    tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+    tbody tr > :first-child, tbody tr > :last-child { grid-column: 1 / -1; padding-inline: 0; }
+    tbody .ss-build-count {
+      text-align: start;
+      &::before { display: block; margin: 0; }
+    }
+    .ss-log-search, .ss-build-actions .ss-build-button { min-height: 40px; }
   }
   .ssp-connections .components-search-control { width: 100%; }
 }

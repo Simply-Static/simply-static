@@ -9,6 +9,11 @@ const { __, sprintf } = wp.i18n;
 const endpoint = '/simplystatic/v1/builds';
 const blank = { name: '', parent: 0, urls: '', files: '', assets: false };
 const href = id => '#builds?id=' + id;
+const countColumns = [
+    { key: 'assigned', label: __( 'Assigned posts', 'simply-static' ) },
+    { key: 'urls', label: __( 'Additional URLs', 'simply-static' ) },
+    { key: 'files', label: __( 'File paths', 'simply-static' ) },
+];
 
 async function runBuildAction( actions, id, removeFiles = false ) {
     const data = new URLSearchParams( { term_id: id, action: removeFiles ? 'delete_build' : 'apply_build' } );
@@ -174,14 +179,18 @@ export default function Builds( { query, canLeave } ) {
                     <input type="search" placeholder={ __( 'Search builds…', 'simply-static' ) } value={ search } onChange={ e => { setPage( 1 ); setSearch( e.target.value ); } } /></label>
                     <a className="ss-build-button primary" href={ href( 'new' ) }><StudioIcon name="add" />{ __( 'Create build', 'simply-static' ) }</a></div>
                 { !result && !error && <p className="ss-build-empty" role="status">{ __( 'Loading builds…', 'simply-static' ) }</p> }
-                { result && ( rows.length ? <table><thead><tr>{ [ __( 'Build name', 'simply-static' ), __( 'Assigned posts', 'simply-static' ), __( 'Additional URLs', 'simply-static' ), __( 'File paths', 'simply-static' ), __( 'Actions', 'simply-static' ) ].map( title => <th key={ title } scope="col">{ title }</th> ) }</tr></thead>
+                { result && ( rows.length ? <table><thead><tr>
+                    <th scope="col">{ __( 'Build name', 'simply-static' ) }</th>
+                    { countColumns.map( column => <th key={ column.key } scope="col" className="ss-build-count">{ column.label }</th> ) }
+                    <th scope="col" className="ss-build-actions-heading">{ __( 'Actions', 'simply-static' ) }</th>
+                </tr></thead>
                     <tbody>{ rows.slice( ( current - 1 ) * 20, current * 20 ).map( row => <tr key={ row.id }>
-                        <th scope="row"><a href={ href( row.id ) }>{ row.name }</a></th>
-                        <td data-label={ __( 'Assigned posts', 'simply-static' ) }>{ row.assigned }</td>
-                        <td data-label={ __( 'Additional URLs', 'simply-static' ) }>{ row.urls }</td>
-                        <td data-label={ __( 'File paths', 'simply-static' ) }>{ row.files }</td>
-                        <td><div className="ss-build-actions"><a href={ href( row.id ) } className="ss-build-button">{ __( 'Edit', 'simply-static' ) }</a>
-                            { result.actions && <button type="button" className="ss-build-button" disabled={ !!pushing || locked } onClick={ () => push( row ) }>
+                        <th scope="row"><a id={ 'ss-build-name-' + row.id } className="ss-build-name" href={ href( row.id ) }>{ row.name }</a></th>
+                        { countColumns.map( column => <td key={ column.key } className="ss-build-count" data-label={ column.label }>{ row[ column.key ] }</td> ) }
+                        <td><div className="ss-build-actions"><a href={ href( row.id ) } className="ss-build-button" aria-describedby={ 'ss-build-name-' + row.id }>
+                            <StudioIcon name="edit" />{ __( 'Edit', 'simply-static' ) }</a>
+                            { result.actions && <button type="button" className="ss-build-button ss-build-push" disabled={ !!pushing || locked }
+                                aria-describedby={ 'ss-build-name-' + row.id } onClick={ () => push( row ) }>
                                 <StudioIcon name="publish" />{ pushing === row.id ? __( 'Starting push…', 'simply-static' ) : __( 'Push', 'simply-static' ) }</button> }</div></td>
                     </tr> ) }</tbody></table> : <div className="ss-build-empty"><h2>{ search ? __( 'No matching builds', 'simply-static' ) : __( 'Create your first build', 'simply-static' ) }</h2>
                         <p>{ search ? __( 'Try a different build name.', 'simply-static' ) : __( 'Group the pages and files you publish together. You can also assign posts to a build from the WordPress editor.', 'simply-static' ) }</p></div> ) }
