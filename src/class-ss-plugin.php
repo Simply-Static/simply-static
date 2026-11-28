@@ -318,7 +318,7 @@ class Plugin {
 				if ( ! $credentials_configured ) {
 					// Reject the export before dispatching background work. Starting and
 					// immediately cancelling left stale queue and archive state behind.
-					$message = __( 'Missing Basic Auth credentials - you need to configure the Basic Auth credentials in Simply Static -> Settings -> Misc -> Basic Auth to continue the export.', 'simply-static' );
+					$message = __( 'Enter your credentials in Simply Static → Settings → Basic Auth to continue the export.', 'simply-static' );
 					$this->archive_creation_job->save_status_message( $message, 'error' );
 					return false;
 				}
@@ -539,10 +539,11 @@ class Plugin {
 	 * @param int    $current_page given current page.
 	 * @param int    $blog_id given blog id.
 	 * @param string $search optional search term to filter by URL, status code, or notes.
+	 * @param bool   $errors_only Limit rows to HTTP 4xx and 5xx responses.
 	 *
 	 * @return array
 	 */
-	public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '' ) {
+	public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false ) {
 		global $wpdb;
 
 		$blog_id = $blog_id ?: get_current_blog_id();
@@ -554,14 +555,15 @@ class Plugin {
 		$offset       = ( $current_page - 1 ) * $per_page;
 		$scope    = $this->get_export_log_scope();
 
-		$query = Page::query()
-		    ->limit( $per_page )
-		    ->offset( $offset )
-		    ->order( 'http_status_code DESC' );
-
+		$query = Page::query();
 		$this->apply_export_log_scope( $query, $scope );
+		// Summary counts cover the entire current export even when its URL list is filtered.
+		$http_status_codes = Page::get_http_status_codes_summary( $query );
 
-		if ( ! empty( $search ) ) {
+		if ( $errors_only ) {
+			$query->where( 'http_status_code BETWEEN 400 AND 599' );
+		}
+		if ( '' !== $search ) {
 			$like = '%' . $wpdb->esc_like( $search ) . '%';
 			$query->where(
 				$wpdb->prepare(
@@ -573,36 +575,10 @@ class Plugin {
 			);
 		}
 
-		$static_pages = apply_filters( 'ss_total_pages_log', $query->find() );
-
-		if ( ! empty( $search ) ) {
-			$like               = '%' . $wpdb->esc_like( $search ) . '%';
-			$count_query        = Page::query();
-
-			$this->apply_export_log_scope( $count_query, $scope );
-
-			$count_query->where(
-				$wpdb->prepare(
-					'(url LIKE %s OR http_status_code LIKE %s OR status_message LIKE %s)',
-					$like,
-					$like,
-					$like
-				)
-			);
-			$total_static_pages = apply_filters( 'ss_total_pages', (int) $count_query->count() );
-			$http_status_codes  = Page::get_http_status_codes_summary();
-		} else {
-			if ( ! empty( $scope ) ) {
-				// Count only pages that belong to the current scoped export.
-				$count_query = Page::query();
-				$this->apply_export_log_scope( $count_query, $scope );
-				$total_static_pages = apply_filters( 'ss_total_pages', (int) $count_query->count() );
-				$http_status_codes  = Page::get_http_status_codes_summary();
-			} else {
-				$http_status_codes  = Page::get_http_status_codes_summary();
-				$total_static_pages = apply_filters( 'ss_total_pages', array_sum( array_values( $http_status_codes ) ) );
-			}
-		}
+		$total = ( $errors_only || '' !== $search ) ? (int) $query->count() : array_sum( $http_status_codes );
+		$total_static_pages = apply_filters( 'ss_total_pages', $total, $scope );
+		$query->limit( $per_page )->offset( $offset )->order( 'http_status_code DESC, id ASC' );
+		$static_pages = apply_filters( 'ss_total_pages_log', $query->find(), $scope );
 
 		$total_pages = ceil( $total_static_pages / $per_page );
 
@@ -634,7 +610,7 @@ class Plugin {
 			// Avoid duplicate status messages.
 			if ( ! empty ( $static_page->status_message ) ) {
 				if ( strpos( $static_page->status_message, ';' ) !== false ) {
-					$cleaned = implode( '', array_unique( explode( '; ', $static_page->status_message ) ) );
+						$cleaned = implode( '; ', array_unique( explode( '; ', $static_page->status_message ) ) );
 						$msg     .= wp_kses_post( $cleaned );
 					} else {
 						$msg .= wp_kses_post( $static_page->status_message );
@@ -685,7 +661,11 @@ class Plugin {
 			}
 		}
 
-		if ( 'update' === $generate_type && empty( $use_build ) && ! empty( $archive_start_time ) ) {
+		if ( ! empty( $use_build ) ) {
+			return array( 'type' => 'build', 'build_id' => absint( $use_build ) );
+		}
+
+		if ( 'update' === $generate_type && ! empty( $archive_start_time ) ) {
 			return [
 				'type'               => 'update',
 				'archive_start_time' => $archive_start_time,
@@ -717,6 +697,10 @@ class Plugin {
 				$in_clause = implode( ',', $ids );
 				$query->where( "post_id IN ({$in_clause})" );
 			}
+		}
+
+		if ( 'build' === $scope['type'] ) {
+			$query->where( 'build_id = ?', $scope['build_id'] );
 		}
 
 		if ( 'update' === $scope['type'] && ! empty( $scope['archive_start_time'] ) ) {

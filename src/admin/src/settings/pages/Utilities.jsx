@@ -1,19 +1,18 @@
-import {
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    Button,
-    Notice,
-    Animate,
-    ClipboardButton,
-    // Note: We are not using TextareaControl here to keep the field read-only without extra handlers.
-} from "@wordpress/components";
+import SettingsSection from "../components/SettingsSection";
+import {Button, Notice, Animate, ClipboardButton} from "@wordpress/components";
 import {useState, useContext} from "@wordpress/element";
 import {SettingsContext} from "../context/SettingsContext";
+import StudioIcon from "../components/StudioIcon";
 import OperationsMode from "../components/OperationsMode";
 
 const {__} = wp.i18n;
+
+function UtilityGroup({ icon, title, children }) {
+    return <section className="ss-utility-group">
+        <h2 className="ss-utility-heading"><StudioIcon name={icon} />{title}</h2>
+        {children}
+    </section>;
+}
 
 function Utilities() {
 
@@ -137,13 +136,7 @@ function Utilities() {
     };
 
     return (
-        <div className={"inner-settings"}>
-			{hasOperationsMode &&
-				<>
-					<OperationsMode/>
-					<Spacer margin={5}/>
-				</>
-			}
+        <div className="inner-settings ss-utilities">
             {maintenanceLocked && (
                 <Notice status="warning" isDismissible={false}>
                     <p>{__('Import, reset, and migration actions are unavailable until the active export or rollback finishes.', 'simply-static')}</p>
@@ -154,76 +147,31 @@ function Utilities() {
                     <p>{actionError}</p>
                 </Notice>
             )}
-            <Card>
-                <CardHeader>
-                    <b>{__('Export', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
-                    {!isExport ?
-                        <p>
-                            <Button onClick={startExport}
-                                    variant="primary">{__('Export Settings', 'simply-static')}</Button>
-                        </p>
-                        :
-                        <>
-                            <>
-                                {exportLoading && (
-                                    <p>{__('Preparing export...', 'simply-static')}</p>
-                                )}
-                                {exportError && (
-                                    <Notice status="error" isDismissible={true}>
-                                        <p>{exportError}</p>
-                                    </Notice>
-                                )}
-                                {!exportLoading && !exportError && (
-                                    <>
-                                        <div style={{marginBottom: '12px'}}>
-                                            <textarea
-                                                className="ss-export-textarea"
-                                                value={exportJson}
-                                                readOnly
-                                                style={{
-                                                    width: '100%',
-                                                    height: '300px',
-                                                    fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-                                                    fontSize: '12px',
-                                                    whiteSpace: 'pre',
-                                                    overflow: 'auto',
-                                                    boxSizing: 'border-box'
-                                                }}
-                                            />
-                                        </div>
-                                        <p>
-                                            <ClipboardButton
-                                                variant="secondary"
-                                                text={exportJson}
-                                                onCopy={() => setHasCopied(true)}
-                                                onFinishCopy={() => setHasCopied(false)}
-                                            >
-                                                {hasCopied ? __('Copied!', 'simply-static') : __('Copy export data', 'simply-static')}
-                                            </ClipboardButton>
-                                        </p>
-                                    </>
-                                )}
-                            </>
-                        </>
-                    }
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Import', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
-                    <p>
-                        {__('Paste in the JSON string you got from your export to import all settings for the plugin.', 'simply-static')}
-                    </p>
+            <UtilityGroup icon="copy" title={__('Configuration', 'simply-static')}>
+                <SettingsSection title={__('Export settings', 'simply-static')} hint={__('Back up your settings as JSON.', 'simply-static')}>
+                    {!isExport || exportError ? <>
+                        {exportError && <Notice status="error" isDismissible={false}>{exportError}</Notice>}
+                        <Button variant="secondary" onClick={startExport}>{__('Export Settings', 'simply-static')}</Button>
+                    </> : exportLoading ? <p role="status">{__('Preparing export...', 'simply-static')}</p> : <>
+                        <textarea className="ss-utility-json" aria-label={__('Exported settings', 'simply-static')} rows={7} value={exportJson} readOnly />
+                        <div className="ss-utility-actions">
+                            <Button variant="primary" download="simply-static-settings.json"
+                                href={'data:application/json;charset=utf-8,' + encodeURIComponent(exportJson)}>
+                                <StudioIcon name="download" />{__('Download JSON', 'simply-static')}
+                            </Button>
+                            <ClipboardButton variant="secondary" text={exportJson} onCopy={() => setHasCopied(true)} onFinishCopy={() => setHasCopied(false)}>
+                                {hasCopied ? __('Copied!', 'simply-static') : __('Copy export data', 'simply-static')}
+                            </ClipboardButton>
+                        </div>
+                    </>}
+                </SettingsSection>
+                <SettingsSection title={__('Import settings', 'simply-static')} hint={__('Restore settings from a JSON backup.', 'simply-static')}>
+                    <p>{__('Paste the JSON from a Simply Static settings export.', 'simply-static')}</p>
                     <label className="screen-reader-text" htmlFor="ss-import-data">
                         {__('Settings JSON to import', 'simply-static')}
                     </label>
                     <textarea
-                        id="ss-import-data"
+                        id="ss-import-data" className="ss-utility-json"
                         rows="8"
                         name="import-data"
                         value={importData}
@@ -248,31 +196,32 @@ function Utilities() {
                         :
                         ''
                     }
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Reset', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
-                    <p>{__('By clicking the "Reset Plugin Settings", you will reset all plugin settings. This can be useful if you want to import a new set of settings or you want a fresh start.', 'simply-static')}</p>
-                    <p>{__('If you click the "Reset Database Table" button instead, you will keep all your settings, and we will only recreate our DB table.', 'simply-static')}</p>
-                    <p>{__('If the background process is stuck and your debug log shows "There is already an export running", use the "Reset Background Queue" button to clear the queue and locks.', 'simply-static')}</p>
-                    <p>
-                        <Button onClick={runResetSettings}
-                                disabled={maintenanceLocked || isBusy}
-                                isBusy={pendingAction === 'reset-settings'}
-                                variant="primary">{__('Reset Plugin Settings', 'simply-static')}</Button>
-                        <Button onClick={runResetDatabase} className={"reset-db-btn"}
-                                disabled={maintenanceLocked || isBusy}
-                                isBusy={pendingAction === 'reset-database'}
-                                variant="primary">{__('Reset Database Table', 'simply-static')}</Button>
-                        <Button onClick={runResetBackgroundQueue} className={"reset-bg-btn"}
-                                disabled={isBusy}
-                                isBusy={pendingAction === 'reset-background'}
-                                variant="primary">{__('Reset Background Queue', 'simply-static')}</Button>
-                    </p>
+                </SettingsSection>
+
+            </UtilityGroup>
+            {hasOperationsMode && <UtilityGroup icon="lock" title={__('Settings access', 'simply-static')}><OperationsMode /></UtilityGroup>}
+            <UtilityGroup icon="refresh" title={__('Maintenance', 'simply-static')}>
+                <SettingsSection title={__('Reset', 'simply-static')} hint={__('Restore defaults or clear a stuck export queue.', 'simply-static')}>
+                    <div className="ss-utility-resets">
+                        <div>
+                            <p>{__('Restore all plugin settings to their defaults. Export a backup first to keep your configuration.', 'simply-static')}</p>
+                            <Button onClick={runResetSettings} disabled={maintenanceLocked || isBusy} isBusy={pendingAction === 'reset-settings'} variant="secondary" isDestructive>
+                                {__('Reset Plugin Settings', 'simply-static')}
+                            </Button>
+                        </div>
+                        <div>
+                            <p>{__('Recreate the export table and keep your current settings.', 'simply-static')}</p>
+                            <Button onClick={runResetDatabase} disabled={maintenanceLocked || isBusy} isBusy={pendingAction === 'reset-database'} variant="secondary" isDestructive>
+                                {__('Reset Database Table', 'simply-static')}
+                            </Button>
+                        </div>
+                        <div>
+                            <p>{__('Clear the background queue and its locks if a push is stuck.', 'simply-static')}</p>
+                            <Button onClick={runResetBackgroundQueue} disabled={isBusy} isBusy={pendingAction === 'reset-background'} variant="secondary">
+                                {__('Reset Background Queue', 'simply-static')}
+                            </Button>
+                        </div>
+                    </div>
                     {isReset ?
                         <Animate type="slide-in" options={{origin: 'top'}}>
                             {() => (
@@ -312,14 +261,9 @@ function Utilities() {
                         :
                         ''
                     }
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Migrate Settings', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+                <SettingsSection title={__('Migrate Settings', 'simply-static')} hint={__('Bring settings forward from an older plugin version.', 'simply-static')}>
                     <p>{__('Migrate all of your settings to Simply Static 3.0', 'simply-static')}</p>
                     <p>
                         <Button onClick={runMigrateSettings}
@@ -340,8 +284,8 @@ function Utilities() {
                         :
                         ''
                     }
-                </CardBody>
-            </Card>
+                </SettingsSection>
+            </UtilityGroup>
         </div>
     )
 }

@@ -31,27 +31,11 @@ jest.mock( '@wordpress/components', () => {
 			React.createElement( 'span', { 'data-icon': icon } ),
 		Flex: wrap( 'div' ),
 		FlexItem: wrap( 'div' ),
+		Modal: ( { children, title, onRequestClose } ) => <div role="dialog" aria-label={ title }>{ children }<button onClick={ onRequestClose }>Close</button></div>,
 		Notice: ( { children } ) =>
 			React.createElement( 'div', { role: 'alert' }, children ),
 		Spinner: () =>
 			React.createElement( 'span', { 'data-testid': 'spinner' } ),
-	};
-} );
-
-jest.mock( 'react-terminal-ui', () => {
-	const React = require( '@wordpress/element' );
-
-	return {
-		__esModule: true,
-		default: ( { children } ) =>
-			React.createElement(
-				'div',
-				{ 'data-testid': 'terminal' },
-				children
-			),
-		ColorMode: { Dark: 'dark' },
-		TerminalOutput: ( { children } ) =>
-			React.createElement( 'div', null, children ),
 	};
 } );
 
@@ -89,7 +73,7 @@ jest.mock( 'react-data-table-component', () => {
 				{
 					'data-testid': 'data-table',
 					'data-per-page': props.paginationPerPage,
-					'data-page': props.paginationDefaultPage,
+					'data-page': props.paginationPage,
 				},
 				React.createElement(
 					'button',
@@ -110,13 +94,20 @@ const {
 	fireEvent,
 	render,
 	screen,
+	within,
 	waitFor,
 } = require( '@testing-library/react' );
 const apiFetch = require( '@wordpress/api-fetch' ).default;
 const useInterval = require( '../../hooks/useInterval' ).default;
 const { SettingsContext } = require( '../context/SettingsContext' );
 const ActivityLog = require( './ActivityLog' ).default;
-const ExportLog = require( './ExportLog' ).default;
+const ExportLogTable = require( './ExportLog' ).default;
+const { useState } = require( '@wordpress/element' );
+const captureCounts = jest.fn();
+function ExportLog() {
+	const [ filters, setFilters ] = useState( { search: '', errorsOnly: false } );
+	return <ExportLogTable filters={ filters } setFilters={ setFilters } onCounts={ captureCounts } />;
+}
 
 const activityContext = {
 	isRunning: false,
@@ -154,6 +145,24 @@ describe( 'ActivityLog', () => {
 	beforeEach( () => {
 		apiFetch.mockReset();
 		useInterval.mockReset();
+	} );
+
+	it( 'shows the live full log in a dialog while keeping the overview at three entries', async () => {
+		const data = Object.fromEntries( [ 1, 2, 3, 4 ].map( id => [ id, { message: 'Step ' + id } ] ) );
+		apiFetch.mockResolvedValue( { status: 200, data } );
+		renderWithContext( <ActivityLog limit={ 3 } />, { ...activityContext, isRunning: true } );
+		const trigger = await screen.findByRole( 'button', { name: 'Show all activity' } );
+		const preview = screen.getByRole( 'list' );
+		fireEvent.click( trigger );
+		const dialog = screen.getByRole( 'dialog', { name: 'Activity Log' } );
+		expect( within( dialog ).getAllByRole( 'listitem' ) ).toHaveLength( 4 );
+		expect( within( preview ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
+		apiFetch.mockResolvedValue( { status: 200, data: { ...data, 5: { message: 'Step 5' } } } );
+		await act( async () => useInterval.mock.calls.at( -1 )[ 0 ]() );
+		expect( await within( dialog ).findByText( 'Step 5' ) ).not.toBeNull();
+		fireEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		expect( screen.queryByRole( 'dialog' ) ).toBeNull();
+		expect( within( preview ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
 	} );
 
 	it( 'keeps the waiting state while a running export has no log entries', async () => {
@@ -347,6 +356,23 @@ describe( 'ExportLog', () => {
 		apiFetch.mockReset();
 		options.is_network = false;
 		options.last_export_end = '';
+	} );
+
+	it( 'refreshes after a push finishes between polls and keeps full counts when filtering HTTP errors', async () => {
+		apiFetch.mockResolvedValue( {
+			status: 200,
+			data: { static_pages: [], total_static_pages: 2, status_codes: { 2: '17', 4: '1', 5: '1' } },
+		} );
+		const { rerender } = renderWithContext( <ExportLog />, exportContext );
+		await waitFor( () => expect( captureCounts ).toHaveBeenCalledWith( { total: 19, errors: 2 } ) );
+		apiFetch.mockClear();
+		rerender( <SettingsContext.Provider value={ { ...exportContext, lastExportEnd: '2026-11-28 09:35:00' } }>
+			<ExportLog />
+		</SettingsContext.Provider> );
+		await waitFor( () => expect( apiFetch ).toHaveBeenCalledTimes( 1 ) );
+		fireEvent.click( screen.getByLabelText( 'HTTP errors only' ) );
+		await waitFor( () => expect( apiFetch.mock.lastCall[ 0 ].path ).toMatch( /errors_only=1/ ) );
+		expect( captureCounts ).toHaveBeenLastCalledWith( { total: 19, errors: 2 } );
 	} );
 
 	it( 'renders notes inertly and links only safe HTTP URLs', async () => {

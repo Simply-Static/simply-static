@@ -43,17 +43,13 @@ Your WordPress site stays private and secure. Your static site is what visitors 
 * One-click static site generation
 * Export as ZIP file
 * Deploy to local directory
-* Replace URLs (absolute, relative, or offline use)
+* Publish with absolute URLs or a relative path for a subdirectory
 * Works with any WordPress theme
 * Compatible with popular page builders (Elementor, Bricks, Gutenberg)
 * SEO plugin support (Yoast, Rank Math, AIOSEO)
 
-= Ready for More? =
-The free version is perfect for simple static exports, but if you need advanced deployment, automation, and powerful features, check out our premium solutions.
-
-= Simply Static Pro - For Developers & Agencies =
-$99/year per site
-Deploy to any platform. Automate everything. Keep 100% of your profit margins.
+= Simply Static Pro — Publish to your own host =
+Keep your WordPress installation and publish changes directly to the hosting provider you choose. Pro is an annual plugin license based on the number of WordPress sites you use it on.
 
 * Deploy to GitHub, Netlify, Cloudflare Pages, AWS S3, BunnyCDN, SFTP
 * Incremental exports (update only changed pages)
@@ -66,26 +62,16 @@ Deploy to any platform. Automate everything. Keep 100% of your profit margins.
 * Comments integration
 * Email support
 
-Perfect for developers self-hosting client sites, agencies managing infrastructure, and technical users who want complete control.
+[Explore Simply Static Pro](https://simplystatic.com/plugin/)
 
-[Get Simply Static Pro](https://simplystatic.com/simply-static-pro/)
+= Simply Static Studio — Managed WordPress and static hosting =
+Edit in private WordPress and publish to Studio's CDN. Every Studio plan includes unlimited websites. Choose a storage allowance for the published files across all your sites and environments.
 
-= Simply Static Studio - For Businesses & Content Creators =
-$12/month per site
-All-in-one managed WordPress hosting. Zero maintenance. Maximum security.
+* WordPress and static hosting, backups, and SSL certificates
+* One dashboard to manage sites, invite teammates, and monitor uptime
+* Pro publishing features for every site
 
-* Fully managed WordPress hosting
-* Static site hosting on global CDN (120+ locations)
-* Automated backups & SSL certificates
-* One-click WordPress login
-* Free white-glove migration
-* Team management & access control
-* Everything from Pro, pre-configured
-* Priority support
-
-Perfect for businesses running 1-5 websites, content creators who want simplicity, and anyone who values convenience over control.
-
-[Try Studio Free for 14 Days](https://simplystatic.com/simply-static-studio/)
+[Explore Simply Static Studio](https://simplystatic.com/studio/)
 
 = Trusted by 40,000+ Users Worldwide =
 * 1,400,000+ plugin downloads
@@ -186,7 +172,7 @@ If your site relies heavily on the plugins listed above, Simply Static may not b
 After activation:
 
 * Go to Simply Static → Settings
-* Review and configure your export settings (defaults work for most sites)
+* Under General → Replacing URLs, enter the public address of your static site
 * Go to Simply Static → Generate
 * Click "Generate Static Files"
 * Download your ZIP or access files in your local directory
@@ -196,17 +182,25 @@ Watch our quick start tutorial
 Need help? Check our comprehensive documentation or support forums.
 
 == Frequently Asked Questions ==
+= Which link format should I choose? =
+Choose Absolute URLs and enter the address visitors will use. New installations start with the WordPress home URL. If the static site lives in a subdirectory and needs domain-independent links, choose Relative path and enter the directory, for example `/blog/`.
+
+Developers can enable either advanced option in a site-specific plugin.
+
+* To show Offline usage, add `add_filter( 'ss_allow_offline_urls', '__return_true' );`.
+* To allow `/` as the relative path, add `add_filter( 'ss_allow_relative_root', '__return_true' );`.
+
+Sites already using these formats can continue exporting with their saved configuration.
 = Is Simply Static really free? =
-Yes! The core plugin is 100% free and open source. It provides everything you need for basic static site generation and ZIP export.
-Simply Static Pro and Studio are optional premium products for advanced features like automated deployment, forms, search, and managed hosting.
+Yes. The free, open-source plugin generates your static site and lets you download a ZIP archive or publish to a local directory.
 = What's the difference between the free plugin, Pro, and Studio? =
-Free: Generate static sites, export as ZIP or to local directory. Perfect for testing and simple exports.
-Pro ($99/year per site): Advanced deployment, automation, forms, search, WP-CLI. For developers and agencies self-hosting.
-Studio ($12/month per site): All-in-one managed hosting. We handle WordPress, static hosting, backups, SSL, everything. For businesses who want zero maintenance.
-See detailed comparison
+* With Free, you choose where to host the generated files.
+* Simply Static Pro adds automated publishing to your own host, plus forms, search, and WP-CLI. Choose an annual license for the number of WordPress sites you publish.
+* Studio hosts WordPress and your published sites. Unlimited sites share your chosen storage allowance, and Pro features are included.
+
+[Compare Pro licenses and Studio storage plans](https://simplystatic.com/pricing/)
 = Can I use the free version for production sites? =
-Yes, but you'll need to manually upload the ZIP file to your hosting provider each time you update your site.
-For production sites with frequent updates, we recommend Pro (automated deployments) or Studio (fully managed).
+Yes. Upload the exported ZIP contents to your host, or publish directly to a directory served by your web server. Run another export when you want to publish changes.
 = Will my site look different after going static? =
 No. Simply Static creates an exact copy of your WordPress site. Same HTML, same CSS, same JavaScript. The only difference is it loads faster and is more secure.
 = Do I need to know how to code? =

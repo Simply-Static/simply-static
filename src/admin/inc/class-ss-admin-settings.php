@@ -135,7 +135,7 @@ class Admin_Settings {
      * @return void
      */
     public function add_menu() {
-        $hide_menu  = apply_filters( 'ss_hide_admin_menu', false );
+        $hide_menu  = apply_filters( 'ss_hide_admin_menu', (bool) Options::instance()->get( 'ss_tools_submenu' ) );
 
         $menu_title = apply_filters( 'ss_menu_title', __( 'Simply Static', 'simply-static' ) );
         $menu_icon  = apply_filters( 'ss_menu_icon', SIMPLY_STATIC_URL . '/assets/simply-static-icon.svg' );
@@ -153,8 +153,8 @@ class Admin_Settings {
 
         $generate_suffix = add_submenu_page(
                 'simply-static-generate',
-                __( 'Generate', 'simply-static' ),
-                __( 'Generate', 'simply-static' ),
+                __( 'Dashboard', 'simply-static' ),
+                __( 'Dashboard', 'simply-static' ),
                 apply_filters( 'ss_user_capability', 'publish_pages', 'generate' ),
                 'simply-static-generate',
                 array( $this, 'render_settings' )
@@ -176,13 +176,11 @@ class Admin_Settings {
 
             add_action( "admin_print_scripts-{$settings_suffix}", array( $this, 'add_settings_scripts' ) );
 
-            $notifications = sprintf( '<span class="update-plugins diagnostics-error"><span class="plugin-count" aria-hidden="true">%s</span><span class="screen-reader-text">%s</span></span>', $this->failed_tests, esc_html__( 'errors in diagnostics', 'simply-static' ) );
-
-            // Add diagnostics page.
+            // The workspace header links to diagnostics. Keep its old URL and an entry point for diagnostics-only roles.
             $diagnostics_suffix = add_submenu_page(
-                    'simply-static-generate',
+                    $generate_suffix || $settings_suffix ? '' : 'simply-static-generate',
                     __( 'Diagnostics', 'simply-static' ),
-                    $this->failed_tests > 0 ? __( 'Diagnostics', 'simply-static' ) . ' ' . wp_kses_post( $notifications ) : __( 'Diagnostics', 'simply-static' ),
+                    __( 'Diagnostics', 'simply-static' ),
 					apply_filters( 'ss_user_capability', 'manage_options', 'diagnostics' ),
                     'simply-static-diagnostics',
                     array( $this, 'render_settings' ),
@@ -192,56 +190,7 @@ class Admin_Settings {
             add_action( "admin_print_scripts-{$diagnostics_suffix}", array( $this, 'add_settings_scripts' ) );
         }
 
-        if ( ! defined( 'SIMPLY_STATIC_PRO_VERSION' ) ) {
-            // Add Simply Static Pro submenu that links to external URL
-            add_submenu_page(
-                    'simply-static-generate',
-                    __( 'Simply Static Pro', 'simply-static' ),
-                    __( 'Simply Static Pro<i class="dashicons dashicons-external" style="font-size:12px;vertical-align:-2px;height:10px;"></i>', 'simply-static' ),
-                    apply_filters( 'ss_user_capability', 'publish_pages', 'generate' ),
-                    'simply-static-pro-link',
-                    function () {
-                        exit;
-                    },
-                    99
-            );
-
-            // Add Static Studio submenu that links to external URL
-            add_submenu_page(
-                    'simply-static-generate',
-                    __( 'Static Studio', 'simply-static' ),
-                    __( 'Static Studio<i class="dashicons dashicons-external" style="font-size:12px;vertical-align:-2px;height:10px;"></i>', 'simply-static' ),
-                    apply_filters( 'ss_user_capability', 'publish_pages', 'generate' ),
-                    'simply-static-studio',
-                    function () {
-                        exit;
-                    },
-                    100
-            );
-
-            // Add JavaScript to open the Pro and Studio links in new tabs + purple highlight
-            add_action( 'admin_footer', function () {
-                ?>
-                <script type="text/javascript">
-                    jQuery(document).ready(function ($) {
-                        var accentColor = getComputedStyle(document.documentElement).getPropertyValue('--wp-admin-theme-color').trim() || '#3858e9';
-                        // Find the Simply Static Pro menu item and modify its behavior
-                        $('a[href="admin.php?page=simply-static-pro-link"]').attr('href', 'https://simplystatic.com/simply-static-pro/?utm_source=wordpress&utm_medium=submenu&utm_campaign=upsell').attr('target', '_blank');
-                        // Find the Static Studio menu item and modify its behavior
-                        $('a[href="admin.php?page=simply-static-studio"]').attr('href', 'https://simplystatic.com/simply-static-studio/?utm_source=wordpress&utm_medium=submenu&utm_campaign=upsell').attr('target', '_blank');
-                        // Apply persistent highlight color via JS to avoid CSS override
-                        var $promoLinks = $('a[href*="simplystatic.com/simply-static-pro"], a[href*="simplystatic.com/simply-static-studio"]');
-                        $promoLinks.css({ 'color': accentColor, 'font-weight': '600' });
-                        // Re-apply on hover/focus to prevent WP core styles from overriding
-                        $promoLinks.on('mouseenter focus', function() { $(this).css('color', accentColor); });
-                        $promoLinks.on('mouseleave blur', function() { $(this).css('color', accentColor); });
-                    });
-                </script>
-                <?php
-            } );
-        }
-
-      		// Command Center: hide the top-level sidebar menu and add a link under Tools → Simply Static.
+        // Keep the original screens registered so existing dashboard links continue to work.
         if ( $hide_menu ) {
             add_action( 'admin_head', function () {
                 echo '<style>#toplevel_page_simply-static-generate{display:none!important;}</style>';
@@ -249,9 +198,8 @@ class Admin_Settings {
 
             // Register a Tools submenu that links directly to the original page.
             global $submenu;
-            $tools_brand = defined( 'SSS_VERSION' ) ? __( 'Static Studio', 'simply-static' ) : __( 'Simply Static', 'simply-static' );
             $submenu['tools.php'][] = array(
-                $tools_brand,
+                $menu_title,
                 apply_filters( 'ss_user_capability', 'publish_pages', 'generate' ),
                 admin_url( 'admin.php?page=simply-static-generate' ),
             );
@@ -311,6 +259,8 @@ class Admin_Settings {
                 'simply-static-generate',
                 'simply-static-settings',
                 'simply-static-diagnostics',
+                'simply-static-forms',
+                'simply-static-builds',
         );
         if ( in_array( $page, $our_pages, true ) ) {
             // Remove the core canonical URL handler that uses history.replaceState on admin pages.
@@ -349,7 +299,7 @@ class Admin_Settings {
 	 * @param bool  $can_view_diagnostics  Whether diagnostics are accessible.
 	 * @return array
 	 */
-	public function apply_admin_bootstrap_capability_boundary( $args, $all_settings, $can_manage_settings, $can_view_activity_log, $can_view_diagnostics ) {
+	public function apply_admin_bootstrap_capability_boundary( $args, $all_settings, $can_manage_settings, $can_view_activity_log, $can_view_diagnostics, $form_pages = array() ) {
 		$args = is_array( $args ) ? $args : array();
 		// A settings-args filter may deliberately reduce an administrator's
 		// effective access (for example, Pro's password-gated operations mode).
@@ -369,6 +319,7 @@ class Admin_Settings {
 		}
 
 		$allowed_pages = $can_view_diagnostics ? array( '/', '/diagnostics' ) : array( '/' );
+		$allowed_pages = array_merge( $allowed_pages, $form_pages );
 		$args = Util::remove_sensitive_options( $args );
 		$args['can_manage_settings'] = false;
 		$args['can_view_activity_log'] = $can_view_activity_log;
@@ -425,6 +376,27 @@ class Admin_Settings {
 		);
 	}
 
+    /** Dashboard form routes contributed by installed integrations, scoped to this user and site. */
+    public static function get_dashboard_form_pages() {
+        if ( is_network_admin() ) {
+            return array();
+        }
+        $pages = array();
+        foreach ( (array) apply_filters( 'ss_dashboard_form_capabilities', array() ) as $route => $capability ) {
+            if ( in_array( $route, array( '/form-connections', '/form-entries' ), true ) &&
+                is_string( $capability ) && '' !== $capability && current_user_can( $capability ) ) {
+                $pages[ $route ] = $capability;
+            }
+        }
+        return $pages;
+    }
+
+    /** Pro supplies the definition-management capability when Builds is available on this site. */
+    public static function get_dashboard_build_capability() {
+        $cap = apply_filters( 'ss_dashboard_build_capability', null );
+        return ! is_network_admin() && is_string( $cap ) && '' !== $cap && current_user_can( $cap ) ? $cap : null;
+    }
+
     public function add_settings_scripts() {
         $screen  = get_current_screen();
         $options = Options::reinstance();
@@ -435,6 +407,13 @@ class Admin_Settings {
 		$can_view_activity_log = current_user_can( $activity_capability );
 		$can_view_diagnostics = current_user_can( $diagnostics_capability );
 		$generate_only_pages = $can_view_diagnostics ? array( '/', '/diagnostics' ) : array( '/' );
+
+        $form_pages = array_keys( self::get_dashboard_form_pages() );
+        $extension_pages = $form_pages;
+        if ( self::get_dashboard_build_capability() ) {
+            $extension_pages[] = '/builds';
+        }
+        $generate_only_pages = array_merge( $generate_only_pages, $extension_pages );
 
         // Load the asset manifest generated by wp-scripts for content-hash based cache busting.
         $asset_file = SIMPLY_STATIC_PATH . '/src/admin/build/index.asset.php';
@@ -460,7 +439,7 @@ class Admin_Settings {
         $asset_version = isset( $asset['version'] ) ? $asset['version'] : SIMPLY_STATIC_VERSION;
 
 		$this->register_react_jsx_runtime_polyfill();
-        wp_enqueue_script( 'simplystatic-settings', SIMPLY_STATIC_URL . '/src/admin/build/index.js', $dependencies, $asset_version, true );
+
 
 
         // Determine initial screen.
@@ -471,7 +450,7 @@ class Admin_Settings {
         }
 
         // Maybe switch to Diagnostics.
-        if ( 'simply-static_page_simply-static-diagnostics' === $screen->base ) {
+        if ( str_ends_with( $screen->base, '_page_simply-static-diagnostics' ) ) {
             $initial = '/diagnostics';
         }
 
@@ -507,12 +486,16 @@ class Admin_Settings {
                 '/forms',
                 '/search',
                 '/optimize',
+                '/basic-auth',
                 '/hide-wp',
                 '/workflow',
                 '/utilities',
                 '/integrations',
                 '/debug',
 		) : $generate_only_pages;
+        if ( $can_manage_settings ) {
+            $allowed_pages_default = array_merge( $allowed_pages_default, $extension_pages );
+        }
 
         // Let integrations (e.g., UAM in Pro) refine the allowed pages list. They may also add '/uam'.
 		$allowed_pages = apply_filters( 'ss_allowed_pages', $allowed_pages_default, $all_settings );
@@ -528,11 +511,15 @@ class Admin_Settings {
                 'ss_settings_args',
                 array(
                         'screen'           => 'simplystatic-settings',
+                        'integration_logos_url' => SIMPLY_STATIC_URL . '/assets/integrations',
                         'version'          => SIMPLY_STATIC_VERSION,
-                        'logo'             => apply_filters( 'ss_admin_logo', SIMPLY_STATIC_URL . '/assets/simply-static-logo.svg' ),
+                        'logo'             => apply_filters( 'ss_admin_logo', add_query_arg( 'ver', $asset_version, SIMPLY_STATIC_URL . '/assets/simply-static-sign.svg' ) ),
                         'plan'             => 'free',
                         'initial'          => $initial,
                         'home'             => home_url(),
+                        'link_formats'     => Options::get_link_format_options(),
+                        'static_site_url'  => apply_filters( 'ss_enable_view_static_site_link', true ) ? esc_url_raw( Util::get_static_site_url(), array( 'http', 'https' ) ) : '',
+                        'can_generate'     => current_user_can( apply_filters( 'ss_user_capability', 'publish_pages', 'generate' ) ),
 						'home_path'        => $can_manage_settings ? get_home_path() : '',
 						'admin_email'      => $can_manage_settings ? get_bloginfo( 'admin_email' ) : '',
                         'temp_files_dir'   => $temp_dir,
@@ -578,13 +565,18 @@ class Admin_Settings {
 			$all_settings,
 			$can_manage_settings,
 			$can_view_activity_log,
-			$can_view_diagnostics
+			$can_view_diagnostics,
+			$extension_pages
 		);
 
         if ( defined( 'SIMPLY_STATIC_PRO_VERSION' ) ) {
             // Mark plan as Pro when the Pro plugin is active so the admin UI can enable Pro-only features/toggles.
             $args['plan']        = 'pro';
             $args['version_pro'] = SIMPLY_STATIC_PRO_VERSION;
+            if ( ! defined( 'SIMPLY_STATIC_PRO_DASHBOARD_API_VERSION' ) && ! defined( 'SSS_VERSION' ) && current_user_can( 'update_plugins' )
+                && version_compare( SIMPLY_STATIC_PRO_VERSION, Pro_Compatibility::required_pro_version( SIMPLY_STATIC_VERSION ), '>=' ) ) {
+                $args['pro_dashboard_update_url'] = network_admin_url( 'update-core.php' );
+            }
 
             // Pass in additional data.
             $data = get_option( 'fs_accounts' );
@@ -649,7 +641,9 @@ class Admin_Settings {
 
         // Forms enabled?
         if ( ! empty( $options->get( 'use_forms' ) ) ) {
-            $args['form_connection_url'] = esc_url( get_admin_url() . 'post-new.php?post_type=ssp-form' );
+            if ( ! has_filter( 'ss_dashboard_form_capabilities' ) ) {
+                $args['form_connection_url'] = esc_url( get_admin_url() . 'post-new.php?post_type=ssp-form' );
+            }
         }
 
         // Studio migration plugin status.
@@ -664,9 +658,26 @@ class Admin_Settings {
 			$all_settings,
 			$can_manage_settings,
 			$can_view_activity_log,
-			$can_view_diagnostics
+			$can_view_diagnostics,
+			$form_pages
 		);
 
+        $active_form_pages = array_values( array_intersect( $form_pages, $args['allowed_pages'] ) );
+        // The standalone entry point for form-only roles must not expose other workspace routes.
+        if ( 'toplevel_page_simply-static-forms' === $screen->base ) {
+            $args['allowed_pages'] = $active_form_pages;
+        }
+        if ( str_ends_with( $screen->base, '_page_simply-static-forms' ) ) {
+            $args['initial'] = $active_form_pages[0] ?? '/';
+        }
+        if ( str_ends_with( $screen->base, '_page_simply-static-builds' ) && in_array( '/builds', $args['allowed_pages'], true ) ) {
+            $args['initial'] = '/builds';
+            if ( 'toplevel_page_simply-static-builds' === $screen->base ) {
+                $args['allowed_pages'] = array( '/builds' );
+            }
+        }
+        do_action( 'ss_dashboard_enqueue_form_screens', $active_form_pages );
+        wp_enqueue_script( 'simplystatic-settings', SIMPLY_STATIC_URL . '/src/admin/build/index.js', $dependencies, $asset_version, true );
         wp_localize_script( 'simplystatic-settings', 'options', $args );
 
         // Make the blocks translatable.
@@ -675,6 +686,7 @@ class Admin_Settings {
         }
 
         wp_enqueue_style( 'simplystatic-settings-style', SIMPLY_STATIC_URL . '/src/admin/build/index.css', array( 'wp-components' ), $asset_version );
+        wp_style_add_data( 'simplystatic-settings-style', 'rtl', 'replace' );
     }
 
     /**
@@ -1590,7 +1602,7 @@ class Admin_Settings {
         if ( empty( $running ) ) {
             return; // No lock set.
         }
-        $upgrade_url = 'https://simplystatic.com/?utm_source=plugin&utm_medium=notice&utm_campaign=ms-lock-reset';
+        $upgrade_url = 'https://simplystatic.com/plugin/';
         ?>
         <div class="notice notice-info">
             <p>

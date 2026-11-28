@@ -9,7 +9,8 @@ import { SettingsContext } from '../context/SettingsContext';
 import apiFetch from '@wordpress/api-fetch';
 import useInterval from '../../hooks/useInterval';
 import DataTable from 'react-data-table-component';
-import { Flex, FlexItem, Notice, Spinner } from '@wordpress/components';
+import { Notice, Spinner } from '@wordpress/components';
+import StudioIcon from './StudioIcon';
 import { getSafeLogUrl, parseLogResponse, toInertLogText } from '../utils/log';
 
 const { __ } = wp.i18n;
@@ -17,26 +18,27 @@ const SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_PER_PAGE = 25;
 const MAX_PER_PAGE = 200;
 
-function ExportLog() {
-	const { isRunning, blogId, isPro } = useContext( SettingsContext );
+function ExportLog( { filters, setFilters, onCounts } ) {
+	const { errorsOnly, search: filterText } = filters;
+	const { isRunning, lastExportEnd, blogId, isPro } = useContext( SettingsContext );
 	const [ exportLog, setExportLog ] = useState( {
 		static_pages: [],
 		total_static_pages: 0,
 	} );
-	const [ loadingExportLog, setLoadingExportLog ] = useState( false );
+	const [ loadingExportLog, setLoadingExportLog ] = useState( true );
 	const [ exportLogError, setExportLogError ] = useState( '' );
 	const [ perPageExportLog, setPerPageExportLog ] =
 		useState( DEFAULT_PER_PAGE );
 	const [ exportPage, setExportPage ] = useState( 1 );
-	const [ resetPagination, setResetPagination ] = useState( false );
-	const [ filterText, setFilterText ] = useState( '' );
+	const pro = isPro();
 	const [ exportType, setExportType ] = useState( 'export' );
 	const [ exportTypeId, setExportTypeId ] = useState( null );
 	const currentPage = useRef( 1 );
 	const currentPerPage = useRef( DEFAULT_PER_PAGE );
 	const currentSearch = useRef( '' );
 	const exportLogRequest = useRef( { controller: null, sequence: 0 } );
-	const searchInitialized = useRef( false );
+	const previousSearch = useRef( filterText );
+	const previousPush = useRef( { isRunning, lastExportEnd } );
 	const isMounted = useRef( true );
 
 	const cancelExportLogRequest = useCallback( () => {
@@ -90,7 +92,7 @@ function ExportLog() {
 					blogId
 				) }&is_network_admin=${
 					options.is_network
-				}&search=${ encodeURIComponent( safeSearch ) }`,
+				}&search=${ encodeURIComponent( safeSearch ) }&errors_only=${ errorsOnly ? 1 : 0 }`,
 				method: 'GET',
 			};
 			if ( controller ) {
@@ -121,6 +123,13 @@ function ExportLog() {
 					}
 
 					const data = json.data;
+					if ( data.status_codes ) {
+						const codes = data.status_codes;
+						onCounts( {
+							total: Object.values( codes ).reduce( ( total, count ) => total + Number( count ), 0 ),
+							errors: Number( codes[ 4 ] || 0 ) + Number( codes[ 5 ] || 0 ),
+						} );
+					}
 					setExportLog( ( previous ) => ( {
 						...previous,
 						...data,
@@ -141,6 +150,7 @@ function ExportLog() {
 							isMounted.current &&
 							sequence === exportLogRequest.current.sequence
 						) {
+							onCounts( null );
 							setExportLogError(
 								error && error.message
 									? error.message
@@ -163,7 +173,7 @@ function ExportLog() {
 					}
 				} );
 		},
-		[ blogId, cancelExportLogRequest ]
+		[ blogId, cancelExportLogRequest, errorsOnly, onCounts ]
 	);
 
 	const fetchExportType = useCallback( () => {
@@ -194,36 +204,37 @@ function ExportLog() {
 	}, [ cancelExportLogRequest ] );
 
 	useEffect( () => {
+		const searchChanged = previousSearch.current !== filterText;
+		previousSearch.current = filterText;
+		currentSearch.current = filterText;
 		currentPage.current = 1;
 		setExportPage( 1 );
-		getExportLog( { page: 1 } );
-	}, [ blogId, getExportLog ] );
-
-	useEffect( () => {
-		fetchExportType();
-	}, [ fetchExportType, isRunning ] );
-
-	useEffect( () => {
-		if ( ! searchInitialized.current ) {
-			searchInitialized.current = true;
-			return undefined;
+		const load = () => getExportLog( { page: 1, search: filterText } );
+		if ( searchChanged ) {
+			cancelExportLogRequest();
+			const timer = window.setTimeout( load, SEARCH_DEBOUNCE_MS );
+			return () => window.clearTimeout( timer );
 		}
+		load();
+	}, [ filterText, getExportLog, cancelExportLogRequest ] );
 
-		const timeout = window.setTimeout( () => {
-			currentPage.current = 1;
-			setExportPage( 1 );
-			setResetPagination( ( value ) => ! value );
-			getExportLog( { page: 1, search: filterText } );
-		}, SEARCH_DEBOUNCE_MS );
+	useEffect( () => {
+		if ( pro ) fetchExportType();
+	}, [ fetchExportType, pro, isRunning, lastExportEnd ] );
 
-		return () => window.clearTimeout( timeout );
-	}, [ filterText, getExportLog ] );
+	useEffect( () => {
+		const previous = previousPush.current;
+		if ( previous.isRunning !== isRunning || previous.lastExportEnd !== lastExportEnd ) {
+			getExportLog( { showLoading: false } );
+		}
+		previousPush.current = { isRunning, lastExportEnd };
+	}, [ isRunning, lastExportEnd, getExportLog ] );
 
 	useInterval(
 		() => {
-			getExportLog( { showLoading: false, cancelPrevious: false } );
+			if ( !document.hidden ) getExportLog( { showLoading: false, cancelPrevious: false } );
 		},
-		isRunning ? 5000 : null
+		isRunning ? 5000 : options.can_generate === false ? 10000 : null
 	);
 
 	const handlePageChange = ( page ) => {
@@ -240,23 +251,17 @@ function ExportLog() {
 		getExportLog( { page, perPage: newPerPage } );
 	};
 
-	const handleSearch = ( event ) => {
-		const searchTerm = event.target.value;
-		cancelExportLogRequest();
-		setLoadingExportLog( false );
-		currentSearch.current = searchTerm;
-		setFilterText( searchTerm );
-	};
-
-	const urlColumnWidth = isPro() ? '40%' : '60%';
 	const baseColumns = [
 		{
+			id: 'code',
 			name: __( 'Code', 'simply-static' ),
 			selector: ( row ) => row.code,
 			sortable: true,
-			width: '12%',
+			width: '94px',
+			cell: row => <span className={ 'ss-http-code code-' + Math.floor( row.code / 100 ) }>{ row.code || '—' }</span>,
 		},
 		{
+			id: 'url',
 			name: __( 'URL', 'simply-static' ),
 			selector: ( row ) => {
 				const raw = row && typeof row.url === 'string' ? row.url : '';
@@ -284,12 +289,14 @@ function ExportLog() {
 				String( ( rowA && rowA.url ) || '' ).localeCompare(
 					String( ( rowB && rowB.url ) || '' )
 				),
-			width: urlColumnWidth,
+			minWidth: '125px',
+			grow: 1.25,
 			wrap: true,
 		},
 	];
 
 	const exportTypeColumn = {
+		id: 'type',
 		name: __( 'Export Type', 'simply-static' ),
 		selector: () => {
 			if ( exportType === 'Build' || exportType === 'Single' ) {
@@ -298,10 +305,11 @@ function ExportLog() {
 			return exportType;
 		},
 		sortable: true,
-		width: '20%',
+		width: '128px',
 	};
 
 	const notesColumn = {
+		id: 'notes',
 		name: __( 'Notes', 'simply-static' ),
 		wrap: true,
 		selector: ( row ) => (
@@ -312,45 +320,47 @@ function ExportLog() {
 			toInertLogText( rowA && rowA.notes ).localeCompare(
 				toInertLogText( rowB && rowB.notes )
 			),
-		width: '28%',
+		minWidth: '160px',
 	};
 
-	const columns = isPro()
+	const columns = pro
 		? [ ...baseColumns, exportTypeColumn, notesColumn ]
 		: [ ...baseColumns, notesColumn ];
 
 	return (
-		<div className="log-table-container">
-			<Flex>
-				<FlexItem>
-					<label
-						className="screen-reader-text"
-						htmlFor="export-search"
-					>
-						{ __( 'Search export log', 'simply-static' ) }
-					</label>
-					<input
-						id="export-search"
-						className="ss-export-log-search"
-						type="search"
-						placeholder={ __( 'Search…', 'simply-static' ) }
-						value={ filterText }
-						onChange={ handleSearch }
-					/>
-				</FlexItem>
-			</Flex>
+		<div className="log-table-container ss-data-table">
+			<div className="ss-table-toolbar">
+				<label className="ss-log-search">
+					<StudioIcon name="search" />
+					<span className="screen-reader-text">{ __( 'Search export log', 'simply-static' ) }</span>
+					<input type="search" placeholder={ __( 'Search URLs…', 'simply-static' ) } value={ filterText }
+						onChange={ event => setFilters( { ...filters, search: event.target.value } ) } />
+				</label>
+				<label className="ss-log-filter"><input type="checkbox" checked={ errorsOnly }
+					onChange={ event => setFilters( { ...filters, errorsOnly: event.target.checked } ) } />
+					{ __( 'HTTP errors only', 'simply-static' ) }
+				</label>
+			</div>
 			{ exportLogError && (
 				<Notice status="error" isDismissible={ false }>
 					<p>{ exportLogError }</p>
 				</Notice>
 			) }
+			<span className="ss-compact-sort-label">{ __( 'Sort by', 'simply-static' ) }</span>
 			<DataTable
+				ariaLabel={ __( 'Export Log', 'simply-static' ) }
+				fixedHeader
+				headerSeparator={ false }
+				fixedHeaderScrollHeight="clamp(360px, 65vh, 800px)"
+				persistTableHead
+				noDataComponent={ exportLogError ? <span /> : <p className="ss-empty-log">
+					{ filterText || errorsOnly ? __( 'No URLs match these filters.', 'simply-static' ) : __( 'Exported URLs will appear here after a push.', 'simply-static' ) }
+				</p> }
 				columns={ columns }
 				data={ exportLog.static_pages || [] }
 				pagination
 				paginationServer
-				paginationDefaultPage={ exportPage }
-				paginationResetDefaultPageToggle={ resetPagination }
+				paginationPage={ exportPage }
 				paginationTotalRows={ exportLog.total_static_pages }
 				paginationPerPage={ perPageExportLog }
 				paginationRowsPerPageOptions={ [ 25, 50, 100, 200 ] }

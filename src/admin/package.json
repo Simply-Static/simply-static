@@ -15,18 +15,25 @@
   "author": "",
   "license": "GPL-3.0-or-later",
   "devDependencies": {
+    "@babel/parser": "^7.29.15",
     "@testing-library/react": "^16.3.2",
     "@wordpress/api-fetch": "^7.52.0",
     "@wordpress/components": "^38.0.0",
     "@wordpress/data": "^10.52.0",
     "@wordpress/element": "^8.4.0",
+    "@wordpress/hooks": "^4.57.0",
     "@wordpress/scripts": "^34.0.0",
     "ajv": "^8.20.0",
-    "styled-components": "^6.5.0"
+    "styled-components": "^6.5.0",
+    "webpack": "5.108.4"
   },
   "dependencies": {
-    "react-data-table-component": "^8.8.0",
-    "react-terminal-ui": "^1.4.0"
+    "@chakra-ui/icons": "^2.2.4",
+    "@chakra-ui/react": "2.10.10",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "framer-motion": "12.42.2",
+    "react-data-table-component": "^8.8.0"
   },
   "overrides": {
     "@sentry/node": "^10.69.0",

@@ -1,3 +1,4 @@
+import StudioIcon from './StudioIcon';
 import {
 	useCallback,
 	useContext,
@@ -6,8 +7,7 @@ import {
 	useState,
 } from '@wordpress/element';
 import { SettingsContext } from '../context/SettingsContext';
-import { Dashicon, Notice } from '@wordpress/components';
-import Terminal, { ColorMode, TerminalOutput } from 'react-terminal-ui';
+import { Modal, Notice } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
 import useInterval from '../../hooks/useInterval';
 import {
@@ -17,9 +17,25 @@ import {
 } from '../utils/log';
 
 const { __ } = wp.i18n;
-function ActivityLog() {
+function ActivityList( { entries } ) {
+	return <ol className="ss-activity-list" aria-label={ __( 'Activity Log', 'simply-static' ) }>
+		{ entries.map( ( [ key, entry ] ) => {
+			const { before, link, after } = parseActivityLogEntry( entry );
+			return <li key={ key }>
+				<span className="ss-activity-date">{ toInertLogText( entry?.datetime ) }</span>
+				<span>{ before }{ before && link ? ' ' : null }
+					{ link && <a href={ link.href } target="_blank" rel="noopener noreferrer">{ link.label }</a> }
+					{ after && ( before || link ) ? ' ' : null }{ after }</span>
+			</li>;
+		} ) }
+	</ol>;
+}
+
+function ActivityLogContent( { limit } ) {
+	const [ modalOpen, setModalOpen ] = useState( false );
 	const {
 		isRunning,
+		lastExportEnd,
 		isResumed,
 		blogId,
 		snapshotRollback,
@@ -45,11 +61,8 @@ function ActivityLog() {
 					: ''
 		  }`
 		: rollbackMessage;
-	const [ terminalLineData, setTerminalLineData ] = useState( [
-		<TerminalOutput key="waiting">
-			{ __( 'Waiting for new push…', 'simply-static' ) }
-		</TerminalOutput>,
-	] );
+	const [ entries, setEntries ] = useState( null );
+	const [ loadFailed, setLoadFailed ] = useState( false );
 	const activityRequest = useRef( {
 		blogId: null,
 		controller: null,
@@ -95,7 +108,7 @@ function ActivityLog() {
 			.then( ( resp ) => {
 				const json = parseLogResponse( resp );
 				if ( ! json || ! json.data || typeof json.data !== 'object' ) {
-					return;
+					throw new Error( 'Invalid activity log response' );
 				}
 
 				if (
@@ -105,61 +118,15 @@ function ActivityLog() {
 					return;
 				}
 
-				const entries = Object.entries( json.data );
-				if ( 0 === entries.length ) {
-					// Do not replace the useful waiting state with an empty terminal
-					// while the worker is starting and has not persisted its first line.
-					return;
-				}
-
-				const terminal = entries.map(
-					( [ message, entry ] ) => {
-						const safeEntry =
-							entry && typeof entry === 'object' ? entry : {};
-						const date = toInertLogText( safeEntry.datetime );
-						const content = parseActivityLogEntry( safeEntry );
-						const error =
-							message.includes( 'pause' ) ||
-							message.includes( 'cancel' );
-						const success = message.includes( 'resume' );
-
-						return (
-							<TerminalOutput key={ message }>
-								[{ date }]{ ' ' }
-								<span
-									className={ `${ error ? 'is-error' : '' } ${
-										success ? 'is-success' : ''
-									}` }
-								>
-									{ content.before }
-									{ content.before && content.link ? ' ' : null }
-									{ content.link && (
-										<a
-											href={ content.link.href }
-											target="_blank"
-											rel="noopener noreferrer"
-										>
-											{ content.link.label }
-										</a>
-									) }
-									{ content.after &&
-									( content.before || content.link )
-										? ' '
-										: null }
-									{ content.after }
-								</span>
-							</TerminalOutput>
-						);
-					}
-				);
-
-				setTerminalLineData( terminal );
-			} )
-			.catch( ( error ) => {
-				if ( ! error || error.name !== 'AbortError' ) {
-					// Keep the last successful log visible when a refresh fails.
-				}
-			} )
+                const next = Object.entries( json.data ).reverse();
+                setLoadFailed( false );
+                setEntries( next );
+            } )
+            .catch( error => {
+                if ( isMounted.current && sequence === activityRequest.current.sequence && error?.name !== 'AbortError' ) {
+                    setLoadFailed( true );
+                }
+            } )
 			.finally( () => {
 				if ( sequence === activityRequest.current.sequence ) {
 					const refreshQueued = activityRequest.current.queued;
@@ -201,29 +168,30 @@ function ActivityLog() {
 
 	useInterval(
 		() => {
-			refreshActivityLog();
+			if ( !document.hidden ) refreshActivityLog();
 		},
-		isRunning ? 2500 : null
+		isRunning ? 2500 : options.can_generate === false ? 10000 : null
 	);
 
 	useEffect( () => {
-		if ( isRunning && ! isResumed ) {
-			setTerminalLineData( [
-				<TerminalOutput key="waiting">
-					{ __( 'Waiting for new push…', 'simply-static' ) }
-				</TerminalOutput>,
-			] );
-		}
-		if ( isRunning && isResumed ) {
-			setTerminalLineData( [
-				<TerminalOutput key="resuming">
-					{ __( 'Resuming the push…', 'simply-static' ) }
-				</TerminalOutput>,
-			] );
-		}
+        setEntries( null );
+        setModalOpen( false );
+        setLoadFailed( false );
+    }, [ blogId ] );
 
+	useEffect( () => {
 		refreshActivityLog();
-	}, [ isRunning, isResumed, refreshActivityLog ] );
+	}, [ isRunning, isResumed, lastExportEnd, refreshActivityLog ] );
+
+	const warning = loadFailed && <p role="status" className="ss-log-warning">{ __( 'Could not refresh push activity.', 'simply-static' ) }</p>;
+	const emptyState = entries === null ?
+		<p className="ss-log-warning" role="status">{ __( 'Loading…', 'simply-static' ) }</p> :
+		<div className="ss-activity-empty">
+			<StudioIcon name="activity" />
+			<strong>{ isRunning ? ( isResumed ? __( 'Resuming the push…', 'simply-static' ) : __( 'Waiting for new push…', 'simply-static' ) ) :
+				__( 'No push activity yet', 'simply-static' ) }</strong>
+			<span>{ __( 'Export steps appear here as your site is generated.', 'simply-static' ) }</span>
+		</div>;
 
 	return (
 		<>
@@ -234,7 +202,7 @@ function ActivityLog() {
 					className={ 'rollback-lock-notice' }
 				>
 					<p>
-						<Dashicon icon="update" />
+						<StudioIcon name="refresh" />
 						<strong>
 							{ __( 'Rollback in progress', 'simply-static' ) }
 						</strong>
@@ -242,15 +210,29 @@ function ActivityLog() {
 					</p>
 				</Notice>
 			) }
-			<Terminal
-				name={ __( 'Activity Log', 'simply-static' ) }
-				height="250px"
-				colorMode={ ColorMode.Dark }
-			>
-				{ terminalLineData }
-			</Terminal>
+			{ warning }
+			{ entries?.length ? <ActivityList entries={ limit ? entries.slice( 0, limit ) : entries } /> : !loadFailed && emptyState }
+			{ limit && ( entries?.length > 0 || modalOpen ) && (
+				<button className="ss-activity-open" type="button" aria-haspopup="dialog" onClick={ () => setModalOpen( true ) }>
+					{ __( 'Show all activity', 'simply-static' ) } <StudioIcon name="next" />
+				</button>
+			) }
+			{ modalOpen && (
+				<Modal title={ __( 'Activity Log', 'simply-static' ) } className="ss-activity-modal" onRequestClose={ () => setModalOpen( false ) }>
+					{ warning }
+					{ entries?.length ? <ActivityList entries={ entries } /> : !loadFailed && emptyState }
+				</Modal>
+			) }
 		</>
 	);
 }
 
-export default ActivityLog;
+export default function ActivityLog( props ) {
+    const { isStarting } = useContext( SettingsContext );
+    if ( isStarting ) return <div className="ss-activity-empty ss-activity-starting">
+        <StudioIcon name="publish" />
+        <strong>{ __( 'Preparing your push', 'simply-static' ) }</strong>
+        <span>{ __( 'The first export steps will appear here automatically.', 'simply-static' ) }</span>
+    </div>;
+    return <ActivityLogContent { ...props } />;
+}

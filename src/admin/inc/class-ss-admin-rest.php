@@ -89,6 +89,18 @@ class Admin_Rest {
             ) );
         }
 
+        register_rest_route( 'simplystatic/v1', '/settings/target-suggestions', array(
+            'methods' => 'GET',
+            'callback' => [ $this, 'get_target_suggestions' ],
+            'permission_callback' => function () {
+                return current_user_can( apply_filters( 'ss_user_capability', 'manage_options', 'settings' ) );
+            },
+            'args' => array(
+                'kind' => array( 'type' => 'string', 'required' => true, 'enum' => array( 'urls', 'files', 'styles', 'scripts', 'assets' ) ),
+                'search' => array( 'type' => 'string', 'required' => true, 'maxLength' => 512 ),
+            ),
+        ) );
+
         // Data providers
         register_rest_route( 'simplystatic/v1', '/post-types', array(
             'methods'             => 'GET',
@@ -852,6 +864,12 @@ class Admin_Rest {
             $settings = array();
         }
 
+		$settings = Options::with_default_destination( $settings );
+
+		if ( isset( $settings['urls_to_exclude'] ) && is_array( $settings['urls_to_exclude'] ) ) {
+			$settings['urls_to_exclude'] = $this->sanitize_target_list( $settings['urls_to_exclude'] );
+		}
+
         // Populate defaults only for legacy installs where the setting is
         // absent. Preserve an explicit empty list so users can disable all
         // optional integrations.
@@ -1151,14 +1169,18 @@ class Admin_Rest {
 			$params = $this->preserve_destination_options( $params, get_option( 'simply-static' ) );
 		}
 
+		$current_options = get_option( 'simply-static' );
+		$params = $this->fill_missing_link_format( $params, $current_options );
+		$link_error = $this->get_link_format_error( $params, $current_options );
+		if ( $link_error ) {
+			return wp_json_encode( array( 'status' => 400, 'message' => $link_error ) );
+		}
+
         // Sanitize full options array using WP core sanitize_option for baseline cleaning
         $options = sanitize_option( 'simply-static', $params );
 
         // Field groups by type
 		$multiline_fields = [
-            'additional_urls',
-            'additional_files',
-            'urls_to_exclude',
             'search_excludable',
             'iframe_urls',
             'iframe_custom_css',
@@ -1211,7 +1233,14 @@ class Admin_Rest {
         ];
 
         foreach ( $options as $key => $value ) {
-            if ( in_array( $key, $multiline_fields, true ) ) {
+            if ( in_array( $key, array( 'additional_urls', 'additional_files', 'urls_to_exclude' ), true ) ) {
+                $options[ $key ] = $this->sanitize_target_list( $value );
+            } elseif ( 'destination_host' === $key && is_string( $value ) && '' !== $value ) {
+                // URL-aware sanitization keeps percent-encoded path segments intact.
+                $options[ $key ] = preg_replace( '#^https://#', '', esc_url_raw( 'https://' . $value ) );
+            } elseif ( 'relative_path' === $key && is_string( $value ) && 0 === strpos( $value, '/' ) ) {
+                $options[ $key ] = esc_url_raw( $value );
+            } elseif ( in_array( $key, $multiline_fields, true ) ) {
                 $options[ $key ] = sanitize_textarea_field( $value );
 			} elseif ( 'custom_replacements' === $key ) {
 				$options[ $key ] = $this->sanitize_custom_replacements( $value );
@@ -1270,7 +1299,6 @@ class Admin_Rest {
 		}
 
 		// Preserve internal/runtime values that are not owned by the settings form.
-		$current_options = get_option( 'simply-static' );
 		$internal_keys   = array(
 			'encryption_key',
 			'archive_status_messages',
@@ -1379,6 +1407,81 @@ class Admin_Rest {
 
         return json_encode( [ 'status' => 200, 'message' => 'Ok' ] );
     }
+
+	/** Keep URL escapes and valid PCRE syntax intact in the exporter's newline-separated lists. */
+	private function sanitize_target_list( $value ) {
+		$lines = is_array( $value ) ? $value : preg_split( '/\r\n|\n|\r/', is_string( $value ) ? $value : '' );
+		$clean = array();
+		foreach ( $lines as $line ) {
+			// Older exclusions are stored as rows with a url field.
+			if ( is_array( $line ) ) {
+				$line = $line['url'] ?? '';
+			}
+			if ( ! is_string( $line ) ) {
+				continue;
+			}
+			$line = trim( str_replace( "\0", '', $line ) );
+			$patterns = Util::parse_patterns( array( $line ) );
+			$clean[] = $patterns['regex'] ? $line : wp_strip_all_tags( $line, true );
+		}
+		return trim( implode( "\n", $clean ) );
+	}
+
+	/** Older backups can omit the link format or include an empty initial selection. */
+	private function fill_missing_link_format( $settings, $current ) {
+		if ( ! empty( $settings['destination_url_type'] ) ) {
+			return $settings;
+		}
+		$keys = array_flip( array( 'destination_url_type', 'destination_scheme', 'destination_host', 'relative_path' ) );
+		$saved = is_array( $current ) ? array_intersect_key( $current, $keys ) : array();
+		$settings = array_merge( $saved, $settings );
+		$settings['destination_url_type'] = ! empty( $saved['destination_url_type'] ) ? $saved['destination_url_type'] : 'absolute';
+		return Options::with_default_destination( $settings );
+	}
+
+	/** Validate destination changes without blocking unrelated saves on legacy sites. */
+	private function get_link_format_error( $settings, $current ) {
+		$type    = $settings['destination_url_type'] ?? '';
+		$current = is_array( $current ) ? $current : array();
+		$formats = Options::get_link_format_options();
+
+		if ( 'absolute' === $type ) {
+			$scheme = $settings['destination_scheme'] ?? '';
+			$host   = $settings['destination_host'] ?? '';
+			if ( is_string( $host ) && in_array( $scheme, array( 'https://', 'http://', '//' ), true )
+				&& '' !== $host && '/' !== $host[0] && ! preg_match( '~[\s\\\\<>"\x00-\x1f\x7f]|%(?![0-9a-f]{2})~i', $host ) ) {
+				$url = wp_parse_url( ( '//' === $scheme ? 'https:' : '' ) . $scheme . $host );
+				if ( ! empty( $url['host'] ) && ! isset( $url['user'] ) && ! isset( $url['pass'] ) && ! isset( $url['query'] ) && ! isset( $url['fragment'] ) ) {
+					return '';
+				}
+			}
+			return __( 'Enter the full public address, including http:// or https://.', 'simply-static' );
+		}
+
+		if ( 'relative' === $type ) {
+			$path = $settings['relative_path'] ?? '';
+			// Original installs used either an empty string or / to publish at the root.
+			if ( ( '' === $path || '/' === $path ) && 'relative' === ( $current['destination_url_type'] ?? '' ) && $path === ( $current['relative_path'] ?? '' ) ) {
+				return '';
+			}
+			if ( '/' === $path ) {
+				return $formats['relative_root'] ? '' : __( 'For a site at the domain root, choose Absolute URLs.', 'simply-static' );
+			}
+			if ( is_string( $path ) && preg_match( '#^/[^/]#', $path ) && ! preg_match( '~[\s<>"]|%(?![0-9a-f]{2})~i', $path ) ) {
+				$decoded = rawurldecode( $path );
+				if ( ! preg_match( '~^//|[?#\\\\\x00-\x1f\x7f]|(?:^|/)\.{1,2}(?:/|$)~', $decoded ) ) {
+					return '';
+				}
+			}
+			return __( 'Enter a subdirectory beginning with /, such as /blog/.', 'simply-static' );
+		}
+
+		if ( 'offline' === $type && ( $formats['offline'] || 'offline' === ( $current['destination_url_type'] ?? '' ) ) ) {
+			return '';
+		}
+
+		return __( 'Choose Absolute URLs or Relative path for this site.', 'simply-static' );
+	}
 
 	/**
 	 * Sanitize ordered custom replacement pairs without altering their text.
@@ -1586,12 +1689,88 @@ class Admin_Rest {
 			foreach ( $this->get_export_excluded_options() as $excluded_key ) {
 				unset( $options[ $excluded_key ] );
 			}
-			$options = $this->preserve_destination_options( $options, get_option( 'simply-static' ) );
+			$current_options = get_option( 'simply-static' );
+			$options = $this->preserve_destination_options( $options, $current_options );
+			$options = $this->fill_missing_link_format( $options, $current_options );
+			$link_error = $this->get_link_format_error( $options, $current_options );
+			if ( $link_error ) {
+				return wp_json_encode( array( 'status' => 400, 'message' => $link_error ) );
+			}
 			update_option( 'simply-static', $options );
             return json_encode( [ 'status' => 200, 'message' => 'Ok' ] );
         }
         return wp_json_encode( [ 'status' => 400, 'message' => __( 'No options updated.', 'simply-static' ) ] );
     }
+
+	public function get_target_suggestions( $request ) {
+		$files = 'files' === $request['kind'];
+		$query = sanitize_text_field( $request['search'] ?? '' );
+		// A pasted URL or file path should also match its final slug or filename.
+		$query = wp_basename( untrailingslashit( $query ) );
+		if ( strlen( $query ) < 2 ) {
+			return rest_ensure_response( array() );
+		}
+		if ( in_array( $request['kind'], array( 'styles', 'scripts', 'assets' ), true ) ) {
+			// Offer actual resource URLs from this site's export log, including their query strings.
+			global $wpdb;
+			$table = Page::table_name();
+			$types = 'styles' === $request['kind'] ? array( 'text/css%' ) : array( '%javascript%', '%ecmascript%' );
+			if ( 'assets' === $request['kind'] ) {
+				$types[] = 'text/css%';
+			}
+			$conditions = implode( ' OR ', array_fill( 0, count( $types ), 'content_type LIKE %s' ) );
+			$urls = $wpdb->get_col( $wpdb->prepare(
+				"SELECT url FROM {$table} WHERE url LIKE %s AND ({$conditions}) ORDER BY id DESC LIMIT 12",
+				array_merge( array( '%' . $wpdb->esc_like( $query ) . '%' ), $types )
+			) );
+			return rest_ensure_response( array_map( static function ( $url ) {
+				return array( 'label' => wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ), 'value' => $url );
+			}, $urls ) );
+		}
+		$types = get_post_types( array( 'public' => true ), 'names' );
+		unset( $types['attachment'] );
+		$args = array( 'post_type' => $files ? 'attachment' : array_values( $types ), 'post_status' => $files ? 'inherit' : 'publish',
+			's' => $query, 'posts_per_page' => 12, 'no_found_rows' => true, 'update_post_term_cache' => false );
+		if ( $files ) {
+			$include_filename = static function () { return true; };
+			add_filter( 'wp_allow_query_attachment_by_filename', $include_filename );
+		} else {
+			$args['s'] = str_replace( '-', ' ', $query );
+		}
+		try {
+			$posts = ( new \WP_Query( $args ) )->posts;
+		} finally {
+			if ( $files ) {
+				remove_filter( 'wp_allow_query_attachment_by_filename', $include_filename );
+			}
+		}
+		$results = array();
+		$upload_root = $files ? trailingslashit( wp_normalize_path( wp_get_upload_dir()['basedir'] ) ) : '';
+		foreach ( $posts as $post ) {
+			if ( $files ) {
+				if ( ! current_user_can( 'read_post', $post->ID ) ) {
+					continue;
+				}
+				$path = get_attached_file( $post->ID, true );
+				if ( ! $path || 0 !== strpos( wp_normalize_path( $path ), $upload_root ) ) {
+					continue;
+				}
+				$results[ $path ] = wp_basename( $path );
+				$dir = dirname( $path );
+				$results[ $dir ] = wp_basename( $dir ) . '/';
+			} else {
+				$url = get_permalink( $post );
+				if ( $url ) {
+					$results[ $url ] = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+				}
+			}
+		}
+		$items = array();
+		foreach ( $results as $value => $label ) {
+			$items[] = array( 'label' => $label, 'value' => $value );
+		}
+		return rest_ensure_response( $items );
+	}
 
     public function get_pages() { return Admin_Settings::get_instance()->get_pages(); }
     public function get_pages_slugs() { return Admin_Settings::get_instance()->get_pages_slugs(); }
@@ -1671,12 +1850,14 @@ class Admin_Rest {
 	public function get_export_log( $request ) {
 		$params     = $request->get_params();
 		$blog_id    = ! empty( $params['blog_id'] ) ? absint( $params['blog_id'] ) : 0;
-		$search     = ! empty( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '';
+		$search     = isset( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '';
 		$page       = ! empty( $params['page'] ) ? max( 1, absint( $params['page'] ) ) : 1;
 		$per_page   = ! empty( $params['per_page'] ) ? min( 200, max( 1, absint( $params['per_page'] ) ) ) : 25;
 
-		return $this->run_in_blog_context( $blog_id, function () use ( $per_page, $page, $blog_id, $search ) {
-			$export_log = Plugin::instance()->get_export_log( $per_page, $page, $blog_id, $search );
+		$errors_only = in_array( $params['errors_only'] ?? false, array( true, 1, '1' ), true );
+
+		return $this->run_in_blog_context( $blog_id, function () use ( $per_page, $page, $blog_id, $search, $errors_only ) {
+			$export_log = Plugin::instance()->get_export_log( $per_page, $page, $blog_id, $search, $errors_only );
 
 			return rest_ensure_response( array( 'status' => 200, 'data' => $export_log ) );
 		} );
@@ -1727,7 +1908,7 @@ class Admin_Rest {
                     'per_page' => ! empty( $params['per_page'] ) ? absint( $params['per_page'] ) : 100,
                     'status'   => ! empty( $params['status'] ) ? sanitize_text_field( $params['status'] ) : '',
                     'type'     => ! empty( $params['type'] ) ? sanitize_text_field( $params['type'] ) : '',
-                    'search'   => ! empty( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '',
+                    'search'   => isset( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '',
                 )
             )
         );
@@ -1817,10 +1998,22 @@ class Admin_Rest {
 		try {
 			return $this->run_in_blog_context( $blog_id, function () {
 				$job = Plugin::instance()->get_archive_creation_job();
+				$options   = Options::instance();
+				$messages  = (array) $options->get( 'archive_status_messages' );
+				$result    = '';
+				foreach ( array( 'error', 'cancel', 'done' ) as $outcome ) {
+					if ( isset( $messages[ $outcome ] ) ) {
+						$result = $outcome;
+						break;
+					}
+				}
 				$stats = array(
 					'status'   => 200,
 					'running'  => $job->is_running(),
 					'paused'   => $job->is_paused(),
+					'last_export_start'  => $options->get( 'archive_start_time' ),
+					'last_export_end'    => $options->get( 'archive_end_time' ),
+					'last_export_result' => $result,
 					'progress' => method_exists( $job, 'get_progress' ) ? $job->get_progress() : 0,
 				);
 

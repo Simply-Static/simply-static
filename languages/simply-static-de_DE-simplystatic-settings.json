@@ -158,12 +158,6 @@
             "Log file cleared.": [
                 "Log-Datei erfolgreich geleert."
             ],
-            "BLACK FRIDAY: Upgrade to Simply Static Pro and save 25%% with code %s.": [
-                "BLACK FRIDAY: Wechsle zu Simply Static Pro und spare mit dem Code %s 25 %%."
-            ],
-            "Buy now": [
-                "Jetzt kaufen"
-            ],
             "The operations mode request could not be completed.": [
                 "Die Anfrage f\u00fcr den Betriebsmodus konnte nicht abgeschlossen werden."
             ],
@@ -259,9 +253,6 @@
             ],
             "Automated WordPress migration": [
                 "Automatisierte WordPress-Migration"
-            ],
-            "Site health, security, and performance checks": [
-                "Pr\u00fcfungen von Website-Zustand, Sicherheit und Leistung"
             ],
             "Start 14-Day Free Trial \u2192": [
                 "14-t\u00e4gige kostenlose Testphase starten \u2192"
@@ -595,9 +586,6 @@
             ],
             "ZIP": [
                 "ZIP"
-            ],
-            "Get a download link in the activity log once the static export has finished.": [
-                "Du bekommst einen Download-Link im Aktivit\u00e4tsprotokoll angezeigt sobald der Export abgeschlossen ist."
             ],
             "Path": [
                 "Pfad"
@@ -2116,6 +2104,779 @@
             ],
             "Payload includes event, site_url, export_type, identifiers (when available), timestamp, and success.": [
                 "Der Payload umfasst Ereignis, site_url, export_type, IDs (sofern verf\u00fcgbar), Zeitstempel und Erfolg."
+            ],
+            "Status unavailable": [
+                "Status nicht verf\u00fcgbar"
+            ],
+            "Push paused": [
+                "Push pausiert"
+            ],
+            "Pushing changes": [
+                "\u00c4nderungen werden ver\u00f6ffentlicht"
+            ],
+            "Checking status\u2026": [
+                "Status wird gepr\u00fcft \u2026"
+            ],
+            "Push failed": [
+                "Push fehlgeschlagen"
+            ],
+            "Push cancelled": [
+                "Push abgebrochen"
+            ],
+            "Push completed": [
+                "Push abgeschlossen"
+            ],
+            "Push ended": [
+                "Push beendet"
+            ],
+            "No pushes yet": [
+                "Noch kein Push"
+            ],
+            "Push progress": [
+                "Push-Fortschritt"
+            ],
+            "Checking for changes\u2026": [
+                "\u00c4nderungen werden gepr\u00fcft \u2026"
+            ],
+            "Unavailable": [
+                "Nicht verf\u00fcgbar"
+            ],
+            "Check again": [
+                "Erneut pr\u00fcfen"
+            ],
+            "Review Full Site requirement": [
+                "Grund f\u00fcr vollst\u00e4ndigen Export ansehen"
+            ],
+            "Review changes": [
+                "\u00c4nderungen ansehen"
+            ],
+            "No pending changes": [
+                "Keine ausstehenden \u00c4nderungen"
+            ],
+            "Unpushed changes": [
+                "Unver\u00f6ffentlichte \u00c4nderungen"
+            ],
+            "Review %d HTTP error": [
+                "%d HTTP-Fehler ansehen",
+                "%d HTTP-Fehler ansehen"
+            ],
+            "Your role does not have access to push activity.": [
+                "Deine Rolle hat keinen Zugriff auf die Push-Aktivit\u00e4t."
+            ],
+            "Could not refresh push activity.": [
+                "Die Push-Aktivit\u00e4t konnte nicht aktualisiert werden."
+            ],
+            "No push activity yet": [
+                "Noch keine Push-Aktivit\u00e4t"
+            ],
+            "Export steps appear here as your site is generated.": [
+                "W\u00e4hrend deine Website generiert wird, erscheinen hier die Exportschritte."
+            ],
+            "Search URLs\u2026": [
+                "URLs durchsuchen \u2026"
+            ],
+            "HTTP errors only": [
+                "Nur HTTP-Fehler"
+            ],
+            "No URLs match these filters.": [
+                "Keine URLs entsprechen diesen Filtern."
+            ],
+            "Exported URLs will appear here after a push.": [
+                "Nach einem Push erscheinen hier die exportierten URLs."
+            ],
+            "WordPress site": [
+                "WordPress-Website"
+            ],
+            "Simply Static": [
+                "Simply Static"
+            ],
+            "Simply Static dashboard": [
+                "Simply-Static-Dashboard"
+            ],
+            "Search settings": [
+                "Einstellungen durchsuchen"
+            ],
+            "Site tools": [
+                "Website-Werkzeuge"
+            ],
+            "Download debug log": [
+                "Debug-Protokoll herunterladen"
+            ],
+            "View static site": [
+                "Statische Website ansehen"
+            ],
+            "%d unpushed change": [
+                "%d unver\u00f6ffentlichte \u00c4nderung",
+                "%d unver\u00f6ffentlichte \u00c4nderungen"
+            ],
+            "Content": [
+                "Inhalte"
+            ],
+            "Media": [
+                "Medien"
+            ],
+            "Deleted": [
+                "Gel\u00f6scht"
+            ],
+            "Notifications": [
+                "Benachrichtigungen"
+            ],
+            "Full Site push required": [
+                "Vollst\u00e4ndiger Export erforderlich"
+            ],
+            "Refresh notifications": [
+                "Benachrichtigungen aktualisieren"
+            ],
+            "A site-wide change requires a Full Site export to refresh all affected pages and archives.": [
+                "Eine websiteweite \u00c4nderung erfordert einen vollst\u00e4ndigen Export, um alle betroffenen Seiten und Archive zu aktualisieren."
+            ],
+            "WordPress changes waiting for your next push.": [
+                "Diese WordPress-\u00c4nderungen warten auf deinen n\u00e4chsten Push."
+            ],
+            "Changes could not be checked. Refresh notifications to try again.": [
+                "Die \u00c4nderungen konnten nicht gepr\u00fcft werden. Aktualisiere die Benachrichtigungen, um es erneut zu versuchen."
+            ],
+            "Tracked changes will appear here.": [
+                "Hier erscheinen erfasste \u00c4nderungen."
+            ],
+            "Review %d unpushed change": [
+                "%d unver\u00f6ffentlichte \u00c4nderung ansehen",
+                "%d unver\u00f6ffentlichte \u00c4nderungen ansehen"
+            ],
+            "Dashboard": [
+                "Dashboard"
+            ],
+            "Site overview": [
+                "Website-\u00dcbersicht"
+            ],
+            "Set up the links, pages, and files in your static export.": [
+                "Lege die Links, Seiten und Dateien f\u00fcr deinen statischen Export fest."
+            ],
+            "Deployment": [
+                "Bereitstellung"
+            ],
+            "Choose where each push delivers your static site.": [
+                "Lege fest, wohin deine statische Website bei einem Push \u00fcbertragen wird."
+            ],
+            "Keep forms and comments working after publication.": [
+                "Richte Formulare und Kommentare f\u00fcr die ver\u00f6ffentlichte Website ein."
+            ],
+            "Set up search for visitors to your published site.": [
+                "Richte die Suche f\u00fcr Besucher deiner ver\u00f6ffentlichten Website ein."
+            ],
+            "Optimization": [
+                "Optimierung"
+            ],
+            "Choose how your site loads scripts, styles, and images.": [
+                "Lege fest, wie deine Website Skripte, Stylesheets und Bilder l\u00e4dt."
+            ],
+            "Choose which WordPress paths and metadata appear in exported pages.": [
+                "W\u00e4hle, welche WordPress-Pfade und Metadaten auf exportierten Seiten erscheinen."
+            ],
+            "Choose when to publish and what to update with each push.": [
+                "Lege fest, wann ver\u00f6ffentlicht wird und was jeder Push aktualisiert."
+            ],
+            "User access": [
+                "Benutzerzugriff"
+            ],
+            "Choose the minimum WordPress role for each setting and action.": [
+                "W\u00e4hle f\u00fcr jede Einstellung und Aktion die erforderliche WordPress-Rolle."
+            ],
+            "Connect the plugins and services your static site uses.": [
+                "Verbinde die Plugins und Dienste f\u00fcr deine statische Website."
+            ],
+            "Back up, transfer, or recover your configuration.": [
+                "Sichere, \u00fcbertrage oder restauriere deine Konfiguration."
+            ],
+            "Trace a failed push or adjust how WordPress runs the exporter.": [
+                "Untersuche einen fehlgeschlagenen Push oder passe an, wie WordPress den Export ausf\u00fchrt."
+            ],
+            "Simply Static sections": [
+                "Simply-Static-Bereiche"
+            ],
+            "Section": [
+                "Bereich"
+            ],
+            "Network dashboard": [
+                "Netzwerk-Dashboard"
+            ],
+            "Some diagnostic checks need attention before your next push.": [
+                "Pr\u00fcfe vor dem n\u00e4chsten Push die Hinweise in der Diagnose."
+            ],
+            "Review diagnostics": [
+                "Diagnose ansehen"
+            ],
+            "Simply Static Pro is installed. Check your Pro connection to use its features.": [
+                "Simply Static Pro ist installiert. Pr\u00fcfe deine Pro-Verbindung, um die Funktionen zu nutzen."
+            ],
+            "\u201c%s\u201d is available with a different configuration on this screen.": [
+                "\u201e%s\u201c ist auf dieser Seite mit einer anderen Konfiguration verf\u00fcgbar."
+            ],
+            "After the push finishes, download your ZIP from the Activity Log on the Dashboard.": [
+                "Lade nach dem Push deine ZIP-Datei im Aktivit\u00e4tsprotokoll auf dem Dashboard herunter."
+            ],
+            "Show all activity": [
+                "Alle Aktivit\u00e4ten anzeigen"
+            ],
+            "Diagnostics are unavailable.": [
+                "Die Diagnose ist nicht verf\u00fcgbar."
+            ],
+            "%1$d of %2$d passed": [
+                "%1$d von %2$d bestanden"
+            ],
+            "No checks were returned.": [
+                "Es wurden keine Pr\u00fcfergebnisse zur\u00fcckgegeben."
+            ],
+            "Loading checks\u2026": [
+                "Pr\u00fcfergebnisse werden geladen \u2026"
+            ],
+            "Review issues": [
+                "Probleme pr\u00fcfen"
+            ],
+            "View diagnostics": [
+                "Diagnose ansehen"
+            ],
+            "Push status": [
+                "Push-Status"
+            ],
+            "%d URL": [
+                "%d URL",
+                "%d URLs"
+            ],
+            "Manage form connections": [
+                "Formularverbindungen verwalten"
+            ],
+            "Collect submissions from your static pages.": [
+                "Empfange Formulareinsendungen von deinen statischen Seiten."
+            ],
+            "Connect a form to accept submissions from the exported site.": [
+                "Verbinde ein Formular, um Einsendungen von der exportierten Website zu empfangen."
+            ],
+            "Keep a copy of submissions in WordPress when using the Simply Static webhook.": [
+                "Speichere beim Einsatz des Simply-Static-Webhooks eine Kopie der Einsendungen in WordPress."
+            ],
+            "Accept replies and send visitors to a confirmation page.": [
+                "Erlaube Antworten und leite Besucher auf eine Best\u00e4tigungsseite weiter."
+            ],
+            "Send comments from published pages back to WordPress.": [
+                "Sende Kommentare von ver\u00f6ffentlichten Seiten an WordPress."
+            ],
+            "Select a redirect page": [
+                "Weiterleitungsseite ausw\u00e4hlen"
+            ],
+            "Send visitors here while the page rebuilds with their comment.": [
+                "Leite Besucher hierhin weiter, w\u00e4hrend die Seite mit ihrem Kommentar neu erstellt wird."
+            ],
+            "Protect submissions with a verification service.": [
+                "Sch\u00fctze Formulare mit einem Verifizierungsdienst."
+            ],
+            "Choose a service and enter its keys to verify submissions.": [
+                "W\u00e4hle einen Dienst und gib seine Schl\u00fcssel ein, um Einsendungen zu pr\u00fcfen."
+            ],
+            "Breadcrumb": [
+                "Navigationspfad"
+            ],
+            "Add": [
+                "Hinzuf\u00fcgen"
+            ],
+            "Add the value in the search field or clear it before saving.": [
+                "F\u00fcge den Wert im Suchfeld hinzu oder leere das Feld vor dem Speichern."
+            ],
+            "All builds": [
+                "Alle Builds"
+            ],
+            "Assigned posts": [
+                "Zugewiesene Beitr\u00e4ge"
+            ],
+            "Build deleted.": [
+                "Build gel\u00f6scht."
+            ],
+            "Build name": [
+                "Build-Name"
+            ],
+            "Build pages": [
+                "Build-Liste"
+            ],
+            "Build saved.": [
+                "Build gespeichert."
+            ],
+            "Changes could not be checked.": [
+                "Die \u00c4nderungen konnten nicht gepr\u00fcft werden."
+            ],
+            "Choose where Simply Static appears in WordPress.": [
+                "W\u00e4hle, wo Simply Static in WordPress erscheint."
+            ],
+            "Choose where to build and store temporary files.": [
+                "W\u00e4hle, wo tempor\u00e4re Dateien erstellt und gespeichert werden."
+            ],
+            "Could not load builds.": [
+                "Die Builds konnten nicht geladen werden."
+            ],
+            "Create build": [
+                "Build erstellen"
+            ],
+            "Create your first build": [
+                "Erstelle deinen ersten Build"
+            ],
+            "Dashboard navigation": [
+                "Dashboard-Navigation"
+            ],
+            "Delete build": [
+                "Build l\u00f6schen"
+            ],
+            "Delete published files": [
+                "Ver\u00f6ffentlichte Dateien l\u00f6schen"
+            ],
+            "Delete the published files for \u201c%s\u201d from the static site? This cannot be undone.": [
+                "Die ver\u00f6ffentlichten Dateien f\u00fcr \u201e%s\u201c von der statischen Website l\u00f6schen? Das l\u00e4sst sich nicht r\u00fcckg\u00e4ngig machen."
+            ],
+            "Delete the saved build \u201c%s\u201d and its post assignments? Published files will stay on the static site.": [
+                "Den gespeicherten Build \u201e%s\u201c und seine Beitragszuweisungen l\u00f6schen? Ver\u00f6ffentlichte Dateien bleiben auf der statischen Website."
+            ],
+            "Edit": [
+                "Bearbeiten"
+            ],
+            "Edit as text": [
+                "Als Text bearbeiten"
+            ],
+            "Edit build": [
+                "Build bearbeiten"
+            ],
+            "Enable password protection at your host, or use Simply Static Pro to turn it on here.": [
+                "Aktiviere den Passwortschutz bei deinem Hoster oder schalte ihn hier mit Simply Static Pro ein."
+            ],
+            "Enter both a username and a password to enable protection.": [
+                "Gib einen Benutzernamen und ein Passwort ein, um den Schutz zu aktivieren."
+            ],
+            "Enter one plugin slug per line to skip it in the compatibility check.": [
+                "Gib einen Plugin-Slug pro Zeile ein, um das Plugin bei der Kompatibilit\u00e4tspr\u00fcfung zu \u00fcberspringen."
+            ],
+            "File paths": [
+                "Dateipfade"
+            ],
+            "Files and directories": [
+                "Dateien und Verzeichnisse"
+            ],
+            "Find a media file or its folder, or enter a file or directory path.": [
+                "Suche eine Mediendatei oder ihren Ordner oder gib einen Datei- oder Verzeichnispfad ein."
+            ],
+            "Find a published page or enter a URL. Wildcard patterns are supported.": [
+                "Suche eine ver\u00f6ffentlichte Seite oder gib eine URL ein. Platzhalter werden unterst\u00fctzt."
+            ],
+            "Group the pages and files you publish together. You can also assign posts to a build from the WordPress editor.": [
+                "Gruppiere Seiten und Dateien, die du gemeinsam ver\u00f6ffentlichst. Im WordPress-Editor kannst du einem Build auch Beitr\u00e4ge zuweisen."
+            ],
+            "If visitors reach WordPress through a reverse proxy, enter its public URL.": [
+                "Wenn Besucher WordPress \u00fcber einen Reverse Proxy erreichen, gib dessen \u00f6ffentliche URL ein."
+            ],
+            "If your host already protects WordPress with HTTP Basic Auth, enter those credentials here so Simply Static can fetch your pages during a push.": [
+                "Wenn dein Hoster WordPress bereits mit HTTP Basic Auth sch\u00fctzt, gib hier die Zugangsdaten ein, damit Simply Static deine Seiten beim Push abrufen kann."
+            ],
+            "Include page assets": [
+                "Seitenressourcen einbeziehen"
+            ],
+            "Leave without saving your build changes?": [
+                "Diese Seite verlassen, ohne die \u00c4nderungen am Build zu speichern?"
+            ],
+            "Loading builds\u2026": [
+                "Builds werden geladen \u2026"
+            ],
+            "Loading build\u2026": [
+                "Build wird geladen \u2026"
+            ],
+            "Log each step of a push. You can download the resulting file from the dashboard header.": [
+                "Protokolliere jeden Schritt eines Pushs. Die Protokolldatei kannst du in der Kopfzeile des Dashboards herunterladen."
+            ],
+            "Manage builds": [
+                "Builds verwalten"
+            ],
+            "Next": [
+                "Weiter"
+            ],
+            "No matching builds": [
+                "Keine passenden Builds"
+            ],
+            "No suggestions found. You can add your own value.": [
+                "Keine Vorschl\u00e4ge gefunden. Du kannst einen eigenen Wert hinzuf\u00fcgen."
+            ],
+            "None": [
+                "Keiner"
+            ],
+            "Notify another service when a push finishes.": [
+                "Benachrichtige einen anderen Dienst, sobald ein Push abgeschlossen ist."
+            ],
+            "One per line": [
+                "Ein Eintrag pro Zeile"
+            ],
+            "Page %1$d of %2$d": [
+                "Seite %1$d von %2$d"
+            ],
+            "Parent build": [
+                "\u00dcbergeordneter Build"
+            ],
+            "Password-protect the WordPress site you publish from and give the exporter access.": [
+                "Sch\u00fctze die WordPress-Website, von der aus du ver\u00f6ffentlichst, mit einem Passwort und gew\u00e4hre dem Exporter Zugriff."
+            ],
+            "Pending changes": [
+                "Ausstehende \u00c4nderungen"
+            ],
+            "Preparing your push": [
+                "Dein Push wird vorbereitet"
+            ],
+            "Previous": [
+                "Zur\u00fcck"
+            ],
+            "Publish a saved selection of pages and files together.": [
+                "Ver\u00f6ffentliche eine gespeicherte Auswahl von Seiten und Dateien gemeinsam."
+            ],
+            "Publish one post or page from the editor.": [
+                "Ver\u00f6ffentliche einen einzelnen Beitrag oder eine einzelne Seite aus dem Editor."
+            ],
+            "Published files deleted.": [
+                "Ver\u00f6ffentlichte Dateien gel\u00f6scht."
+            ],
+            "Push started for \u201c%s\u201d.": [
+                "Push f\u00fcr \u201e%s\u201c gestartet."
+            ],
+            "Push stylesheets, scripts, and images referenced by these pages.": [
+                "\u00dcbertrage Stylesheets, Skripte und Bilder, auf die diese Seiten verweisen."
+            ],
+            "Record what happens during a push.": [
+                "Protokolliere, was w\u00e4hrend eines Pushs passiert."
+            ],
+            "Remove %s": [
+                "%s entfernen"
+            ],
+            "Republish a saved group of pages and files.": [
+                "Ver\u00f6ffentliche eine gespeicherte Gruppe von Seiten und Dateien erneut."
+            ],
+            "Require these credentials when someone opens your WordPress site. After saving, open the WordPress homepage in a private window to check the prompt.": [
+                "Verlange diese Zugangsdaten beim Aufrufen deiner WordPress-Website. \u00d6ffne die Startseite nach dem Speichern in einem privaten Fenster, um die Abfrage zu pr\u00fcfen."
+            ],
+            "Retry": [
+                "Erneut versuchen"
+            ],
+            "Review Changes": [
+                "\u00c4nderungen pr\u00fcfen"
+            ],
+            "Rollback in progress. Please wait before starting an export.": [
+                "Wiederherstellung l\u00e4uft. Warte, bevor du einen Export startest."
+            ],
+            "Run background tasks with a server scheduler.": [
+                "F\u00fchre Hintergrundaufgaben \u00fcber die Zeitplanung deines Servers aus."
+            ],
+            "Save build": [
+                "Build speichern"
+            ],
+            "Saving\u2026": [
+                "Wird gespeichert \u2026"
+            ],
+            "Search builds": [
+                "Builds durchsuchen"
+            ],
+            "Search builds\u2026": [
+                "Builds durchsuchen \u2026"
+            ],
+            "Search media or enter a path\u2026": [
+                "Medien suchen oder Pfad eingeben \u2026"
+            ],
+            "Search pages or enter a URL\u2026": [
+                "Seiten suchen oder URL eingeben \u2026"
+            ],
+            "Set the public address used by your reverse proxy.": [
+                "Lege die \u00f6ffentliche Adresse deines Reverse Proxys fest."
+            ],
+            "Site settings": [
+                "Website-Einstellungen"
+            ],
+            "Skip known plugins when running diagnostics.": [
+                "\u00dcberspringe bekannte Plugins bei der Diagnose."
+            ],
+            "Sort by": [
+                "Sortieren nach"
+            ],
+            "Starting push\u2026": [
+                "Push startet \u2026"
+            ],
+            "Suggestions are unavailable. You can still enter a value.": [
+                "Vorschl\u00e4ge sind nicht verf\u00fcgbar. Du kannst einen eigenen Wert eingeben."
+            ],
+            "The build action could not be completed.": [
+                "Die Build-Aktion konnte nicht abgeschlossen werden."
+            ],
+            "The export could not be started. Please try again.": [
+                "Der Export konnte nicht gestartet werden. Versuche es erneut."
+            ],
+            "The first export steps will appear here automatically.": [
+                "Die ersten Exportschritte erscheinen hier automatisch."
+            ],
+            "Try a different build name.": [
+                "Versuche es mit einem anderen Build-Namen."
+            ],
+            "Use suggestions": [
+                "Vorschl\u00e4ge verwenden"
+            ],
+            "Waiting for push status\u2026": [
+                "Warte auf den Push-Status \u2026"
+            ],
+            "Waiting for the next push.": [
+                "Wartet auf den n\u00e4chsten Push."
+            ],
+            "WordPress access": [
+                "WordPress-Zugriff"
+            ],
+            "%d change": [
+                "%d \u00c4nderung",
+                "%d \u00c4nderungen"
+            ],
+            "Add pages, files, and feeds to the export.": [
+                "Erg\u00e4nze den Export um Seiten, Dateien und Feeds."
+            ],
+            "Add your entry or clear the search field before saving.": [
+                "F\u00fcge den Eintrag hinzu oder leere das Suchfeld, bevor du speicherst."
+            ],
+            "Additional integrations": [
+                "Weitere Integrationen"
+            ],
+            "All": [
+                "Alle"
+            ],
+            "Available integrations": [
+                "Verf\u00fcgbare Integrationen"
+            ],
+            "Back up your settings as JSON.": [
+                "Sichere deine Einstellungen als JSON-Datei."
+            ],
+            "Bring settings forward from an older plugin version.": [
+                "\u00dcbernimm Einstellungen aus einer \u00e4lteren Plugin-Version."
+            ],
+            "Build an index so visitors can search without contacting WordPress.": [
+                "Erstelle einen Suchindex, den Besucher ohne Verbindung zu WordPress durchsuchen k\u00f6nnen."
+            ],
+            "Choose additional pages to update during a Single Push. Leave this empty to use the homepage.": [
+                "W\u00e4hle weitere Seiten f\u00fcr die Einzelaktualisierung aus. Lasse das Feld f\u00fcr die Startseite leer."
+            ],
+            "Choose how links work on the exported site.": [
+                "Lege das Linkformat f\u00fcr die exportierte Website fest."
+            ],
+            "Choose the content visitors can find.": [
+                "W\u00e4hle die durchsuchbaren Inhalte aus."
+            ],
+            "Choose what visitors see at a missing URL.": [
+                "W\u00e4hle die Seite f\u00fcr nicht gefundene URLs."
+            ],
+            "Clear the background queue and its locks if a push is stuck.": [
+                "Leere die Warteschlange und l\u00f6se ihre Sperren, wenn ein Push festh\u00e4ngt."
+            ],
+            "Compress exported images with ShortPixel.": [
+                "Komprimiere exportierte Bilder mit ShortPixel."
+            ],
+            "Configuration": [
+                "Konfiguration"
+            ],
+            "Connect the local search index to your theme.": [
+                "Verbinde den lokalen Suchindex mit deinem Theme."
+            ],
+            "Connect your Algolia account and search form.": [
+                "Verbinde dein Algolia-Konto und dein Suchformular."
+            ],
+            "Control when scripts load and run.": [
+                "Lege fest, wann Skripte geladen und ausgef\u00fchrt werden."
+            ],
+            "Core": [
+                "Kernfunktionen"
+            ],
+            "Could not save settings. Please try again.": [
+                "Die Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut."
+            ],
+            "Debug log": [
+                "Debug-Protokoll"
+            ],
+            "Download JSON": [
+                "JSON herunterladen"
+            ],
+            "Download the debug log to troubleshoot a push or share it with support.": [
+                "Lade das Debug-Protokoll herunter, um Probleme bei einem Push zu untersuchen oder es mit dem Support zu teilen."
+            ],
+            "Enabled \u00b7 Manage access to settings.": [
+                "Aktiv \u00b7 Zugriff auf Einstellungen verwalten."
+            ],
+            "Enter a regular expression with its delimiters and optional flags, for example %s.": [
+                "Gib einen regul\u00e4ren Ausdruck mit Begrenzungszeichen und optionalen Modifikatoren ein, zum Beispiel %s."
+            ],
+            "Enter a subdirectory beginning with \/, such as \/blog\/.": [
+                "Gib ein Unterverzeichnis an, das mit \/ beginnt, zum Beispiel \/blog\/."
+            ],
+            "Enter the address visitors will use, including any subdirectory.": [
+                "Gib die \u00f6ffentliche Adresse mit dem gegebenenfalls verwendeten Unterverzeichnis ein."
+            ],
+            "Enter the full public address, including http:\/\/ or https:\/\/.": [
+                "Gib die vollst\u00e4ndige \u00f6ffentliche Adresse mit http:\/\/ oder https:\/\/ ein."
+            ],
+            "Enter the public subdirectory, or \/ for the domain root.": [
+                "Gib das \u00f6ffentliche Unterverzeichnis ein oder \/ f\u00fcr das Stammverzeichnis der Domain."
+            ],
+            "Export settings": [
+                "Einstellungen exportieren"
+            ],
+            "Exported settings": [
+                "Exportierte Einstellungen"
+            ],
+            "Find a media file or folder, enter an absolute path, or add a regex.": [
+                "Suche eine Mediendatei oder einen Ordner, gib einen absoluten Pfad ein oder f\u00fcge einen regul\u00e4ren Ausdruck hinzu."
+            ],
+            "Find a page, enter part of a URL, or add a regex to exclude matching URLs.": [
+                "Suche eine Seite, gib einen URL-Teil ein oder schlie\u00dfe passende URLs mit einem regul\u00e4ren Ausdruck aus."
+            ],
+            "Find a page\u2026": [
+                "Seite suchen \u2026"
+            ],
+            "Find a published page, enter a URL, or add a regex.": [
+                "Suche eine ver\u00f6ffentlichte Seite, gib eine URL ein oder f\u00fcge einen regul\u00e4ren Ausdruck hinzu."
+            ],
+            "Find an exported asset or enter a pattern\u2026": [
+                "Exportierte Datei suchen oder Muster eingeben \u2026"
+            ],
+            "Find an integration": [
+                "Integration suchen"
+            ],
+            "Find an integration\u2026": [
+                "Integration suchen \u2026"
+            ],
+            "Find pages and assets through WordPress.": [
+                "Finde Seiten und Dateien \u00fcber WordPress."
+            ],
+            "For a site at the domain root, choose Absolute URLs.": [
+                "W\u00e4hle f\u00fcr eine Website im Stammverzeichnis der Domain \u201eAbsolute URLs\u201c."
+            ],
+            "For example.com\/blog\/, enter \/blog\/. For example.com itself, choose Absolute URLs.": [
+                "Gib f\u00fcr example.com\/blog\/ den Pfad \/blog\/ ein. W\u00e4hle f\u00fcr example.com selbst \u201eAbsolute URLs\u201c."
+            ],
+            "Fuse.js searches a file bundled with the site. Algolia uses a hosted index and needs API credentials.": [
+                "Fuse.js durchsucht eine mit der Website exportierte Datei. Algolia verwendet einen gehosteten Index und ben\u00f6tigt API-Zugangsdaten."
+            ],
+            "Headless": [
+                "Headless"
+            ],
+            "Import settings": [
+                "Einstellungen importieren"
+            ],
+            "Integration type": [
+                "Integrationstyp"
+            ],
+            "Leave specific URLs or files out of the export.": [
+                "Schlie\u00dfe bestimmte URLs oder Dateien vom Export aus."
+            ],
+            "Let visitors search published content.": [
+                "Erm\u00f6gliche Besuchern die Suche in ver\u00f6ffentlichten Inhalten."
+            ],
+            "Link format": [
+                "Linkformat"
+            ],
+            "Load the styles needed for the first screen.": [
+                "Lade die f\u00fcr den ersten sichtbaren Bereich ben\u00f6tigten Stile."
+            ],
+            "Maintenance": [
+                "Wartung"
+            ],
+            "Needs attention": [
+                "Handlungsbedarf"
+            ],
+            "No integrations found.": [
+                "Keine Integrationen gefunden."
+            ],
+            "No matching pages.": [
+                "Keine passenden Seiten gefunden."
+            ],
+            "Offline usage": [
+                "Offline-Nutzung"
+            ],
+            "Only for sites published in a subdirectory, such as \/blog\/.": [
+                "Nur f\u00fcr Websites in einem Unterverzeichnis wie \/blog\/."
+            ],
+            "Open the files on your computer.": [
+                "\u00d6ffne die Dateien auf deinem Computer."
+            ],
+            "Paste the JSON from a Simply Static settings export.": [
+                "F\u00fcge die JSON-Daten aus einem Einstellungsexport von Simply Static ein."
+            ],
+            "Protect settings with an operations password.": [
+                "Sch\u00fctze die Einstellungen mit einem Betriebspasswort."
+            ],
+            "Publish with paths relative to your domain.": [
+                "Ver\u00f6ffentliche mit Pfaden relativ zu deiner Domain."
+            ],
+            "Recreate the export table and keep your current settings.": [
+                "Erstelle die Exporttabelle neu und behalte deine aktuellen Einstellungen."
+            ],
+            "Reduce the size and number of HTML, CSS, and JavaScript files.": [
+                "Verringere die Gr\u00f6\u00dfe und Anzahl der HTML-, CSS- und JavaScript-Dateien."
+            ],
+            "Refresh cached assets when their content changes.": [
+                "Aktualisiere zwischengespeicherte Dateien, sobald sich ihr Inhalt \u00e4ndert."
+            ],
+            "Regex": [
+                "Regex"
+            ],
+            "Relative path": [
+                "Relativer Pfad"
+            ],
+            "Restore all plugin settings to their defaults. Export a backup first to keep your configuration.": [
+                "Setze alle Plugin-Einstellungen auf ihre Standardwerte zur\u00fcck. Exportiere zuerst eine Sicherung deiner Konfiguration."
+            ],
+            "Restore defaults or clear a stuck export queue.": [
+                "Stelle die Standardwerte wieder her oder leere eine blockierte Exportwarteschlange."
+            ],
+            "Restore settings from a JSON backup.": [
+                "Stelle die Einstellungen aus einer JSON-Sicherung wieder her."
+            ],
+            "Settings access": [
+                "Zugriff auf Einstellungen"
+            ],
+            "Static": [
+                "Statisch"
+            ],
+            "Static site URL": [
+                "URL der statischen Website"
+            ],
+            "Subdirectory path": [
+                "Pfad zum Unterverzeichnis"
+            ],
+            "These integrations need WordPress to stay online to handle requests from visitors.": [
+                "F\u00fcr diese Integrationen muss WordPress online bleiben, um Anfragen von Besuchern zu verarbeiten."
+            ],
+            "This site uses a legacy offline format. Choose a link format to update these settings.": [
+                "Diese Website verwendet ein fr\u00fcheres Offline-Format. W\u00e4hle ein Linkformat, um diese Einstellungen zu aktualisieren."
+            ],
+            "Use the full public address of your static site.": [
+                "Verwende die vollst\u00e4ndige \u00f6ffentliche Adresse deiner statischen Website."
+            ],
+            "Use this when linked pages alone leave content out of an export. Choose the content types and assets to discover below.": [
+                "Verwende diese Option, wenn beim Folgen von Links Inhalte im Export fehlen. W\u00e4hle die zu erfassenden Inhaltstypen und Dateien aus."
+            ],
+            "Studio hosts your WordPress editor and your published site. Choose how much storage your sites share. Every storage plan includes unlimited sites.": [
+                "Studio hostet deinen WordPress-Editor und deine ver\u00f6ffentlichte Website. W\u00e4hle, wie viel Speicherplatz sich deine Websites teilen. Jeder Tarif umfasst unbegrenzt viele Websites."
+            ],
+            "Included with Simply Static Pro": [
+                "In Simply Static Pro enthalten"
+            ],
+            "Included with Simply Static Studio": [
+                "In Simply Static Studio enthalten"
+            ],
+            "Pro can turn on password protection for you. To set it up yourself, enable Basic Auth at your host and enter the credentials above.": [
+                "Pro kann den Passwortschutz f\u00fcr dich aktivieren. Wenn du ihn selbst einrichten m\u00f6chtest, aktiviere Basic Auth bei deinem Hoster und gib oben die Zugangsdaten ein."
+            ],
+            "Changes Only (Pro or Studio)": [
+                "Nur \u00c4nderungen (Pro oder Studio)"
+            ],
+            "Another site is pushing. Queued pushes are available with Pro.": [
+                "Eine andere Website ver\u00f6ffentlicht gerade. Mit Pro kannst du weitere Ver\u00f6ffentlichungen in die Warteschlange stellen."
+            ],
+            "Update Simply Static Pro to manage forms and builds in this dashboard.": [
+                "Aktualisiere Simply Static Pro, um Formulare und Builds in diesem Dashboard zu verwalten."
+            ],
+            "View plugin updates": [
+                "Plugin-Updates ansehen"
             ]
         }
     }

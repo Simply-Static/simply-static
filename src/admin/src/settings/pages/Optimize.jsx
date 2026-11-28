@@ -1,13 +1,8 @@
-import {
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    Notice,
-    Animate,
-    ToggleControl, TextControl, Dashicon, Flex, FlexItem, ExternalLink, TextareaControl,
-} from "@wordpress/components";
+import TargetField from "../components/TargetField";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import StudioIcon from '../components/StudioIcon';
+import SettingsSection from "../components/SettingsSection";
+import { Button, __experimentalSpacer as Spacer, Notice, ToggleControl, TextControl, TextareaControl } from "@wordpress/components";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
 import apiFetch from "@wordpress/api-fetch";
@@ -19,9 +14,6 @@ function Optimize() {
     const {
         settings,
         updateSetting,
-        saveSettings,
-        settingsSaved,
-        setSettingsSaved,
         isPro,
         isStudio
     } = useContext(SettingsContext);
@@ -46,15 +38,6 @@ function Optimize() {
     const [versionJs, setVersionJs] = useState(false);
 
     const [shortPixelResetting, setShortPixelResetting] = useState(false);
-
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
-    }
 
     const restoreBackups = () => {
         setShortPixelResetting(true);
@@ -135,22 +118,8 @@ function Optimize() {
 
     }, [settings]);
 
-    return (<div className={"inner-settings"}>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Minify & Aggregation', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+    return (<div className="inner-settings ss-panel-list">
+        <SettingsSection title={__('Minify & Aggregation', 'simply-static')} hint={__('Reduce the size and number of HTML, CSS, and JavaScript files.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <p>{__('Minify and aggregate CSS, JavaScript, and HTML files to reduce file sizes and HTTP requests for faster page loads.', 'simply-static')}</p>
                 <ToggleControl
                     label={__('Enable Minify & Aggregation?', 'simply-static')}
@@ -173,7 +142,6 @@ function Optimize() {
                         {isStudio() &&
                             <StudioNotice
                                 heading={__('Minification is handled by Studio', 'simply-static')}
-                                cta={null}
                             >
                                 <p>{__('Studio prepares optimized build assets automatically, so the low-level CSS and JavaScript minification options are not needed for Studio environments.', 'simply-static')}</p>
                             </StudioNotice>
@@ -196,9 +164,8 @@ function Optimize() {
                             }}
                         />
                         {minifyCss && <>
-                            <TextareaControl
+                            <TargetField id="ss-minify-css-exclude" kind="styles"
                                 label={__('Exclude Stylesheet URLs', 'simply-static')}
-                                __nextHasNoMarginBottom
                                 help={__('Exclude URLs from minification (one per line).', 'simply-static')}
                                 disabled={isStudio() || 'free' === options.plan || !isPro()}
                                 value={settings.minify_css_exclude}
@@ -224,9 +191,8 @@ function Optimize() {
                             }}
                         />
                         {minifyJavascript && <>
-                            <TextareaControl
+                            <TargetField id="ss-minify-js-exclude" kind="scripts"
                                 label={__('Exclude JavaScript URLs', 'simply-static')}
-                                __nextHasNoMarginBottom
                                 help={__('Exclude URLs from minification (one per line).', 'simply-static')}
                                 disabled={isStudio() || 'free' === options.plan || !isPro()}
                                 value={settings.minify_js_exclude}
@@ -274,9 +240,8 @@ function Optimize() {
                             }}
                         />
 
-                        <TextareaControl
+                        <TargetField id="ss-css-js-aggregate-exclude-patterns" kind="assets"
                             label={__('Exclude Patterns', 'simply-static')}
-                            __nextHasNoMarginBottom
                             help={__('Glob patterns for files to exclude from aggregation (one per line). Use this for scripts that break when concatenated, such as Google Maps init scripts, payment gateway SDKs, or scripts using document.write().', 'simply-static')}
                             disabled={('free' === options.plan || !isPro())}
                             value={settings.css_js_aggregate_exclude_patterns}
@@ -288,24 +253,9 @@ function Optimize() {
 
                     </>
                 }
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Defer & Delay', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Defer & Delay', 'simply-static')} hint={__('Control when scripts load and run.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <p>{__('Eliminate render-blocking CSS and JavaScript resources to improve Lighthouse scores and page load speed.', 'simply-static')}</p>
                 <ToggleControl
                     label={__('Enable Defer & Delay?', 'simply-static')}
@@ -338,9 +288,8 @@ function Optimize() {
                         />
 
                         {cssOptimizeDeferCss && <>
-                            <TextareaControl
+                            <TargetField id="ss-css-optimize-critical-patterns" kind="styles"
                                 label={__('Critical CSS Patterns', 'simply-static')}
-                                __nextHasNoMarginBottom
                                 help={__('Glob patterns for stylesheets that must remain render-blocking (one per line). Default: */style.css, */styles.css, */global.css, */theme*.css, */wp-block-*.css', 'simply-static')}
                                 disabled={('free' === options.plan || !isPro())}
                                 value={settings.css_optimize_critical_patterns}
@@ -364,9 +313,8 @@ function Optimize() {
                         />
 
                         {cssOptimizeDeferJs && <>
-                            <TextareaControl
+                            <TargetField id="ss-css-optimize-defer-js-excludes" kind="scripts"
                                 label={__('Defer Exclude Patterns', 'simply-static')}
-                                __nextHasNoMarginBottom
                                 help={__('Additional glob patterns for scripts to exclude from deferral (one per line). Built-in patterns already exclude WordPress core scripts: jQuery, wp-i18n, wp-hooks, wp-url, wp-api-fetch, and wp-api.', 'simply-static')}
                                 disabled={('free' === options.plan || !isPro())}
                                 value={settings.css_optimize_defer_js_excludes}
@@ -414,9 +362,8 @@ function Optimize() {
                         />
 
                         {cssOptimizeDelayJs && <>
-                            <TextareaControl
+                            <TargetField id="ss-css-optimize-delay-js-patterns" kind="scripts"
                                 label={__('Additional Delay Patterns', 'simply-static')}
-                                __nextHasNoMarginBottom
                                 help={__('Additional glob patterns for scripts to delay (one per line). Built-in patterns already cover Google (Tag Manager, Analytics, Ads, reCAPTCHA), HubSpot, Facebook/Meta Pixel, Hotjar, Clarity, Bing UET, Cloudflare (Insights, Turnstile), CleanTalk, Matomo/Piwik, Plausible, Twitter/X, LinkedIn, Pinterest, Tawk.to, Crisp, LiveChat, Intercom, Drift, Tidio, Segment, Amplitude, Mixpanel, Optimizely, Mouseflow, Lucky Orange, Crazy Egg, FullStory, LogRocket, and Sentry.', 'simply-static')}
                                 disabled={('free' === options.plan || !isPro())}
                                 value={settings.css_optimize_delay_js_patterns}
@@ -425,9 +372,8 @@ function Optimize() {
                                     updateSetting('css_optimize_delay_js_patterns', patterns);
                                 }}
                             />
-                            <TextareaControl
+                            <TargetField id="ss-css-optimize-delay-js-excludes" kind="scripts"
                                 label={__('Delay Exclude Patterns', 'simply-static')}
-                                __nextHasNoMarginBottom
                                 help={__('Glob patterns for scripts that must run without Simply Static\'s interaction delay (one per line). Patterns match script URLs, element IDs, and inline script content. You can also add data-ssp-no-delay to a script tag. Exclusions do not override your consent manager.', 'simply-static')}
                                 disabled={('free' === options.plan || !isPro())}
                                 value={settings.css_optimize_delay_js_excludes || ''}
@@ -453,28 +399,12 @@ function Optimize() {
                         </>}
                     </>
                 }
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Image Optimization', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Image Optimization', 'simply-static')} hint={__('Compress exported images with ShortPixel.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'pro' }>
                 {isStudio() &&
                     <StudioNotice
                         heading={__('Image optimization is handled by Studio', 'simply-static')}
-                        cta={null}
                     >
                         <p>{__('Studio optimizes the static build pipeline for its hosting environment, so you do not need to connect ShortPixel for Studio deployments.', 'simply-static')}</p>
                     </StudioNotice>
@@ -543,30 +473,15 @@ function Optimize() {
                                 variant="secondary">
                             {!shortPixelResetting && __('Restore Original Images', 'simply-static')}
                             {shortPixelResetting && [
-                                <Dashicon icon="update spin"/>,
+                                <StudioIcon name="refresh" className="spin"/>,
                                 __('Restoring...', 'simply-static')
                             ]}
                         </Button>
                     </>}
                 </>}
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-                <CardHeader>
-                    <Flex>
-                        <FlexItem>
-                            <b>{__('Critical CSS', 'simply-static')}</b>
-                        </FlexItem>
-                        {!isStudio() &&
-                            <FlexItem>
-                                <ExternalLink
-                                    href="https://simplystatic.com/simply-static-studio/"> {__('Requires Static Studio', 'simply-static')}</ExternalLink>
-                            </FlexItem>
-                        }
-                    </Flex>
-                </CardHeader>
-                <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Critical CSS', 'simply-static')} hint={__('Load the styles needed for the first screen.', 'simply-static')} requires={ !isStudio() && 'studio' }>
                     <p>{__('Generate critical above-the-fold CSS to eliminate render-blocking stylesheets and improve page load speed. Critical CSS is generated for the homepage and injected into every page.', 'simply-static')}</p>
                     <ToggleControl
                         label={__('Enable Critical CSS Generation?', 'simply-static')}
@@ -585,9 +500,8 @@ function Optimize() {
                     />
 
                     {criticalCss && <>
-                        <TextareaControl
+                        <TargetField id="ss-critical-css-additional-urls" kind="urls"
                             label={__('Additional URLs', 'simply-static')}
-                            __nextHasNoMarginBottom
                             help={__('By default, critical CSS is generated from the homepage only. Add additional page URLs here (one per line) if those pages have significantly different styles.', 'simply-static')}
                             disabled={!isStudio()}
                             value={settings.critical_css_additional_urls}
@@ -608,24 +522,9 @@ function Optimize() {
                             }}
                         />
                     </>}
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Versioning', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+                </SettingsSection>
+
+        <SettingsSection title={__('Versioning', 'simply-static')} hint={__('Refresh cached assets when their content changes.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Version CSS?', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -656,27 +555,11 @@ function Optimize() {
                         updateSetting('version_js', value);
                     }}
                 />
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
+            </SettingsSection>
+
         <div className={"save-settings"}>
             {'pro' === options.plan && isPro() &&
-                <Button onClick={setSavingSettings}
-                        variant="primary">{__('Save Settings', 'simply-static')}</Button>
+                <SaveSettingsButton />
             }
         </div>
     </div>)

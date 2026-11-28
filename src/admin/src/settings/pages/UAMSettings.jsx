@@ -1,11 +1,15 @@
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import SettingsSection from "../components/SettingsSection";
 import {useContext, useEffect, useMemo, useState} from "@wordpress/element";
 import {SettingsContext} from "../context/SettingsContext";
-import {Card, CardBody, CardHeader, SelectControl, Flex, FlexItem, Button, Notice, Animate, __experimentalSpacer as Spacer} from "@wordpress/components";
+import { canConfigureDeployment } from '../utils/deployment';
+import { SelectControl, Flex, FlexItem } from "@wordpress/components";
 
 const {__} = wp.i18n;
 
 function UAMSettings() {
-    const {settings, updateSetting, saveSettings, settingsSaved, setSettingsSaved} = useContext(SettingsContext);
+    const {settings, updateSetting, isStudio} = useContext(SettingsContext);
+    const showDeployment = canConfigureDeployment(isStudio(), options.allow_studio_deployment_settings);
     const [localMap, setLocalMap] = useState({});
     // Use server-injected current settings as an immediate source of truth on first paint
     const initialUam = (typeof options !== 'undefined' && options.current_settings && options.current_settings.ss_uam_access)
@@ -32,6 +36,7 @@ function UAMSettings() {
         { key: 'forms', label: __('Forms', 'simply-static'), route: '/forms' },
         { key: 'search', label: __('Search', 'simply-static'), route: '/search' },
         { key: 'optimize', label: __('Optimize', 'simply-static'), route: '/optimize' },
+        { key: 'basic-auth', label: __('Basic Auth', 'simply-static'), route: '/basic-auth' },
         { key: 'hide-wp', label: __('Hide WP', 'simply-static'), route: '/hide-wp' },
         { key: 'workflow', label: __('Workflow', 'simply-static'), route: '/workflow' },
     ]), []);
@@ -67,18 +72,10 @@ function UAMSettings() {
         updateSetting('ss_uam_access', updated);
     }
 
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
-    }
-
     // A simple row with one visible label and the select next to it
     const Row = ({ id, label, value, onChange }) => (
-        <Flex align={"center"} gap={3}>
-            <FlexItem style={{ minWidth: 260 }}>
+        <div className="ss-role-row">
+            <FlexItem className="ss-role-label">
                 <b id={`${id}-label`}>{label}</b>
             </FlexItem>
             <FlexItem>
@@ -90,7 +87,7 @@ function UAMSettings() {
                     onChange={onChange}
                 />
             </FlexItem>
-        </Flex>
+        </div>
     );
 
     // Resolve the value to show with priority:
@@ -104,30 +101,13 @@ function UAMSettings() {
         if (initialUam && Object.prototype.hasOwnProperty.call(initialUam, key) && initialUam[key]) {
             return initialUam[key];
         }
+        if (key === 'basic-auth') return resolveRole('debug', fallback);
         return fallback;
     }
 
     return (
-        <div className={"inner-settings"}>
-            <Card>
-                <CardHeader>
-                    <b>{__('UAM (User Access Management)', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
-                    <p>
-                        {__(
-                            'Control who can access Simply Static pages, menu entries, and selected features by assigning a minimum WordPress role.',
-                            'simply-static'
-                        )}
-                    </p>
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Tools', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
+        <div className="inner-settings ss-panel-list">
+            <SettingsSection title={ __('Tools', 'simply-static') } hint={__('Choose who can view the activity log and diagnostics.', 'simply-static')} initiallyOpen>
                     <Flex direction="column" gap={3}>
                         {toolsPages.map(p => {
                             const fallback = p.key === 'activity' ? 'editor' : 'administrator';
@@ -142,16 +122,11 @@ function UAMSettings() {
                             );
                         })}
                     </Flex>
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Settings', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+            <SettingsSection title={ __('Settings', 'simply-static') } hint={__('Choose who can change each settings page.', 'simply-static')}>
                     <Flex direction="column" gap={3}>
-                        {settingsPages.map(p => (
+                        {settingsPages.filter(p => p.route !== '/deployment' || showDeployment).map(p => (
                             <Row
                                 key={p.key}
                                 id={`uam-${p.key}`}
@@ -161,14 +136,9 @@ function UAMSettings() {
                             />
                         ))}
                     </Flex>
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Advanced', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+            <SettingsSection title={ __('Advanced', 'simply-static') } hint={__('Control access to integrations, utilities, and debugging.', 'simply-static')}>
                     <Flex direction="column" gap={3}>
                         {advancedPages.map(p => (
                             <Row
@@ -180,14 +150,9 @@ function UAMSettings() {
                             />
                         ))}
                     </Flex>
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Menu', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+            <SettingsSection title={ __('Menu', 'simply-static') } hint={__('Choose who sees each WordPress admin menu item.', 'simply-static')}>
                     <Flex direction="column" gap={3}>
                         {menus.map(m => {
                             const fallback = m.key === 'menu_generate' ? 'editor' : 'administrator';
@@ -202,14 +167,9 @@ function UAMSettings() {
                             );
                         })}
                     </Flex>
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <b>{__('Features', 'simply-static')}</b>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+            <SettingsSection title={ __('Features', 'simply-static') } hint={__('Control access to shortcuts in the editor and admin bar.', 'simply-static')}>
                     <Flex direction="column" gap={3}>
                         <Row
                             id="uam-adminbar"
@@ -224,24 +184,9 @@ function UAMSettings() {
                             onChange={(val) => setRole('single_export_button', val)}
                         />
                     </Flex>
-                </CardBody>
-            </Card>
-            {settingsSaved && (
-                <>
-                    <Animate type="slide-in" options={{origin: 'top'}}>
-                        {() => (
-                            <Notice status="success" isDismissible={false}>
-                                <p>
-                                    {__('Settings saved successfully.', 'simply-static')}
-                                </p>
-                            </Notice>
-                        )}
-                    </Animate>
-                    <Spacer margin={5}/>
-                </>
-            )}
+                </SettingsSection>
             <div className={"save-settings"}>
-                <Button onClick={setSavingSettings} variant="primary">{__('Save Settings', 'simply-static')}</Button>
+                <SaveSettingsButton />
             </div>
         </div>
     );

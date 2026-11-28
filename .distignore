@@ -26,6 +26,7 @@ node_modules/
 /src/admin/coverage
 /src/admin/package.json
 /src/admin/package-lock.json
+/src/admin/scripts
 /src/admin/src
 /src/admin/webpack.config.js
 

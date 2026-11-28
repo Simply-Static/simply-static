@@ -1,19 +1,7 @@
-import {
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    FormTokenField,
-    ToggleControl,
-    Button,
-    Notice,
-    Animate,
-    TextControl,
-    __experimentalInputControl as InputControl,
-    Flex,
-    FlexItem,
-    ExternalLink,
-} from '@wordpress/components';
+import TargetField from "../components/TargetField";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import SettingsSection from "../components/SettingsSection";
+import { __experimentalSpacer as Spacer, FormTokenField, ToggleControl, TextControl, __experimentalInputControl as InputControl } from "@wordpress/components";
 import {Fragment, useContext, useEffect, useMemo, useState} from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import {SettingsContext} from "../context/SettingsContext";
@@ -21,13 +9,10 @@ import {SettingsContext} from "../context/SettingsContext";
 const {__} = wp.i18n;
 
 function Workflow() {
-    const {settings, updateSetting, saveSettings, settingsSaved, setSettingsSaved, isPro} = useContext(SettingsContext);
-    const proEnabled = typeof isPro === 'function' ? !!isPro() : true;
+    const {settings, updateSetting, isPro} = useContext(SettingsContext);
+    const proEnabled = options.plan === 'pro' && isPro();
 
-    // Local state for token field (labels shown in the UI)
-    const [pageSuggestions, setPageSuggestions] = useState([]); // array of labels
-    const [pagesMap, setPagesMap] = useState({}); // label -> ID
-    const [selectedPageLabels, setSelectedPageLabels] = useState([]); // labels shown as tokens
+    const [pageChoices, setPageChoices] = useState([]);
 
     // Taxonomies (for taxonomy archives FormTokenField)
     const [taxonomySuggestions, setTaxonomySuggestions] = useState([]); // array of labels
@@ -50,39 +35,23 @@ function Workflow() {
     // Builds toggle
     const [useBuilds, setUseBuilds] = useState(false);
 
-    // Tools submenu toggle
-    const [toolsSubmenu, setToolsSubmenu] = useState(false);
-
     // Post Types for Auto Export selection
     const [postTypes, setPostTypes] = useState([]);
     const [postTypeSuggestions, setPostTypeSuggestions] = useState([]); // array of labels
     const [postTypeMap, setPostTypeMap] = useState({}); // label -> name (slug)
     const [selectedPostTypeLabels, setSelectedPostTypeLabels] = useState([]);
 
-    // Load pages suggestions (published pages list) and taxonomies
+    useEffect(() => {
+        apiFetch({path: '/simplystatic/v1/pages'}).then(list =>
+            setPageChoices(list.map(item => ({label: item.label, value: String(item.value)})))
+        ).catch(() => setPageChoices([]));
+    }, []);
+
+    // Load taxonomy choices
     useEffect(() => {
         // Initialize master and sitemap toggles from settings
         setUseSingleExports(settings.ss_use_single_exports !== false);
         setUpdateXmlSitemap(!!settings.ss_single_export_add_xml_sitemap);
-
-        // Pages
-        apiFetch({path: '/simplystatic/v1/pages'}).then((list) => {
-            const labels = list.map(i => i.label);
-            const map = {};
-            list.forEach(i => map[i.label] = i.value);
-            setPageSuggestions(labels);
-            setPagesMap(map);
-
-            // Initialize tokens from settings (IDs -> labels)
-            const ids = Array.isArray(settings.ss_single_pages) ? settings.ss_single_pages : [];
-            if (ids.length > 0) {
-                const toLabels = ids.map(id => {
-                    const entry = list.find(i => String(i.value) === String(id));
-                    return entry ? entry.label : String(id);
-                });
-                setSelectedPageLabels(toLabels);
-            }
-        });
 
         // Taxonomies
         apiFetch({path: '/simplystatic/v1/taxonomies'}).then((list) => {
@@ -125,8 +94,6 @@ function Workflow() {
         setIncPagination(!!settings.ss_single_include_pagination || settings.ss_single_include_pagination === undefined);
         // Initialize Builds toggle (default to false when undefined)
         setUseBuilds(!!settings.ss_use_builds);
-        // Initialize Tools submenu toggle
-        setToolsSubmenu(!!settings.ss_tools_submenu);
         // Auto export and delay
         setAutoExport(!!settings.ss_single_auto_export);
         if (typeof settings.ss_single_auto_export_delay !== 'undefined') {
@@ -168,24 +135,10 @@ function Workflow() {
             return entry.label;
         });
         setSelectedPostTypeLabels(toLabels);
-        if (Array.isArray(settings.ss_single_auto_export_types) && saved.length !== validSaved.length) {
+        if (proEnabled && Array.isArray(settings.ss_single_auto_export_types) && saved.length !== validSaved.length) {
             updateSetting('ss_single_auto_export_types', validSaved);
         }
-    }, [postTypes, settings.ss_single_auto_export_types]);
-
-    // Handlers
-    const onChangeTokens = (tokens) => {
-        if (!proEnabled) return;
-        setSelectedPageLabels(tokens);
-        // Map labels back to IDs using pagesMap; keep unknown tokens as-is if numeric
-        const ids = tokens.map(label => {
-            if (pagesMap[label]) return pagesMap[label];
-            // If label is a number string, keep as number
-            const n = parseInt(label, 10);
-            return isNaN(n) ? null : n;
-        }).filter(v => v !== null);
-        updateSetting('ss_single_pages', ids);
-    };
+    }, [postTypes, settings.ss_single_auto_export_types, proEnabled]);
 
     // Handlers for taxonomy token field
     const onChangeTaxonomyTokens = (tokens) => {
@@ -220,23 +173,8 @@ function Workflow() {
     };
 
     return (
-        <div className={"inner-settings"}>
-            <Card>
-                <CardHeader>
-                    <Flex>
-                        <FlexItem>
-                            <strong>{__('Single Push', 'simply-static')}</strong>
-                        </FlexItem>
-                        {('free' === options.plan || !proEnabled) && (
-                            <FlexItem>
-                                <ExternalLink href="https://simplystatic.com">
-                                    {__('Requires Simply Static Pro', 'simply-static')}
-                                </ExternalLink>
-                            </FlexItem>
-                        )}
-                    </Flex>
-                </CardHeader>
-                <CardBody>
+        <div className="inner-settings ss-panel-list">
+            <SettingsSection title={__('Single Push', 'simply-static')} hint={__('Publish one post or page from the editor.', 'simply-static')} requires={ !proEnabled && 'both' } initiallyOpen>
                     <ToggleControl
                         label={__('Use Single Push?', 'simply-static')}
                         help={useSingleExports
@@ -303,24 +241,12 @@ function Workflow() {
                                     }}
                                 />
                             )}
-                            <FormTokenField
-                                label={__('Pages to update', 'simply-static')}
-                                __next40pxDefaultSize
-                                __nextHasNoMarginBottom
-                                value={selectedPageLabels}
-                                suggestions={pageSuggestions}
-                                onChange={onChangeTokens}
-                                help={__('Select which pages should start a Single Push. If none selected, we use your homepage.', 'simply-static')}
-                                tokenizeOnSpace={false}
-                                __experimentalExpandOnFocus={true}
-                                __experimentalShowHowTo={false}
-                                maxSuggestions={200}
-                                className="horizontal-token-field"
-                                disabled={!proEnabled}
+                            <TargetField id="ss-single-pages" kind="urls" choices={pageChoices}
+                                label={__('Pages to update', 'simply-static')} disabled={!proEnabled}
+                                value={settings.ss_single_pages || []}
+                                onChange={value => updateSetting('ss_single_pages', value.split('\n').filter(Boolean).map(Number))}
+                                help={__('Choose additional pages to update during a Single Push. Leave this empty to use the homepage.', 'simply-static')}
                             />
-                            <p className={'description'}>
-                                {__('Choose which pages/files should be updated when running a Single Push.', 'simply-static')}
-                            </p>
                             <Spacer margin={2}/>
                             <FormTokenField
                                 label={__('Taxonomy Archives', 'simply-static')}
@@ -382,25 +308,9 @@ function Workflow() {
                             />
                         </>
                     )}
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <Flex>
-                        <FlexItem>
-                            <strong>{__('Builds', 'simply-static')}</strong>
-                        </FlexItem>
-                        {('free' === options.plan || !proEnabled) && (
-                            <FlexItem>
-                                <ExternalLink href="https://simplystatic.com">
-                                    {__('Requires Simply Static Pro', 'simply-static')}
-                                </ExternalLink>
-                            </FlexItem>
-                        )}
-                    </Flex>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+            <SettingsSection title={__('Builds', 'simply-static')} hint={__('Republish a saved group of pages and files.', 'simply-static')} requires={ !proEnabled && 'both' }>
                     <ToggleControl
                         label={__('Enable Builds', 'simply-static')}
                         help={useBuilds
@@ -414,57 +324,21 @@ function Workflow() {
                             updateSetting('ss_use_builds', value);
                         }}
                     />
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <Flex>
-                        <FlexItem>
-                            <strong>{__('Tools Submenu', 'simply-static')}</strong>
-                        </FlexItem>
-                        {('free' === options.plan || !proEnabled) && (
-                            <FlexItem>
-                                <ExternalLink href="https://simplystatic.com">
-                                    {__('Requires Simply Static Pro', 'simply-static')}
-                                </ExternalLink>
-                            </FlexItem>
-                        )}
-                    </Flex>
-                </CardHeader>
-                <CardBody>
+                    { options.allowed_pages?.includes('/builds') && <a href="#builds">{__('Manage builds', 'simply-static')}</a> }
+                </SettingsSection>
+
+            <SettingsSection title={__('Tools Submenu', 'simply-static')} hint={__('Choose where Simply Static appears in WordPress.', 'simply-static')}>
                     <ToggleControl
                         label={__('Move menu to Tools submenu', 'simply-static')}
-                        help={toolsSubmenu
+                        help={settings.ss_tools_submenu
                             ? __('The Simply Static menu is placed under the Tools menu in the admin sidebar.', 'simply-static')
                             : __('The Simply Static menu is shown as a top-level item in the admin sidebar.', 'simply-static')}
-                        checked={!!toolsSubmenu}
-                        disabled={!proEnabled}
-                        onChange={(value) => {
-                            if (!proEnabled) return;
-                            setToolsSubmenu(value);
-                            updateSetting('ss_tools_submenu', value);
-                        }}
+                        checked={!!settings.ss_tools_submenu}
+                        onChange={value => updateSetting('ss_tools_submenu', value)}
                     />
-                </CardBody>
-            </Card>
-            <Spacer margin={5}/>
-            <Card>
-                <CardHeader>
-                    <Flex>
-                        <FlexItem>
-                            <strong>{__('Webhook', 'simply-static')}</strong>
-                        </FlexItem>
-                        {('free' === options.plan || !proEnabled) && (
-                            <FlexItem>
-                                <ExternalLink href="https://simplystatic.com">
-                                    {__('Requires Simply Static Pro', 'simply-static')}
-                                </ExternalLink>
-                            </FlexItem>
-                        )}
-                    </Flex>
-                </CardHeader>
-                <CardBody>
+                </SettingsSection>
+
+            <SettingsSection title={__('Webhook', 'simply-static')} hint={__('Notify another service when a push finishes.', 'simply-static')} requires={ !proEnabled && 'both' }>
                     <TextControl
                         label={__('Webhook URL', 'simply-static')}
                         placeholder={'https://example.com/webhook-endpoint'}
@@ -503,38 +377,14 @@ function Workflow() {
                     <p className={'description'}>
                         {__('Payload includes event, site_url, export_type, identifiers (when available), timestamp, and success.', 'simply-static')}
                     </p>
-                </CardBody>
-            </Card>
-            {settingsSaved && (
-                <>
-                    <Animate type="slide-in" options={{origin: 'top'}}>
-                        {() => (
-                            <Notice status="success" isDismissible={false}>
-                                <p>
-                                    {__('Settings saved successfully.', 'simply-static')}
-                                </p>
-                            </Notice>
-                        )}
-                    </Animate>
-                    <Spacer margin={5}/>
-                </>
-            )}
-
-            {proEnabled && (
-                <div className="save-settings">
-                    <Button
-                        onClick={() => {
-                            if (!proEnabled) return;
-                            saveSettings();
-                            setSettingsSaved(true);
-                            setTimeout(() => setSettingsSaved(false), 2000);
-                        }}
-                        variant="primary"
-                    >
-                        {__('Save Settings', 'simply-static')}
-                    </Button>
-                </div>
-            )}
+                </SettingsSection>
+            <div className="save-settings">
+                <SaveSettingsButton onSaved={ () => {
+                    const initial = options.current_settings || {};
+                    if ( !!initial.ss_tools_submenu !== !!settings.ss_tools_submenu ||
+                        ( proEnabled && !!initial.ss_use_builds !== !!useBuilds ) ) window.location.reload();
+                } } />
+            </div>
         </div>
     );
 }

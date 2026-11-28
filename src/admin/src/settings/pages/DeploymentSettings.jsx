@@ -1,19 +1,23 @@
+import ProductTags from '../components/ProductTags';
+import { STUDIO_URL } from '../utils/productLinks';
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import FieldHelp from "../components/FieldHelp";
+import { Card, CardBody, CardHeader } from '@chakra-ui/react';
 import {
     Button,
-    ClipboardButton,
-    Card,
-    CardBody,
-    CardHeader,
     __experimentalSpacer as Spacer,
     Notice,
-    Animate,
-    TextControl, SelectControl, ToggleControl, FlexItem, Flex, ExternalLink, TextareaControl
+    TextControl,
+    SelectControl,
+    ToggleControl,
+    FlexItem,
+    Flex,
+    TextareaControl
 } from "@wordpress/components";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
 import apiFetch from "@wordpress/api-fetch";
-import StudioNotice from "../components/StudioNotice";
-import {shouldShowStudioDeploymentNotice} from "../utils/deployment";
+import {getDeploymentOptions} from "../utils/deployment";
 
 const {__} = wp.i18n;
 
@@ -22,9 +26,6 @@ function DeploymentSettings() {
     const {
         settings,
         updateSetting,
-        saveSettings,
-        settingsSaved,
-        setSettingsSaved,
         isRunning,
         isPro,
         isStudio
@@ -44,28 +45,6 @@ function DeploymentSettings() {
     const [pages, setPages] = useState(false);
     const [testDisabled, setTestDisabled] = useState(false);
     const [testRunning, setTestRunning] = useState(false);
-    const [deploymentOptions] = useState([
-        {label: __('ZIP Archive', 'simply-static'), value: 'zip'},
-        {label: __('Local Directory', 'simply-static'), value: 'local'},
-        {label: __('Static Studio', 'simply-static'), value: 'simply-static-studio'},
-        {label: __('FTP', 'simply-static'), value: 'ftp'},
-        {label: __('SFTP', 'simply-static'), value: 'sftp'},
-        {label: __('GitHub', 'simply-static'), value: 'github'},
-        {label: __('AWS S3', 'simply-static'), value: 'aws-s3'},
-        {label: __('Bunny CDN', 'simply-static'), value: 'cdn'},
-        {label: __('Tiiny.host', 'simply-static'), value: 'tiiny'}
-    ]);
-    const canEditDeploymentSettings = !isStudio() || !!options.allow_studio_deployment_settings;
-
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-        setTestDisabled(false);
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
-    }
 
     useEffect(() => {
         if (settings.delivery_method) {
@@ -145,88 +124,46 @@ function DeploymentSettings() {
     };
 
     return (<div className={"inner-settings"}>
-        {!isStudio() && !isPro() &&
-            <>
-                <Card>
-                    <CardBody>
-                        <Flex direction="column" gap={2}>
-                            <p style={{margin: 0}}>
-                                <strong>{__('⚡ Migrate to Static Studio', 'simply-static')}</strong>{': '}
-                                {__('The all-in-one Static WordPress cloud-hosting platform. Enjoy secure WordPress, the fastest exports, and the best-performing static site hosting in one package.', 'simply-static')}
-                            </p>
-                            {migrateError && !installingMigrate &&
-                                <Notice status="error" isDismissible={false}>
-                                    <p>{migrateError}</p>
-                                </Notice>
-                            }
-                            <div>
-                                <Button
-                                    variant="primary"
-                                    isBusy={installingMigrate}
-                                    disabled={installingMigrate}
-                                    onClick={installAndActivateMigrate}
-                                >
-                                    {installingMigrate
-                                        ? __('Installing…', 'simply-static')
-                                        : (options.studio_migrate_active
-                                            ? __('Open Migration Settings', 'simply-static')
-                                            : __('Install & Activate Migration Plugin', 'simply-static'))
-                                    }
-                                </Button>
-                            </div>
-                        </Flex>
-                    </CardBody>
-                </Card>
-                <Spacer margin={5}/>
-            </>
-        }
         <Card>
             <CardHeader>
                 <b>{__('Deployment Settings', 'simply-static')}</b>
             </CardHeader>
             <CardBody>
-                <p>{__('Choose from a variety of deployment methods. Depending on your selection we either provide a ZIP file, export to a local directory or send your files to a remote destination.', 'simply-static')}</p>
+
                 <SelectControl
                     label={__('Deployment method', 'simply-static')}
                     value={deliveryMethod}
-                    options={deploymentOptions}
+                    help={__('For a first export, choose ZIP Archive to download and inspect the files.', 'simply-static')}
                     __next40pxDefaultSize
                     __nextHasNoMarginBottom
-                    disabled={!canEditDeploymentSettings}
                     onChange={(method) => {
                         setDeliveryMethod(method);
                         updateSetting('delivery_method', method);
                         setTestDisabled(true);
                     }}
-                />
+                >
+                    {[
+                        [__('Download or save files', 'simply-static'), ['zip', 'local']],
+                        [__('Managed hosting', 'simply-static'), ['simply-static-studio']],
+                        [__('Remote destinations · Pro', 'simply-static'), ['ftp', 'sftp', 'github', 'aws-s3', 'cdn', 'tiiny']],
+                    ].map(([group, methods]) => <optgroup key={group} label={group}>
+                        {getDeploymentOptions().filter(option => methods.includes(option.value)).map(option =>
+                            <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </optgroup>)}
+                </SelectControl>
+                <FieldHelp question={__('Which destination fits my site?', 'simply-static')}>
+                    {__('Use Local Directory for a web server on this machine. Use a remote destination to send each push to your hosting provider. Static Studio opens the migration setup.', 'simply-static')}
+                </FieldHelp>
             </CardBody>
         </Card>
         <Spacer margin={5}/>
-        {shouldShowStudioDeploymentNotice(isStudio(), canEditDeploymentSettings) &&
-            <StudioNotice
-                heading={__('Deployment is automatic on Studio', 'simply-static')}
-                cta={__('See how Pro deployment works →', 'simply-static')}
-            >
-                <p>{__('Your site is built and published automatically every time you make a change, with no destinations to set up and no pipelines to maintain. That\'s the whole idea of Studio.', 'simply-static')}</p>
-                <p>{__('Want to choose exactly where your files go? Deploying to GitHub, Amazon S3, BunnyCDN, FTP, SFTP and more is part of Simply Static Pro, where you own and control your deployment pipeline.', 'simply-static')}</p>
-            </StudioNotice>
-        }
-        {canEditDeploymentSettings && <>
         {deliveryMethod === 'simply-static-studio' &&
             <Card>
                 <CardHeader>
                     <b>{__('Static Studio', 'simply-static')}</b>
                 </CardHeader>
                 <CardBody>
-                    <p style={{marginTop: 0, marginBottom: '4px'}}>
-                        {__('The all-in-one Static WordPress cloud-hosting platform.', 'simply-static')}
-                    </p>
-                    <p style={{marginTop: 0, marginBottom: '4px'}}>
-                        {__('Enjoy secure WordPress, the fastest exports, and the best-performing static site hosting in one package.', 'simply-static')}
-                    </p>
-                    <p style={{marginTop: 0, marginBottom: '12px'}}>
-                        {__('Migrate your existing WordPress site to Static Studio with one click.', 'simply-static')}
-                    </p>
+                    <p>{__('Studio hosts your WordPress editor and your published site. Choose how much storage your sites share. Every storage plan includes unlimited sites.', 'simply-static')}</p>
                     {migrateError && !installingMigrate &&
                         <Notice status="error" isDismissible={false}>
                             <p>{migrateError}</p>
@@ -246,7 +183,7 @@ function DeploymentSettings() {
                                     : __('Install & Activate Migration Plugin', 'simply-static'))
                             }
                         </Button>
-                        <a className={"button"} href={"https://simplystatic.com/simply-static-studio/"} target={"_blank"}>{__('Learn more about Static Studio', 'simply-static')}</a>
+                        <a className={"button"} href={ STUDIO_URL } target="_blank" rel="noopener noreferrer">{__('Learn more about Static Studio', 'simply-static')}</a>
                     </Flex>
                 </CardBody>
             </Card>
@@ -258,7 +195,7 @@ function DeploymentSettings() {
                 </CardHeader>
                 <CardBody>
                     <p>
-                        {__('Get a download link in the activity log once the static export has finished.', 'simply-static')}
+                        {__('After the push finishes, download your ZIP from the Activity Log on the Dashboard.', 'simply-static')}
                     </p>
                 </CardBody>
             </Card>
@@ -323,8 +260,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                    <ProductTags products="pro" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -492,6 +428,7 @@ function DeploymentSettings() {
                                 updateSetting('github_webhook_url', webhook);
                             }}
                         />
+                        <details className="ss-advanced"><summary>{__('GitHub request limits', 'simply-static')}</summary>
                         <ToggleControl
                             label={__('Throttle Requests', 'simply-static')}
                             help={__('Enable this option if you are experiencing issues with the GitHub API rate limit.', 'simply-static')}
@@ -516,6 +453,7 @@ function DeploymentSettings() {
                                 updateSetting('github_batch_size', size);
                             }}
                         />
+                        </details>
                     </CardBody>
                 </Card>
             }
@@ -529,8 +467,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                    <ProductTags products="pro" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -605,8 +542,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                    <ProductTags products="pro" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -717,8 +653,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                    <ProductTags products="pro" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -847,6 +782,7 @@ function DeploymentSettings() {
                             }}
                         />
 
+                        <details className="ss-advanced"><summary>{__('Cache, permissions, and cleanup', 'simply-static')}</summary>
                         <TextControl
                             label={__('Cloudfront Distribution ID', 'simply-static')}
                             type={"text"}
@@ -904,6 +840,7 @@ function DeploymentSettings() {
                                 updateSetting('aws_empty', value);
                             }}
                         />
+                        </details>
                     </CardBody>
                 </Card>
             }
@@ -917,8 +854,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                    <ProductTags products="pro" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -1018,6 +954,7 @@ function DeploymentSettings() {
                             }}
                         />
 
+                        <details className="ss-advanced"><summary>{__('FTP transfer options', 'simply-static')}</summary>
                         <ToggleControl
                             label={__('Passive mode', 'simply-static')}
                             help={__('Recommended for shared hosting and servers behind a firewall.', 'simply-static')}
@@ -1027,6 +964,7 @@ function DeploymentSettings() {
                                 updateSetting('ftp_passive_mode', value);
                             }}
                         />
+                        </details>
                     </CardBody>
                 </Card>
             }
@@ -1040,8 +978,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                    <ProductTags products="pro" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -1115,6 +1052,7 @@ function DeploymentSettings() {
                             }}
                         />
 
+                        <details className="ss-advanced"><summary>{__('Key authentication and transfer options', 'simply-static')}</summary>
                         <TextareaControl
                             label={__('SFTP private key', 'simply-static')}
                             disabled={('free' === options.plan || !isPro())}
@@ -1164,46 +1102,17 @@ function DeploymentSettings() {
                                 updateSetting('sftp_bulk_upload', value);
                             }}
                         />
-
+                        </details>
                     </CardBody>
                 </Card>
             }
         </>
-        </>}
         <Spacer margin={5}/>
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
         <div className={"save-settings"}>
-            {canEditDeploymentSettings && <>
-                {'free' !== options.plan || isStudio() ?
-                    <Button onClick={setSavingSettings} variant="primary">{__('Save Settings', 'simply-static')}</Button>
-                    :
-                    <>
-                        {deliveryMethod === 'zip' &&
-                            <Button onClick={setSavingSettings}
-                                    variant="primary">{__('Save Settings', 'simply-static')}</Button>
-                        }
-                        {deliveryMethod === 'local' &&
-                            <Button onClick={setSavingSettings}
-                                    variant="primary">{__('Save Settings', 'simply-static')}</Button>
-                        }
-                    </>
-                }
-            </>
+            {(options.plan !== 'free' || isStudio() || ['zip', 'local'].includes(deliveryMethod)) &&
+                <SaveSettingsButton onSaved={() => setTestDisabled(false)} />
             }
-            {canEditDeploymentSettings && 'pro' === options.plan && isPro() &&
+            {'pro' === options.plan && isPro() &&
                 <Button
                     disabled={isRunning || testDisabled || testRunning}
                     variant={'secondary'}

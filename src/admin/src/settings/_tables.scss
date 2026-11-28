@@ -1,0 +1,124 @@
+// Shared by the workspace, its review dialog, and the Pro dashboard screens.
+.ss-data-table {
+  --ss-table-cell-x: 12px;
+  --ss-table-toolbar-x: 12px;
+  --ss-table-divider: #f3f4f6;
+  --ss-table-heading: #f9fafb;
+  --ss-table-secondary: #6b7280;
+  min-width: 0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1e293b;
+
+  @media (min-width: 768px) { --ss-table-toolbar-x: 20px; }
+  @media (min-width: 992px) { --ss-table-cell-x: 16px; --ss-table-toolbar-x: 24px; }
+
+  table { border-collapse: collapse; border-spacing: 0; width: 100%; }
+  thead, .rdt_TableHeadRow { background: var(--ss-table-heading); }
+  .rdt_TableHeadRow { min-height: 37px; border-block: 1px solid var(--ss-table-divider); }
+  thead { border-block: 1px solid var(--ss-table-divider); }
+  thead th, .rdt_TableCol {
+    padding: 10px var(--ss-table-cell-x);
+    color: var(--ss-table-secondary); font-size: 12px; line-height: 16px; font-weight: 600;
+    letter-spacing: .025em; text-align: start; text-transform: none;
+  }
+  tbody tr { height: 52px; }
+  .rdt_TableRow { min-height: 52px; color: inherit; }
+  tbody tr + tr { border-top: 1px solid var(--ss-table-divider); }
+  .rdt_TableRow .rdt_TableCell { border-color: var(--ss-table-divider); }
+  tbody td, tbody th, .rdt_TableCell {
+    padding: 10px var(--ss-table-cell-x); text-align: start; vertical-align: middle;
+    font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
+  }
+  tbody th { font-weight: 600; text-transform: none; }
+  tbody small { display: block; color: var(--ss-table-secondary); font-size: 12px; line-height: 1.5; font-weight: 400; }
+  tbody tr:hover, .rdt_TableRow:hover { background: #f9fafb; }
+  tbody tr:focus-within, .rdt_TableRow:focus-within { box-shadow: inset 3px 0 var(--ss-brand, #5a20ff); }
+  .rdt_TableCell a { color: var(--ss-brand, #5a20ff); }
+  .ss-table-toolbar, .ss-table-footer, .rdt_Pagination {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px; padding: 16px var(--ss-table-toolbar-x);
+  }
+  .ss-table-toolbar {
+    justify-content: space-between;
+    .components-button { min-height: 32px; height: auto; font-size: 14px; }
+  }
+  .ss-table-footer, .rdt_Pagination {
+    justify-content: flex-end; border-top: 1px solid #e5e7eb;
+    border-radius: 0 0 12px 12px; color: #4b5563; font-size: 14px;
+  }
+  .rdt_Pagination {
+    button, select { border: 1px solid #e5e7eb; border-radius: 6px; background-color: #fff; }
+    button { width: 32px; height: 32px; margin-inline-start: 4px; }
+    button:disabled { opacity: .55; }
+    button:focus-visible { outline: 2px solid var(--ss-brand, #5a20ff); }
+    select { padding-inline: 8px 24px; }
+    select + svg { display: none; } // WordPress supplies the select arrow.
+    .rdt_paginationRange { margin-inline: 8px; }
+  }
+}
+
+.ss-data-table { container: ss-table / inline-size; }
+.ss-compact-sort-label { display: none; }
+
+// An inbox can be narrow even on a tablet with the settings sidebar visible.
+@container ss-table (max-width: 690px) {
+  .ss-data-table {
+    .rdt_Table { min-width: 0; }
+    .rdt_TableHeadRow { flex-wrap: wrap; gap: 4px; padding: 0 12px 8px; border-top: 0; }
+    .ss-compact-sort-label {
+      display: block; padding: 8px 14px 2px; background: #f9fafb; color: #566171;
+      border-top: 1px solid #edf0f3; font-size: 12px; font-weight: 600;
+    }
+    .rdt_TableCol {
+      // RDT sets desktop column widths inline. In this view each header is a sort control.
+      flex: none !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+      padding: 0; background: transparent;
+      .rdt_TableCol_Sortable { gap: 2px; min-height: 36px; padding: 4px 6px; border-radius: 5px; }
+      .rdt_TableCol_Sortable:focus-visible { outline: 2px solid #5a20ff; outline-offset: -2px; }
+    }
+    .rdt_TableCol[data-column-id="actions"] { display: none; }
+    .rdt_TableRow {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      gap: 5px 10px; padding: 12px 14px; border-block-end: 1px solid #e5e7eb;
+    }
+    .rdt_TableCell {
+      min-width: 0 !important; max-width: none !important; width: auto !important;
+      padding: 0; line-height: 1.5; overflow-wrap: anywhere;
+      > div[data-tag] { min-width: 0; white-space: normal; overflow: visible; }
+    }
+    .rdt_TableRow .rdt_TableCell { border: 0; }
+    .ss-table-toolbar { gap: 8px 12px; padding: 12px 14px; }
+    .rdt_Pagination { justify-content: center; gap: 6px; padding: 10px 8px; font-size: 13px; }
+    .rdt_Pagination button, .ss-table-footer button { min-width: 40px; min-height: 40px; }
+    .rdt_Pagination .rdt_paginationPageList { width: auto; }
+    .ss-table-toolbar :is(input[type=search], input[type=text], select) { font-size: 16px; }
+  }
+  .log-table-container {
+    .rdt_TableCell[data-column-id=url] { grid-column: 1; grid-row: 1; font-weight: 600; }
+    .rdt_TableCell[data-column-id=code] { grid-column: 2; grid-row: 1; justify-self: end; }
+    .rdt_TableCell[data-column-id=notes], .rdt_TableCell[data-column-id=type] { grid-column: 1 / -1; }
+    .rdt_TableCell[data-column-id=type] { color: #596474; font-size: 12px; }
+    .ss-log-search { width: 100%; }
+    .ss-log-filter { min-height: 36px; }
+  }
+  .ssp-dashboard-inbox {
+    .rdt_TableCell[data-column-id=title] { grid-column: 1; grid-row: 1; }
+    .rdt_TableCell[data-column-id=id] { grid-column: 2; grid-row: 1; justify-self: end; font-size: 12px; }
+    .rdt_TableCell[data-column-id=created_at], .rdt_TableCell[data-column-id=form_plugin] { grid-column: 1 / -1; color: #536071; font-size: 13px; }
+    .rdt_TableCell[data-column-id=actions] { grid-column: 1 / -1; padding-top: 3px; }
+    .sss-entry-actions .components-button { min-height: 38px; }
+    .sss-entries-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; flex-basis: 100%; }
+    .sss-entries-search, .sss-entries-status { width: 100%; min-width: 0; min-height: 40px; }
+  }
+  :is(.ss-build-table, .ssp-connections-table, .pending-changes-table-wrap, .ss-network-sites) table {
+    display: block; min-width: 0;
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody { display: block; }
+    tbody tr { display: grid; gap: 5px; height: auto; padding: 14px; }
+    tbody tr + tr { border-block-start: 1px solid #e5e7eb; }
+    tbody :is(td, th) { display: block; width: auto; padding: 0; word-break: normal; overflow-wrap: anywhere; }
+    [data-label]::before { content: attr(data-label); margin-inline-end: 8px; color: #536071; font-size: 12px; font-weight: 600; }
+    tbody .components-button { min-height: 38px; }
+  }
+  .ssp-connections .components-search-control { width: 100%; }
+}

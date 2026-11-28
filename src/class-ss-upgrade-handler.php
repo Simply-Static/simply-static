@@ -58,9 +58,7 @@ class Upgrade_Handler {
 	 * @return array
 	 */
 	public static function get_default_options() {
-		$defaults = array(
-			'destination_scheme'            => 'https://',
-			'destination_host'              => '',
+		$defaults = Options::get_destination_defaults() + array(
 			'destination_url'               => '',
 			'temp_files_dir'                => '',
 			'additional_urls'               => '',
@@ -69,7 +67,6 @@ class Upgrade_Handler {
 			'delivery_method'               => 'zip',
 			'local_dir'                     => '',
 			'relative_path'                 => '',
-			'destination_url_type'          => 'relative',
 			'generate_type'                 => 'export',
 			'debugging_mode'                => false,
 			'server_cron'                   => false,

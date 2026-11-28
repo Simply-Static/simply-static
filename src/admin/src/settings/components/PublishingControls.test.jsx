@@ -131,20 +131,32 @@ jest.mock( './GenerateButtons', () => {
 	};
 } );
 
-jest.mock( './EnvironmentSidebar', () => ( {
-	__esModule: true,
-	default: () => null,
-} ) );
-
-jest.mock( './VersionInfo', () => ( {
-	__esModule: true,
-	default: () => null,
-} ) );
-
 const { act, fireEvent, render, screen, waitFor } = require( '@testing-library/react' );
 const apiFetch = require( '@wordpress/api-fetch' ).default;
 const { SettingsContext } = require( '../context/SettingsContext' );
-const SidebarSite = require( './SidebarSite' ).default;
+const PublishingControls = require( './PublishingControls' ).default;
+
+const usePendingChanges = require( '../../hooks/usePendingChanges' ).default;
+const NotificationCenter = require( './NotificationCenter' ).default;
+const PendingChangesModal = require( './PendingChangesModal' ).default;
+
+function HeaderActions( { context } ) {
+    const { useState, useRef } = require( '@wordpress/element' );
+    const [ open, setOpen ] = useState( false );
+    const trigger = useRef( null );
+    const [ reviewing, setReviewing ] = useState( false );
+    const changes = usePendingChanges( true, context.isRunning );
+    return <>
+        <NotificationCenter open={ open } setOpen={ setOpen } trigger={ trigger } changes={ changes } canReview={ options.plan === 'pro' && context.isPro() }
+            onReview={ () => { setOpen( false ); setReviewing( true ); } } />
+        { reviewing && <PendingChangesModal actionsDisabled={ context.isRunning || context.isPaused || context.isRollbackRunning }
+            onCleared={ changes.onCleared } onRequestClose={ () => setReviewing( false ) } /> }
+        <PublishingControls changes={ changes } />
+    </>;
+}
+async function openNotifications() {
+    fireEvent.click( await screen.findByRole( 'button', { name: /^Notifications/ } ) );
+}
 
 const actions = [
 	{
@@ -178,7 +190,7 @@ const actions = [
 
 let actionResponse;
 
-function renderSidebar( contextOverrides = {} ) {
+function renderPublishingControls( contextOverrides = {} ) {
 	const setters = {
 		setIsPaused: jest.fn(),
 		setIsResumed: jest.fn(),
@@ -206,14 +218,14 @@ function renderSidebar( contextOverrides = {} ) {
 
 	const rendered = render(
 		<SettingsContext.Provider value={ context }>
-			<SidebarSite activeItem="/" setActiveItem={ jest.fn() } />
+			<HeaderActions context={ context } />
 		</SettingsContext.Provider>
 	);
 
 	return { ...rendered, context, setters };
 }
 
-describe( 'SidebarSite actions', () => {
+describe( 'PublishingControls actions', () => {
 	beforeEach( () => {
 		options.plan = 'free';
 		options.is_multisite = false;
@@ -245,7 +257,7 @@ describe( 'SidebarSite actions', () => {
 			const { status } = action;
 			const message = `<img src=x onerror="alert(1)">${ action.label } failed`;
 			actionResponse = JSON.stringify( { status, message } );
-			const { container, setters } = renderSidebar();
+			const { container, setters } = renderPublishingControls();
 
 			fireEvent.click( screen.getByRole( 'button', { name: action.label } ) );
 
@@ -268,7 +280,7 @@ describe( 'SidebarSite actions', () => {
 		'updates state only after an explicit success for $label',
 		async ( action ) => {
 			actionResponse = JSON.stringify( { status: '200' } );
-			const { setters } = renderSidebar();
+			const { setters } = renderPublishingControls();
 
 			fireEvent.click( screen.getByRole( 'button', { name: action.label } ) );
 
@@ -281,61 +293,37 @@ describe( 'SidebarSite actions', () => {
 		}
 	);
 
-	it( 'starts progress polling before the export request resolves', async () => {
-		let resolveStart;
-		apiFetch.mockImplementation( ( { path } ) => {
-			if ( '/simplystatic/v1/start-export' === path ) {
-				return new Promise( ( resolve ) => {
-					resolveStart = resolve;
-				} );
-			}
-			if ( '/simplystatic/v1/unpushed-changes' === path ) {
-				return Promise.resolve(
-					JSON.stringify( { status: 200, data: { total: 0 } } )
-				);
-			}
-
-			return Promise.resolve( JSON.stringify( { status: 200 } ) );
-		} );
-		const { setters } = renderSidebar( { isRunning: false } );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Generate' } ) );
-
-		expect( setters.setIsRunning ).toHaveBeenCalledWith( true );
-		expect( resolveStart ).toEqual( expect.any( Function ) );
-
-		await act( async () => {
-			resolveStart( JSON.stringify( { status: 200 } ) );
-		} );
-		expect( setters.setIsRunning ).toHaveBeenCalledTimes( 1 );
-	} );
+    it( 'starts the selected push for the current site', async () => {
+        const startPush = jest.fn().mockResolvedValue();
+        renderPublishingControls( { isRunning: false, startPush } );
+        await act( async () => fireEvent.click( screen.getByRole( 'button', { name: 'Generate' } ) ) );
+        expect( startPush ).toHaveBeenCalledWith( { blog_id: 17, type: 'export', language: '' } );
+    } );
 
 	it.each( [ 409, 500, 503 ] )( 'keeps a rejected push visible after the alert for status %s', async ( status ) => {
 		const message = 'A platform backup is active. Wait for it to finish before starting an export.';
-		actionResponse = JSON.stringify( { status, message } );
-		const { setters, context } = renderSidebar( { isRunning: false } );
+		const startPush = jest.fn().mockRejectedValue( { status, message } );
+		const { setters, context } = renderPublishingControls( { isRunning: false, startPush } );
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Generate' } ) );
 
 		await screen.findByText( message );
 		expect( screen.getByRole( 'alert' ).textContent ).toContain( message );
 		expect( global.alert ).toHaveBeenCalledWith( message );
-		expect( setters.setIsRunning ).toHaveBeenLastCalledWith( false );
+		expect( setters.setIsRunning ).not.toHaveBeenCalled();
 		expect( context.setSnapshotRollback ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps HTTP push failures visible without exposing HTML', async () => {
 		const message = '<img src=x onerror="alert(1)">Backup active';
-		apiFetch.mockImplementation( ( { path } ) => path === '/simplystatic/v1/start-export'
-			? Promise.reject( { message, data: { status: 409 } } )
-			: Promise.resolve( JSON.stringify( { status: 200, data: { total: 0 } } ) ) );
-		const { container, setters } = renderSidebar( { isRunning: false } );
+		const startPush = jest.fn().mockRejectedValue( { message, data: { status: 409 } } );
+		const { container, setters } = renderPublishingControls( { isRunning: false, startPush } );
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Generate' } ) );
 
 		await screen.findByText( message );
 		expect( container.querySelector( '[onerror]' ) ).toBeNull();
-		expect( setters.setIsRunning ).toHaveBeenLastCalledWith( false );
+		expect( setters.setIsRunning ).not.toHaveBeenCalled();
 	} );
 
 	it( 'auto-selects Changes Only after a successful export with unpushed changes', async () => {
@@ -350,7 +338,7 @@ describe( 'SidebarSite actions', () => {
 
 			return Promise.resolve( actionResponse );
 		} );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
 		await waitFor( () =>
 			expect( screen.getByRole( 'combobox' ).value ).toBe( 'update' )
@@ -381,8 +369,9 @@ describe( 'SidebarSite actions', () => {
 
 			return Promise.resolve( actionResponse );
 		} );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
+		await openNotifications();
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Review 3 unpushed changes' } ) );
 
 		await screen.findByRole( 'dialog', { name: 'Pending changes' } );
@@ -397,13 +386,14 @@ describe( 'SidebarSite actions', () => {
 		apiFetch.mockImplementation( ( { path } ) => path === '/simplystatic/v1/unpushed-changes'
 			? Promise.resolve( JSON.stringify( { status: 200, data: { total: 3 } } ) )
 			: Promise.resolve( actionResponse ) );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
-		await screen.findByText( 'You have 3 unpushed changes.' );
+		await openNotifications();
+		await screen.findByText( '3 unpushed changes' );
 		expect( screen.queryByRole( 'button', { name: 'Review 3 unpushed changes' } ) ).toBeNull();
 	} );
 
-	it( 'refreshes the sidebar summary after the modal clears a review', async () => {
+	it( 'refreshes the notification summary after the modal clears a review', async () => {
 		options.plan = 'pro';
 		let summaryRequests = 0;
 		apiFetch.mockImplementation( ( { path, method } ) => {
@@ -432,14 +422,15 @@ describe( 'SidebarSite actions', () => {
 
 			return Promise.resolve( actionResponse );
 		} );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Review 1 unpushed changes' } ) );
+		await openNotifications();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Review 1 unpushed change' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Clear tracked changes' } ) );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Confirm clear' } ) );
 
 		await waitFor( () => expect( summaryRequests ).toBe( 2 ) );
-		expect( screen.queryByText( 'You have 1 unpushed change.' ) ).toBeNull();
+		expect( screen.getByRole( 'button', { name: 'Notifications' } ) ).toBeTruthy();
 		expect( screen.getByRole( 'combobox' ).value ).toBe( 'export' );
 	} );
 
@@ -472,13 +463,14 @@ describe( 'SidebarSite actions', () => {
 
 			return Promise.resolve( actionResponse );
 		} );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
 		const exportType = screen.getByRole( 'combobox' );
 		await waitFor( () => expect( exportType.value ).toBe( 'update' ) );
 		fireEvent.change( exportType, { target: { value: 'export' } } );
 		fireEvent.change( exportType, { target: { value: 'update' } } );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Review 1 unpushed changes' } ) );
+		await openNotifications();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Review 1 unpushed change' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Clear tracked changes' } ) );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Confirm clear' } ) );
 
@@ -486,7 +478,7 @@ describe( 'SidebarSite actions', () => {
 		expect( exportType.value ).toBe( 'update' );
 	} );
 
-	it( 'keeps clear success visible when the sidebar count refresh fails', async () => {
+	it( 'keeps clear success visible when the notification count refresh fails', async () => {
 		options.plan = 'pro';
 		let summaryRequests = 0;
 		apiFetch.mockImplementation( ( { path, method } ) => {
@@ -514,13 +506,16 @@ describe( 'SidebarSite actions', () => {
 
 			return Promise.resolve( actionResponse );
 		} );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Review 1 unpushed changes' } ) );
+		await openNotifications();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Review 1 unpushed change' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Clear tracked changes' } ) );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Confirm clear' } ) );
 
 		expect( await screen.findByText( 'The tracked Changes Only list was cleared.' ) ).not.toBeNull();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		await openNotifications();
 		expect( await screen.findByText( /Changes could not be checked/ ) ).not.toBeNull();
 	} );
 
@@ -529,16 +524,44 @@ describe( 'SidebarSite actions', () => {
 		apiFetch.mockImplementation( ( { path } ) => path === '/simplystatic/v1/unpushed-changes'
 			? Promise.resolve( JSON.stringify( { status: 200, data: { total: 3, full_export_required: true } } ) )
 			: Promise.resolve( actionResponse ) );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
+		expect( screen.queryByText( /A site-wide change/ ) ).toBeNull();
+		await openNotifications();
 		await screen.findByText( /A site-wide change requires a Full Site export/ );
 		expect( screen.getByRole( 'combobox' ).value ).toBe( 'export' );
 		expect( document.querySelector( 'option[value="update"]' ).disabled ).toBe( true );
 	} );
 
+	it( 'keeps a site-wide requirement reviewable when there are no pending content items', async () => {
+		options.plan = 'pro';
+		apiFetch.mockResolvedValue( { status: 200, data: { total: 0, full_export_required: true, details_available: true } } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
+		const bell = await screen.findByRole( 'button', { name: 'Notifications, Full Site push required' } );
+		expect( screen.queryByRole( 'region', { name: 'Notifications' } ) ).toBeNull();
+		fireEvent.click( bell );
+		expect( screen.getByRole( 'button', { name: 'Review Full Site requirement' } ) ).toBeTruthy();
+		fireEvent.keyDown( document, { key: 'Escape' } );
+		expect( screen.queryByRole( 'region', { name: 'Notifications' } ) ).toBeNull();
+		expect( document.activeElement ).toBe( bell );
+	} );
+
+	it( 'shows the reported change categories and the latest count after a refresh', async () => {
+		apiFetch.mockResolvedValueOnce( { status: 200, data: { total: 4, modified_count: 3, media_count: 1 } } )
+			.mockResolvedValue( { status: 200, data: { total: 0 } } );
+		renderPublishingControls( { isRunning: false } );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Notifications, 4 unpushed changes' } ) );
+		expect( screen.getByText( 'Content' ).nextElementSibling.textContent ).toBe( '3' );
+		expect( screen.getByText( 'Media' ).nextElementSibling.textContent ).toBe( '1' );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Refresh notifications' } ) );
+		await screen.findByText( 'No pending changes' );
+		expect( screen.getByRole( 'button', { name: 'Notifications' } ) ).toBeTruthy();
+	} );
+
 	it( 'shows unavailable change detection instead of silently clearing the count', async () => {
 		apiFetch.mockImplementation( ( { path } ) => path === '/simplystatic/v1/unpushed-changes'
 			? Promise.reject( new Error( 'offline' ) ) : Promise.resolve( actionResponse ) );
-		renderSidebar( { isRunning: false } );
+		renderPublishingControls( { isRunning: false } );
+		await openNotifications();
 		await screen.findByText( /Changes could not be checked/ );
 		expect( screen.getByRole( 'combobox' ).value ).toBe( 'export' );
 	} );
@@ -555,30 +578,16 @@ describe( 'SidebarSite actions', () => {
 
 			return Promise.resolve( actionResponse );
 		} );
-		renderSidebar( { isRunning: false, isPro: () => true } );
+		renderPublishingControls( { isRunning: false, isPro: () => true } );
 
 		await waitFor( () =>
 			expect( screen.getByRole( 'combobox' ).value ).toBe( 'export' )
 		);
 	} );
 
-	it( 'only shows maintained learning resources', async () => {
-		await act( async () => {
-			renderSidebar();
-		} );
-
-		expect(
-			screen.getByRole( 'link', { name: 'Documentation' } ).getAttribute( 'href' )
-		).toBe( 'https://docs.simplystatic.com' );
-		expect(
-			screen.getByRole( 'link', { name: 'Tutorials' } ).getAttribute( 'href' )
-		).toBe( 'https://simplystatic.com/tutorials/' );
-		expect( screen.queryByText( 'Video Course' ) ).toBeNull();
-	} );
-
 	it( 'rejects a response without an explicit success status', async () => {
 		actionResponse = JSON.stringify( { message: 'Ambiguous response' } );
-		const { setters } = renderSidebar();
+		const { setters } = renderPublishingControls();
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 
@@ -601,7 +610,9 @@ describe( 'SidebarSite actions', () => {
 				} )
 		);
 		const message = '<img src=x onerror="alert(1)">Import failed';
-		const { container } = renderSidebar( { updateFromNetwork } );
+		const { container } = renderPublishingControls( { updateFromNetwork } );
+
+		fireEvent.click( screen.getByText( 'Import settings' ) );
 
 		await waitFor( () =>
 			expect( screen.getAllByRole( 'combobox' ) ).toHaveLength( 2 )

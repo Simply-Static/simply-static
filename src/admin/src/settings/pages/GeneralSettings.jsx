@@ -1,15 +1,8 @@
-import {
-    Button,
-    ClipboardButton,
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    Notice,
-    Animate,
-    TextControl, SelectControl, Flex, FlexItem, TextareaControl, ToggleControl,
-    FormTokenField, ExternalLink,
-} from "@wordpress/components";
+import ProductTags from '../components/ProductTags';
+import TargetField from "../components/TargetField";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import SettingsSection from "../components/SettingsSection";
+import { Button, __experimentalSpacer as Spacer, Notice, TextControl, SelectControl, Flex, FlexItem, ToggleControl, FormTokenField } from "@wordpress/components";
 import apiFetch from "@wordpress/api-fetch";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
@@ -17,24 +10,49 @@ import StudioNotice from "../components/StudioNotice";
 
 const {__} = wp.i18n;
 
+function getLinkFormatError(type, scheme, host, path, formats) {
+    if (type === 'absolute') {
+        if (['https://', 'http://', '//'].includes(scheme) && host && !host.startsWith('/') &&
+            !/[\s\\<>"]|%(?![0-9a-f]{2})/i.test(host)) {
+            try {
+                const url = new URL((scheme === '//' ? 'https:' : '') + scheme + host);
+                if (url.host && !/[?#]/.test(host) && !url.username && !url.password) return '';
+            } catch {
+                // Incomplete addresses are expected while typing.
+            }
+        }
+        return __('Enter the full public address, including http:// or https://.', 'simply-static');
+    }
+    if (type === 'relative') {
+        if (path === '/') {
+            return formats.relative_root ? '' : __('For a site at the domain root, choose Absolute URLs.', 'simply-static');
+        }
+        try {
+            const decoded = decodeURIComponent(path);
+            if (/^\/[^/]/.test(path) && !/[\s<>"]/.test(path) && !/^\/\/|[?#\\\x00-\x1f\x7f]|(?:^|\/)\.{1,2}(?:\/|$)/.test(decoded)) return '';
+        } catch {
+            // A malformed percent escape is not a valid subdirectory.
+        }
+        return __('Enter a subdirectory beginning with /, such as /blog/.', 'simply-static');
+    }
+    if (type === 'offline' && !formats.offline) {
+        return __('This site uses a legacy offline format. Choose a link format to update these settings.', 'simply-static');
+    }
+    return '';
+}
+
 function GeneralSettings() {
     const {
         settings,
         updateSetting,
-        saveSettings,
-        settingsSaved,
-        setSettingsSaved,
         isPro,
         isRunning,
         setIsRunning,
         isStudio
     } = useContext(SettingsContext);
+    const proEnabled = options.plan === 'pro' && isPro();
 
-    const [replaceType, setReplaceType] = useState('relative');
     const [useForms, setUseForms] = useState(false);
-    const [scheme, setScheme] = useState('https://');
-    const [host, setHost] = useState('');
-    const [path, setPath] = useState('/');
     const [forceURLReplacement, setForceURLReplacement] = useState(false);
     const [hasCopied, setHasCopied] = useState(false);
     const [generate404, setGenerate404] = useState(false);
@@ -57,15 +75,6 @@ function GeneralSettings() {
     const [themesApiError, setThemesApiError] = useState(null);
 
     const [pages, setPages] = useState([]);
-
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
-    }
 
     // Function to fetch crawlers from API
     const fetchCrawlers = () => {
@@ -225,22 +234,6 @@ function GeneralSettings() {
     }, []);
 
     useEffect(() => {
-        if (settings.destination_url_type) {
-            setReplaceType(settings.destination_url_type);
-        }
-
-        if (settings.destination_scheme) {
-            setScheme(settings.destination_scheme);
-        }
-
-        if (settings.destination_host) {
-            setHost(settings.destination_host);
-        }
-
-        if (settings.relative_path) {
-            setPath(settings.relative_path);
-        }
-
         if (settings.use_forms || settings.use_comments) {
             setUseForms(true);
         }
@@ -293,105 +286,67 @@ function GeneralSettings() {
         }
     }, [postTypes, settings.post_types, settings.post_types_configured]);
 
-    return (<div className={"inner-settings"}>
-        <Card>
-            <CardHeader>
-                <b>{__('Replacing URLs', 'simply-static')}</b>
-            </CardHeader>
-            <CardBody>
+    const formats = options.link_formats || {};
+    const replaceType = settings.destination_url_type || 'absolute';
+    const host = settings.destination_host ?? '';
+    const scheme = settings.destination_scheme ?? '';
+    const address = scheme + host;
+    const path = settings.relative_path || '';
+    const choices = [
+        [ 'absolute', __('Absolute URLs', 'simply-static'), __('Use the full public address of your static site.', 'simply-static') ],
+        [ 'relative', __('Relative path', 'simply-static'), formats.relative_root
+            ? __('Publish with paths relative to your domain.', 'simply-static')
+            : __('Only for sites published in a subdirectory, such as /blog/.', 'simply-static') ],
+    ];
+    if (formats.offline) choices.push([ 'offline', __('Offline usage', 'simply-static'), __('Open the files on your computer.', 'simply-static') ]);
+
+    function updateAddress(value) {
+        const prefix = value.match(/^(?:https?:)?\/\//i)?.[0] || '';
+        updateSetting('destination_scheme', prefix.toLowerCase());
+        updateSetting('destination_host', value.slice(prefix.length));
+    }
+    function selectFormat(value) {
+        updateSetting('destination_url_type', value);
+        if (value === 'absolute' && !host) updateAddress(options.home);
+    }
+
+    const linkError = !isStudio() && Object.keys(settings).length
+        ? getLinkFormatError(replaceType, scheme, host, path, formats)
+        : '';
+
+    return (<div className="inner-settings ss-panel-list">
+        <SettingsSection title={ __('Replacing URLs', 'simply-static') } hint={__('Choose how links work on the exported site.', 'simply-static')} initiallyOpen>
                 {isStudio() &&
                     <StudioNotice
                         heading={__('URL replacement is handled by Studio', 'simply-static')}
-                        cta={null}
                     >
                         <p>{__('Studio manages the public URL for this environment automatically, so you do not need to configure replacement URLs manually.', 'simply-static')}</p>
                     </StudioNotice>
                 }
-                <p>{__('When exporting your static site, any links to your WordPress site will be replaced by one of the following: absolute URLs, relative URLs, or URLs constructed for offline use.', 'simply-static')}</p>
-                <SelectControl
-                    label={__('Replacing URLs', 'simply-static')}
-                    value={replaceType}
-                    __next40pxDefaultSize
-                    __nextHasNoMarginBottom
-                    disabled={isStudio()}
-                    options={[
-                        {label: __('Absolute URLs', 'simply-static'), value: 'absolute'},
-                        {label: __('Relative Path', 'simply-static'), value: 'relative'},
-                        {label: __('Offline Usage', 'simply-static'), value: 'offline'},
-                    ]}
-                    onChange={(type) => {
-                        setReplaceType(type);
-                        updateSetting('destination_url_type', type);
-                    }}
-                />
+                <fieldset className="ss-choice-field" disabled={isStudio()}>
+                    <legend>{__('Link format', 'simply-static')}</legend>
+                    <div className="ss-choices">
+                        {choices.map(([value, label, hint]) => <label key={value}>
+                            <input type="radio" name="ss-link-format" value={value} checked={replaceType === value}
+                                onChange={() => selectFormat(value)} />
+                            <span><strong>{label}</strong><small>{hint}</small></span>
+                        </label>)}
+                    </div>
+                </fieldset>
                 {replaceType === 'absolute' &&
-                    <>
-                        <Flex>
-                            <FlexItem style={{minWidth: "15%", marginTop: "15px"}}>
-                                <SelectControl
-                                    label={__('Scheme', 'simply-static')}
-                                    value={scheme}
-                                    __next40pxDefaultSize
-                                    __nextHasNoMarginBottom
-                                    disabled={isStudio()}
-                                    options={[
-                                        {label: 'https://', value: 'https://'},
-                                        {label: 'http://', value: 'http://'},
-                                        {label: '//', value: '//'},
-                                    ]}
-                                    onChange={(scheme) => {
-                                        setScheme(scheme);
-                                        updateSetting('destination_scheme', scheme);
-                                    }}
-                                />
-                            </FlexItem>
-                            <FlexItem style={{minWidth: "85%"}}>
-                                <TextControl
-                                    label={__('Host', 'simply-static')}
-                                    type={"text"}
-                                    placeholder={"example.com"}
-                                    __next40pxDefaultSize
-                                    __nextHasNoMarginBottom
-                                    disabled={isStudio()}
-                                    value={host}
-                                    onChange={(host) => {
-                                        setHost(host);
-                                        updateSetting('destination_host', host);
-                                    }}
-                                />
-                            </FlexItem>
-                        </Flex>
-                        <p>{__('Convert all URLs for your WordPress site to absolute URLs at the domain specified above.', 'simply-static')}</p>
-                    </>
+                    <TextControl label={__('Static site URL', 'simply-static')} type="text"
+                        placeholder={options.home} disabled={isStudio()} value={address} aria-invalid={!!linkError}
+                        __next40pxDefaultSize __nextHasNoMarginBottom onChange={updateAddress}
+                        help={__('Enter the address visitors will use, including any subdirectory.', 'simply-static')} />
                 }
                 {replaceType === 'relative' &&
-                    <>
-                        <TextControl
-                            label={__('Path', 'simply-static')}
-                            type={"text"}
-                            placeholder={"/"}
-                            __next40pxDefaultSize
-                            __nextHasNoMarginBottom
-                            disabled={isStudio()}
-                            value={path}
-                            onChange={(path) => {
-                                setPath(path);
-                                updateSetting('relative_path', path);
-                            }}
-                        />
-                        <p>
-                            {__('Convert all URLs for your WordPress site to relative URLs that will work at any domain.', 'simply-static')}<br></br>
-                            {__('Optionally specify a path above if you intend to place the files in a subdirectory.', 'simply-static')}
-                        </p>
-                        <Notice status={"warning"} isDismissible={false}>
-                            <b>{__('Example', 'simply-static')}: </b>
-                            {__('enter /path above if you wanted to serve your files at www.example.com/path/', 'simply-static')}
-                        </Notice>
-                    </>
+                    <TextControl label={__('Subdirectory path', 'simply-static')} type="text"
+                        placeholder="/blog/" disabled={isStudio()} value={path} aria-invalid={!!linkError}
+                        __next40pxDefaultSize __nextHasNoMarginBottom onChange={value => updateSetting('relative_path', value)}
+                        help={formats.relative_root ? __('Enter the public subdirectory, or / for the domain root.', 'simply-static')
+                            : __('For example.com/blog/, enter /blog/. For example.com itself, choose Absolute URLs.', 'simply-static')} />
                 }
-                {replaceType === 'offline' &&
-                    <p>{__('Convert all URLs for your WordPress site so that you can browse the site locally on your own computer without hosting it on a web server.', 'simply-static')}</p>
-                }
+                {linkError && <Notice status="warning" isDismissible={false}>{linkError}</Notice>}
                 {!useForms &&
                     <ToggleControl
                         label={__('Force URL replacements', 'simply-static')}
@@ -409,15 +364,10 @@ function GeneralSettings() {
                         }}
                     />
                 }
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <b>{__('Enhanced Crawl', 'simply-static')}</b>
-            </CardHeader>
-            <CardBody>
-                <p>{__('Enhanced Crawl uses native WordPress functions to find all pages and files when running a static export.', 'simply-static')}</p>
+            </SettingsSection>
+
+        <SettingsSection title={ __('Enhanced Crawl', 'simply-static') } hint={__('Find pages and assets through WordPress.', 'simply-static')}>
+                <p>{__('Use this when linked pages alone leave content out of an export. Choose the content types and assets to discover below.', 'simply-static')}</p>
                 <ToggleControl
                     __nextHasNoMarginBottom
                     label={
@@ -567,7 +517,7 @@ function GeneralSettings() {
                                                     label={__('Plugins to Include', 'simply-static')}
                                                     __next40pxDefaultSize
                                                     __nextHasNoMarginBottom
-                                                    disabled={!isPro()}
+                                                    disabled={!proEnabled}
                                                     value={Array.isArray(selectedPlugins) ? selectedPlugins.map(slug => {
                                                         const pl = plugins.find(p => p.slug === slug);
                                                         return pl ? pl.label : slug;
@@ -595,11 +545,8 @@ function GeneralSettings() {
                                                     maxSuggestions={100}
                                                     className="horizontal-token-field"
                                                 />
-                                                {!isPro() && (
-                                                    <ExternalLink
-                                                        style={{marginTop: "5px"}}
-                                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}
-                                                    </ExternalLink>
+                                                {!proEnabled && (
+                                                    <ProductTags products="both" />
                                                 )}
                                             </>
                                         ) : (
@@ -619,14 +566,14 @@ function GeneralSettings() {
                                         )}
                                         {themes.length > 0 ? (
                                             <>
-                                                {isPro() &&
+                                                {proEnabled &&
                                                     <Spacer margin={"5px"}/>
                                                 }
                                                 <FormTokenField
                                                     label={__('Themes to Include', 'simply-static')}
                                                     __next40pxDefaultSize
                                                     __nextHasNoMarginBottom
-                                                    disabled={!isPro()}
+                                                    disabled={!proEnabled}
                                                     value={Array.isArray(selectedThemes) ? selectedThemes.map(slug => {
                                                         const th = themes.find(t => t.slug === slug);
                                                         return th ? th.label : slug;
@@ -647,10 +594,8 @@ function GeneralSettings() {
                                                     maxSuggestions={100}
                                                     className="horizontal-token-field"
                                                 />
-                                                {!isPro() && (
-                                                    <ExternalLink
-                                                        style={{marginTop: "5px"}}
-                                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
+                                                {!proEnabled && (
+                                                    <ProductTags products="both" />
                                                 )}
                                                 <Spacer margin={2}/>
                                             </>
@@ -679,14 +624,9 @@ function GeneralSettings() {
                         )}
                     </>
                 )}
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <b>{__('404', 'simply-static')}</b>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={ __('404', 'simply-static') } hint={__('Choose what visitors see at a missing URL.', 'simply-static')}>
                 <ToggleControl
                     __nextHasNoMarginBottom
                     label={
@@ -708,36 +648,20 @@ function GeneralSettings() {
 
                 {generate404 && (
                     <>
+                        { !proEnabled && <ProductTags products="both" /> }
                         <SelectControl
-                            label={
-                                <>
-                                    {!(isPro && typeof isPro === 'function' ? isPro() : false) ? (
-                                            <>
-                                                <span style={{position: "relative", bottom: "-15px"}}>
-                                                {__('Custom 404 page (optional)', 'simply-static')}
-                                                </span>
-                                                <ExternalLink href="https://simplystatic.com">
-                                                    {__('Requires Simply Static Pro', 'simply-static')}
-                                                </ExternalLink>
-                                            </>
-                                        ) :
-                                        <>
-                                            {__('Custom 404 page (optional)', 'simply-static')}
-                                        </>
-                                    }
-                                </>
-                            }
+                            label={__('Custom 404 page (optional)', 'simply-static')}
                             value={settings.custom_404_page ?? 0}
                             __next40pxDefaultSize
                             __nextHasNoMarginBottom
                             options={pages}
-                            disabled={!(isPro && typeof isPro === 'function' ? isPro() : false)}
+                            disabled={!proEnabled}
                             onChange={(pageId) => {
                                 updateSetting('custom_404_page', pageId);
                             }}
                             help={__('If selected, Simply Static will use the content of this page for the 404 page instead of the theme default.', 'simply-static')}
                         />
-                        {(isPro && typeof isPro === 'function' ? isPro() : false) && (
+                        {proEnabled && (
                             <Button
                                 variant="secondary"
                                 disabled={isRunning}
@@ -775,29 +699,24 @@ function GeneralSettings() {
                         )}
                     </>
                 )}
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <b>{__('Include', 'simply-static')}</b>
-            </CardHeader>
-            <CardBody>
-                <TextareaControl
+            </SettingsSection>
+
+        <SettingsSection title={ __('Include', 'simply-static') } hint={__('Add pages, files, and feeds to the export.', 'simply-static')}>
+                <TargetField id="ss-additional-urls" kind="urls"
+                    regexExample={'/\\/blog\\/.*$/i'}
                     label={__('Additional URLs', 'simply-static')}
                     placeholder={options.home + "/hidden-page/\n/\\/blog\\/.*$/i "}
-                    __nextHasNoMarginBottom
-                    help={__('You can enter full URLs or regex (wrap with / /). Examples: https://example.com/private/ or /\\/blog\\/.*$/i (one per line).', 'simply-static')}
+                    help={__('Find a published page, enter a URL, or add a regex.', 'simply-static')}
                     value={settings.additional_urls}
                     onChange={(value) => {
                         updateSetting('additional_urls', value);
                     }}
                 />
-                <TextareaControl
+                <TargetField id="ss-additional-files" kind="files"
+                    regexExample={'/\\.pdf$/i'}
                     label={__('Additional Files and Directories', 'simply-static')}
                     placeholder={options.home_path + "additional-directory/\n" + options.home_path + "additional-file.html\n/\\.pdf$/i"}
-                    __nextHasNoMarginBottom
-                    help={__('Enter absolute paths or regex (wrap with / /). Examples: /\\.pdf$/i or /wp-content\\/uploads\\/reports\\/.*/ (one per line).', 'simply-static')}
+                    help={__('Find a media file or folder, enter an absolute path, or add a regex.', 'simply-static')}
                     value={settings.additional_files}
                     onChange={(value) => {
                         updateSetting('additional_files', value);
@@ -853,45 +772,23 @@ function GeneralSettings() {
                         updateSetting('add_rest_api', value);
                     }}
                 />
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <b>{__('Exclude', 'simply-static')}</b>
-            </CardHeader>
-            <CardBody>
-                <TextareaControl
+            </SettingsSection>
+
+        <SettingsSection title={ __('Exclude', 'simply-static') } hint={__('Leave specific URLs or files out of the export.', 'simply-static')}>
+                <TargetField id="ss-urls-to-exclude" kind="urls"
+                    regexExample={'/\\/blog\\/.*$/i'}
                     label={__('URLs to exclude', 'simply-static')}
                     placeholder={"/some-directory/\n.jpg\n/\\.(pdf|zip)$/i\n/\\/private\\/.*/"}
-                    __nextHasNoMarginBottom
-                    help={__('You can enter substrings or regex (wrap with / /). Examples: .jpg or /\\.(pdf|zip)$/i or /\/private\/.*/ (one per line).', 'simply-static')}
+                    help={__('Find a page, enter part of a URL, or add a regex to exclude matching URLs.', 'simply-static')}
                     value={settings.urls_to_exclude}
                     onChange={(value) => {
                         updateSetting('urls_to_exclude', value);
                     }}
                 />
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
+            </SettingsSection>
 
         <div className={"save-settings"}>
-            <Button onClick={setSavingSettings}
-                    variant="primary">{__('Save Settings', 'simply-static')}</Button>
+            <SaveSettingsButton disabled={!!linkError} />
         </div>
     </div>)
 }

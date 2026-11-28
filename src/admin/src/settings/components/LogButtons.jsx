@@ -1,43 +1,30 @@
-import {Animate, Button, Notice} from "@wordpress/components";
-import apiFetch from "@wordpress/api-fetch";
-import {useState} from "@wordpress/element";
-const {__} = wp.i18n;
+import { Button, Notice } from '@wordpress/components';
+import apiFetch from '@wordpress/api-fetch';
+import { useState } from '@wordpress/element';
+import { parseActionResponse } from '../context/SettingsContext';
 
-function LogButtons() {
-    const [logDeleted, setLogDeleted] = useState(false);
+const { __ } = wp.i18n;
 
-    const deleteLog = () => {
-        apiFetch({
-            path: '/simplystatic/v1/delete-log',
-            method: 'POST',
-        });
+export default function LogButtons() {
+    const [ status, setStatus ] = useState( '' );
 
-        setLogDeleted(true);
-
-        setTimeout(function () {
-            setLogDeleted(false);
-        }, 2000);
+    async function clear() {
+        setStatus( 'clearing' );
+        try {
+            const response = await apiFetch( { path: '/simplystatic/v1/delete-log', method: 'POST' } );
+            parseActionResponse( response );
+            setStatus( 'cleared' );
+        } catch {
+            setStatus( 'error' );
+        }
     }
 
-    return (
-        <>
-        <Button variant="primary" href={options.log_file} download={true}
-                style={{marginRight: "10px"}}>{__('Download Log', 'simply-static')}</Button>
-        <Button variant="secondary"
-            onClick={deleteLog}>{__('Clear Log', 'simply-static')}</Button>
-        {logDeleted &&
-        <Animate type="slide-in" options={{origin: 'top'}}>
-            {() => (
-                <Notice status="success" isDismissible={false}>
-                    <p>
-                        {__('Log file cleared.', 'simply-static')}
-                    </p>
-                </Notice>
-            )}
-        </Animate>
-        }
-        </>
-    )
+    return <>
+        <Button variant="primary" href={ options.log_file } download>{ __( 'Download Log', 'simply-static' ) }</Button>
+        { options.can_view_activity_log && <Button variant="tertiary" onClick={ clear } disabled={ status === 'clearing' }>
+            { __( 'Clear Log', 'simply-static' ) }
+        </Button> }
+        { status === 'cleared' && <Notice status="success" onRemove={ () => setStatus( '' ) }>{ __( 'Log file cleared.', 'simply-static' ) }</Notice> }
+        { status === 'error' && <Notice status="error" onRemove={ () => setStatus( '' ) }>{ __( 'Could not clear the log file.', 'simply-static' ) }</Notice> }
+    </>;
 }
-
-export default LogButtons;

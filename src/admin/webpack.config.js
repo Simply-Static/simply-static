@@ -1,8 +1,21 @@
 const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
 const path = require( 'path' );
+const { DefinePlugin } = require( 'webpack' );
+const searchIndex = require( './scripts/settings-search-index' );
 
 const settingsConfig = {
 	...defaultConfig,
+	plugins: [
+		...defaultConfig.plugins,
+		new DefinePlugin( {
+			SS_SETTINGS_INDEX: DefinePlugin.runtimeValue(
+				() => JSON.stringify( searchIndex.build() ),
+				{
+					fileDependencies: searchIndex.files,
+				}
+			),
+		} ),
+	],
 	entry: {
 		index: path.resolve( __dirname, 'src/index.js' ),
 	},

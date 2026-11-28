@@ -276,13 +276,13 @@ class Admin_Dashboard_Widget {
 		?>
 		<div class="ss-widget-upsell">
 			<div class="ss-widget-upsell-cards">
- 			<a href="<?php echo esc_url( 'https://simplystatic.com/pricing/?utm_source=wordpress&utm_medium=dashboard-widget&utm_campaign=upsell&utm_content=pro' ); ?>" target="_blank" rel="noopener noreferrer" class="ss-widget-upsell-card">
+				<a href="<?php echo esc_url( 'https://simplystatic.com/plugin/' ); ?>" target="_blank" rel="noopener noreferrer" class="ss-widget-upsell-card">
 					<p class="ss-upsell-title"><?php esc_html_e( 'Simply Static Pro', 'simply-static' ); ?> →</p>
-					<p class="ss-upsell-desc"><?php esc_html_e( 'GitHub & CDN deployment, forms, search, and more.', 'simply-static' ); ?></p>
+					<p class="ss-upsell-desc"><?php esc_html_e( 'Publish changes directly to your own host. Add forms and search to your static site.', 'simply-static' ); ?></p>
 				</a>
- 			<a href="<?php echo esc_url( 'https://simplystatic.com/simply-static-studio/?utm_source=wordpress&utm_medium=dashboard-widget&utm_campaign=upsell&utm_content=studio' ); ?>" target="_blank" rel="noopener noreferrer" class="ss-widget-upsell-card">
- 				<p class="ss-upsell-title"><?php esc_html_e( 'Static Studio', 'simply-static' ); ?> →</p>
-					<p class="ss-upsell-desc"><?php esc_html_e( 'WordPress operations with Site Health, reports, uptime, performance checks, and hosting.', 'simply-static' ); ?></p>
+				<a href="<?php echo esc_url( 'https://simplystatic.com/studio/' ); ?>" target="_blank" rel="noopener noreferrer" class="ss-widget-upsell-card">
+					<p class="ss-upsell-title"><?php esc_html_e( 'Static Studio', 'simply-static' ); ?> →</p>
+					<p class="ss-upsell-desc"><?php esc_html_e( 'Let Studio host WordPress and your static sites. Unlimited sites share one storage plan.', 'simply-static' ); ?></p>
 				</a>
 			</div>
 		</div>

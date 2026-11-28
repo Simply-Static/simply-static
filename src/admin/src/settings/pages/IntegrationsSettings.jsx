@@ -1,135 +1,59 @@
-import {
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    Notice,
-    Animate,
-} from "@wordpress/components";
-import {useContext} from '@wordpress/element';
-import {SettingsContext} from "../context/SettingsContext";
-import Integration from "../components/Integration";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import { useContext, useEffect, useState } from '@wordpress/element';
+import { SettingsContext } from '../context/SettingsContext';
+import Integration from '../components/Integration';
 
-const {__} = wp.i18n;
+const { __ } = wp.i18n;
 
-function IntegrationsSettings() {
-    const {settings, updateSetting, saveSettings, settingsSaved, setSettingsSaved, maybeQueueIntegration} = useContext(SettingsContext);
+export default function IntegrationsSettings( { integrationName = '' } ) {
+    const { settings, updateSetting, maybeQueueIntegration } = useContext( SettingsContext );
+    const [ search, setSearch ] = useState( integrationName );
+    const [ category, setCategory ] = useState( 'all' );
+    const categories = [
+        [ 'all', __( 'All', 'simply-static' ) ], [ 'core', __( 'Core', 'simply-static' ) ],
+        [ 'headless', __( 'Headless', 'simply-static' ) ], [ 'static', __( 'Static', 'simply-static' ) ],
+    ];
+    useEffect( () => { setSearch( integrationName ); setCategory( 'all' ); }, [ integrationName ] );
+    const query = search.trim().toLocaleLowerCase();
+    const matches = Object.values( options.integrations ).filter( integration => !integration.always_active &&
+        ( category === 'all' || integration.category === category ) &&
+        [ integration.name, integration.id, integration.description ].some( text => text?.toLocaleLowerCase().includes( query ) ) );
+    const groups = [
+        { title: __( 'Available integrations', 'simply-static' ), items: matches.filter( item => item.can_run ) },
+        { title: __( 'Additional integrations', 'simply-static' ), items: matches.filter( item => !item.can_run ) },
+    ];
 
-    const setSavingSettings = async () => {
-        try {
-            const { shouldReload } = await saveSettings();
-            setSettingsSaved(true);
-            if (shouldReload) {
-                // Give the success notice a brief moment, then reload to reflect UI changes
-                // and return to the Integrations page route afterwards.
-                setTimeout(() => {
-                    try {
-                        if (typeof window !== 'undefined') {
-                            // Persist redirect target so we can restore it deterministically after reload.
-                            const target = '/integrations';
-                            if (window.localStorage) {
-                                try {
-                                    // Explicitly set the initial-page key consumed by SettingsPage on mount
-                                    // so the NavigatorProvider starts at the Integrations route after reload.
-                                    window.localStorage.setItem('ss-initial-page', target);
-                                } catch (e) {}
-                            }
-                        }
-                    } catch (e) {
-                        // ignore and proceed to reload
-                    }
-                    window.location.reload();
-                }, 400);
-                return;
-            }
-        } catch (e) {
-            // noop; keep previous behavior
-        }
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
+    function toggleIntegration( id, enable ) {
+        const selected = Array.isArray( settings.integrations ) ? settings.integrations : [];
+        updateSetting( 'integrations', enable ? [ ...new Set( [ ...selected, id ] ) ] : selected.filter( item => item !== id ) );
+        maybeQueueIntegration( id );
     }
 
-    const saveIntegration = ( integration ) => {
-        let integrations = settings.integrations;
-        if ( false === integrations ) {
-            integrations = [];
-        }
-
-        if ( integrations.indexOf(integration) >= 0 ) {
-            return;
-        }
-
-        integrations.push(integration);
-        updateSetting( 'integrations', integrations );
-        maybeQueueIntegration(integration);
-    }
-
-    const removeIntegration = ( integration ) => {
-        let integrations = settings.integrations;
-        if ( false === integrations ) {
-            integrations = [];
-        }
-
-        const index =  integrations.indexOf(integration);
-        if ( index < 0 ) {
-            return;
-        }
-
-        integrations.splice(index, 1);
-        updateSetting( 'integrations', integrations );
-        // Deactivation may also require an immediate UI reload (e.g., hiding UI pieces)
-        // So we treat deactivation the same as activation for reload-flagged integrations
-        maybeQueueIntegration(integration);
-    }
-
-    const toggleIntegration = ( integration, value ) => {
-
-        if ( value ) {
-            saveIntegration(integration);
-        } else {
-            removeIntegration(integration);
-        }
-    }
-
-    const canRunIntegrations = Object.keys(options.integrations).filter( ( item ) => { return options.integrations[item].can_run && !options.integrations[item].always_active } );
-    const canNotRunIntegrations = Object.keys(options.integrations).filter( ( item ) => { return !options.integrations[item].can_run && !options.integrations[item].always_active });
-
-    return (<div className={"inner-settings"}>
-        {canRunIntegrations.map( ( item ) => {
-            const integration = options.integrations[item];
-            return <Integration key={integration.id || item} integration={integration} settings={settings} toggleIntegration={toggleIntegration} />
-
-        })}
-
-        <Spacer margin={5}/>
-        {canNotRunIntegrations.map( ( item ) => {
-            const integration = options.integrations[item];
-            return <Integration key={integration.id || item} integration={integration} settings={settings} toggleIntegration={toggleIntegration} />
-        })}
-
-        <Spacer margin={5}/>
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
-        <div className={"save-settings"}>
-            <Button onClick={setSavingSettings}
-                    variant="primary">{__('Save Settings', 'simply-static')}</Button>
+    return <div className="inner-settings">
+        <div className="ss-integration-filters">
+            <label className="screen-reader-text" htmlFor="ss-integration-search">{ __( 'Find an integration', 'simply-static' ) }</label>
+            <input id="ss-integration-search" type="search" value={ search } placeholder={ __( 'Find an integration…', 'simply-static' ) }
+                onChange={ event => setSearch( event.target.value ) } />
+            <div className="ss-segmented" role="group" aria-label={ __( 'Integration type', 'simply-static' ) }>
+                { categories.map( ([ key, label ]) => <button type="button" key={ key } aria-pressed={ category === key }
+                    onClick={ () => setCategory( key ) }>{ label }</button> ) }
+            </div>
         </div>
-    </div>)
+        { category === 'headless' && <p className="ss-filter-hint">{ __( 'These integrations need WordPress to stay online to handle requests from visitors.', 'simply-static' ) }</p> }
+        { groups.filter( group => group.items.length ).map( group => <section className="ss-workspace-group ss-integration-group" key={ group.title }>
+            <h2>{ group.title }</h2>
+            <div className="ss-workspace-rows">
+                { group.items.map( item => <Integration key={ item.id } integration={ item } settings={ settings } toggleIntegration={ toggleIntegration } /> ) }
+            </div>
+        </section> ) }
+        { !matches.length && <p role="status">{ __( 'No integrations found.', 'simply-static' ) }</p> }
+        <div className="save-settings">
+            <SaveSettingsButton onSaved={ ( { shouldReload } ) => {
+                if ( shouldReload ) {
+                    window.location.hash = 'integrations';
+                    window.location.reload();
+                }
+            } } />
+        </div>
+    </div>;
 }
-
-export default IntegrationsSettings;

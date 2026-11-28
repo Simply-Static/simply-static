@@ -1,13 +1,6 @@
-import {
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    Notice,
-    Animate,
-    TextControl, SelectControl, ToggleControl, TextareaControl, Flex, FlexItem, ExternalLink,
-} from "@wordpress/components";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import SettingsSection from "../components/SettingsSection";
+import {Button, __experimentalSpacer as Spacer, Notice, Animate, TextControl, SelectControl, ToggleControl} from "@wordpress/components";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
 import apiFetch from "@wordpress/api-fetch";
@@ -18,9 +11,6 @@ function FormSettings() {
     const {
         settings,
         updateSetting,
-        saveSettings,
-        settingsSaved,
-        setSettingsSaved,
         isPro
     } = useContext(SettingsContext);
     const [useForms, setUseForms] = useState(false);
@@ -31,20 +21,6 @@ function FormSettings() {
     const [detectingCredentials, setDetectingCredentials] = useState(false);
     const [detectedCredentials, setDetectedCredentials] = useState(null);
     const [credentialsNotice, setCredentialsNotice] = useState(null);
-
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-
-            if (useForms) {
-                localStorage.setItem('ss-initial-page', '/forms');
-                window.location.reload();
-            }
-        }, 2000);
-    }
 
     const getPages = () => {
         apiFetch({path: '/simplystatic/v1/pages-slugs'}).then((fetched_pages) => {
@@ -164,30 +140,12 @@ function FormSettings() {
 
     }, [settings]);
 
-    return (<div className={"inner-settings"}>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Forms', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+    return (<div className="inner-settings ss-panel-list">
+        <SettingsSection title={__('Forms', 'simply-static')} hint={__('Collect submissions from your static pages.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <ToggleControl
                     label={__('Use forms?', 'simply-static')}
                     __nextHasNoMarginBottom
-                    help={
-                        useForms
-                            ? __('Use Forms on your static website.', 'simply-static')
-                            : __('Don\'t use forms on your static website.', 'simply-static')
-                    }
+                    help={__('Connect a form to accept submissions from the exported site.', 'simply-static')}
                     disabled={('free' === options.plan || !isPro())}
                     checked={useForms}
                     onChange={(value) => {
@@ -199,11 +157,7 @@ function FormSettings() {
                     <ToggleControl
                         label={__('Store form entries', 'simply-static')}
                         __nextHasNoMarginBottom
-                        help={
-                            saveFormEntries
-                                ? __('Store form entries inside WordPress (requires Simply Static Webhook).', 'simply-static')
-                                : __('Do not store form entries in WordPress.', 'simply-static')
-                        }
+                        help={__('Keep a copy of submissions in WordPress when using the Simply Static webhook.', 'simply-static')}
                         disabled={('free' === options.plan || !isPro())}
                         checked={!!saveFormEntries}
                         onChange={(value) => {
@@ -229,36 +183,20 @@ function FormSettings() {
                         }}
                     />
                 )}
+                {useForms && options.allowed_pages?.includes('/form-connections') &&
+                    <Button href="#form-connections" variant="secondary">{__('Manage form connections', 'simply-static')}</Button>
+                }
                 {useForms && options.form_connection_url && 'free' !== options.plan &&
                     <Button href={options.form_connection_url}
                             variant="secondary">{__('Create a form connection', 'simply-static')}</Button>
                 }
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Comments', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Comments', 'simply-static')} hint={__('Accept replies and send visitors to a confirmation page.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Use comments?', 'simply-static')}
                     __nextHasNoMarginBottom
-                    help={
-                        useComments
-                            ? __('Use comments on your static website.', 'simply-static')
-                            : __('Don\'t use comments on your static website.', 'simply-static')
-                    }
+                    help={__('Send comments from published pages back to WordPress.', 'simply-static')}
                     disabled={('free' === options.plan || !isPro())}
                     checked={useComments}
                     onChange={(value) => {
@@ -270,9 +208,9 @@ function FormSettings() {
                 {useComments &&
                     <>
                         <SelectControl
-                            label={__('Select a redirect page', 'content-protector')}
+                            label={__('Select a redirect page', 'simply-static')}
                             options={pagesSlugs}
-                            help={__('The post will be regenerated after comment submission, but it might take a while, so it is good practice to redirect the visitor.', 'simply-static')}
+                            help={__('Send visitors here while the page rebuilds with their comment.', 'simply-static')}
                             disabled={('free' === options.plan || !isPro())}
                             value={settings.comment_redirect}
                             __next40pxDefaultSize
@@ -283,27 +221,12 @@ function FormSettings() {
                         />
                     </>
                 }
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
+            </SettingsSection>
+
         {(useForms || useComments) && (
             <>
-                <Card>
-                    <CardHeader>
-                        <Flex>
-                            <FlexItem>
-                                <b>{__('Captcha', 'simply-static')}</b>
-                            </FlexItem>
-                            {('free' === options.plan || !isPro()) && (
-                                <FlexItem>
-                                    <ExternalLink
-                                        href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                                </FlexItem>
-                            )}
-                        </Flex>
-                    </CardHeader>
-                    <CardBody>
-                        <p>{__('We will automatically protect your forms and comments with a captcha on your static site.', 'simply-static')}</p>
+                <SettingsSection title={__('Captcha', 'simply-static')} hint={__('Protect submissions with a verification service.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+                        <p>{__('Choose a service and enter its keys to verify submissions.', 'simply-static')}</p>
                         <SelectControl
                             label={__('Captcha Service', 'simply-static')}
                             help={__('Choose which captcha service to use.', 'simply-static')}
@@ -432,30 +355,21 @@ function FormSettings() {
                                 />
                             </>
                         )}
-                    </CardBody>
-                </Card>
-                <Spacer margin={5}/>
+                    </SettingsSection>
+
             </>
         )}
 
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
         <div className={"save-settings"}>
             {'pro' === options.plan && isPro() &&
-                <Button onClick={setSavingSettings}
-                        variant="primary">{__('Save Settings', 'simply-static')}</Button>
+                <SaveSettingsButton onSaved={() => {
+                    const previous = options.current_settings;
+                    if (!previous || !!previous.use_forms !== !!useForms || !!previous.use_comments !== !!useComments ||
+                        (useForms && Boolean(previous.save_form_entries ?? true) !== saveFormEntries)) {
+                        localStorage.setItem('ss-initial-page', '/forms');
+                        window.location.reload();
+                    }
+                }} />
             }
         </div>
     </div>)

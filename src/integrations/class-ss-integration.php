@@ -316,7 +316,16 @@ abstract class Integration {
 	 * @return array
 	 */
     public function js_object() {
+        // Classify by stable ID so Free placeholders and their Pro implementations share a filter.
+        $category = 'static';
+        if ( in_array( $this->id, array( 'ss-uam', 'ss-adminbar', 'environments', 'ss-command-center', 'markdown', 'abilities-api', 'multisite', 'static-snapshot' ), true ) ) {
+            $category = 'core';
+        } elseif ( in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'bricks' ), true ) ) {
+            $category = 'headless';
+        }
+
         return [
+            'category'      => apply_filters( 'ss_integration_category', $category, $this->id ),
             'id'            => $this->id,
             'name'          => $this->name,
             'description'   => $this->description,

@@ -7,6 +7,7 @@ import {
     TextControl,
 } from '@wordpress/components';
 import {useState} from '@wordpress/element';
+import SettingsSection from './SettingsSection';
 import apiFetch from '@wordpress/api-fetch';
 
 const {__} = wp.i18n;
@@ -100,19 +101,17 @@ function OperationsMode({locked = false}) {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <b>{__('Operations mode', 'simply-static')}</b>
-            </CardHeader>
-            <CardBody>
-                {mode.enabled ?
-                    <Notice status="success" isDismissible={false}>
-                        <p>{__('Operations mode is enabled and settings are currently unlocked for support.', 'simply-static')}</p>
-                    </Notice>
-                    :
-                    <p>{__('Protect deployment credentials and configuration from client changes while keeping publishing and diagnostics available.', 'simply-static')}</p>
-                }
+        <SettingsSection title={__('Operations mode', 'simply-static')}
+            hint={mode.enabled ? __('Enabled · Manage access to settings.', 'simply-static') : __('Protect settings with an operations password.', 'simply-static')}>
+            {mode.enabled ?
+                <Notice status="success" isDismissible={false}>
+                    <p>{__('Operations mode is enabled and settings are currently unlocked for support.', 'simply-static')}</p>
+                </Notice>
+                :
+                <p>{__('Protect deployment credentials and configuration from client changes while keeping publishing and diagnostics available.', 'simply-static')}</p>
+            }
 
+            <div className="ss-auth-credentials">
                 <TextControl
                     label={mode.enabled ? __('New password (optional)', 'simply-static') : __('Operations password', 'simply-static')}
                     help={mode.enabled
@@ -136,46 +135,45 @@ function OperationsMode({locked = false}) {
                     __nextHasNoMarginBottom
                     onChange={setConfirmation}
                 />
+            </div>
+            {error && <Notice status="error" isDismissible={false}><p>{error}</p></Notice>}
 
-                {error && <Notice status="error" isDismissible={false}><p>{error}</p></Notice>}
-
-                <p>
-                    <Button
-                        variant="primary"
-                        disabled={!!busy || (!mode.enabled && !password)}
-                        isBusy={'configure' === busy}
-                        onClick={enableOrUpdate}
-                    >
-                        {mode.enabled ? __('Update operations mode', 'simply-static') : __('Enable operations mode', 'simply-static')}
-                    </Button>
-                    {mode.enabled &&
-                        <>
-                            {' '}
-                            <Button
-                                variant="secondary"
-                                disabled={!!busy}
-                                isBusy={'lock' === busy}
-                                onClick={() => request('lock')}
-                            >
-                                {__('Lock settings now', 'simply-static')}
-                            </Button>
-                            {' '}
-                            <Button
-                                variant="tertiary"
-                                isDestructive
-                                disabled={!!busy}
-                                onClick={() => request('configure', {enabled: false})}
-                            >
-                                {__('Disable operations mode', 'simply-static')}
-                            </Button>
-                        </>
-                    }
-                </p>
+            <div className="ss-utility-actions">
+                <Button
+                    variant="primary"
+                    disabled={!!busy || (!mode.enabled && !password)}
+                    isBusy={'configure' === busy}
+                    onClick={enableOrUpdate}
+                >
+                    {mode.enabled ? __('Update operations mode', 'simply-static') : __('Enable operations mode', 'simply-static')}
+                </Button>
                 {mode.enabled &&
-                    <p>{__('Unlocked sessions expire automatically after one hour.', 'simply-static')}</p>
+                    <>
+                        {' '}
+                        <Button
+                            variant="secondary"
+                            disabled={!!busy}
+                            isBusy={'lock' === busy}
+                            onClick={() => request('lock')}
+                        >
+                            {__('Lock settings now', 'simply-static')}
+                        </Button>
+                        {' '}
+                        <Button
+                            variant="tertiary"
+                            isDestructive
+                            disabled={!!busy}
+                            onClick={() => request('configure', {enabled: false})}
+                        >
+                            {__('Disable operations mode', 'simply-static')}
+                        </Button>
+                    </>
                 }
-            </CardBody>
-        </Card>
+            </div>
+            {mode.enabled &&
+                <p>{__('Unlocked sessions expire automatically after one hour.', 'simply-static')}</p>
+            }
+        </SettingsSection>
     );
 }
 

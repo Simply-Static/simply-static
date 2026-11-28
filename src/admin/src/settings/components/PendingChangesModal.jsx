@@ -154,7 +154,7 @@ function PendingChangesModal( { actionsDisabled = false, onCleared, onRequestClo
 				Promise.resolve()
 					.then( () => onCleared( response ) )
 					.catch( () => setClearRefreshError(
-						__( 'The changes were cleared, but the sidebar count could not be refreshed. Reload the page to check the latest count.', 'simply-static' )
+						__( 'The changes were cleared, but the notification count could not be refreshed. Reload the page to check the latest count.', 'simply-static' )
 					) );
 			}
 
@@ -181,7 +181,7 @@ function PendingChangesModal( { actionsDisabled = false, onCleared, onRequestClo
 		className="pending-changes-modal"
 		onRequestClose={ onRequestClose }
 	>
-		<p className="pending-changes-summary">{ totalMessage }</p>
+		{ !loading && !error && <p className="pending-changes-summary">{ totalMessage }</p> }
 		{( environment || language ) && <p className="pending-changes-context">
 			{environment && <span>{sprintf( __( 'Environment: %s', 'simply-static' ), environment )}</span>}
 			<span>{sprintf( __( 'Language: %s', 'simply-static' ), language || __( 'All languages', 'simply-static' ) )}</span>
@@ -216,8 +216,8 @@ function PendingChangesModal( { actionsDisabled = false, onCleared, onRequestClo
 			{ __( 'There are no tracked Changes Only entries in this review.', 'simply-static' ) }
 		</p>}
 
-		{! loading && ! error && items.length > 0 && <div className="pending-changes-table-wrap">
-			<table className="widefat striped pending-changes-table">
+		{! loading && ! error && items.length > 0 && <div className="ss-data-table pending-changes-table-wrap">
+			<table className="pending-changes-table">
 				<caption className="screen-reader-text">{ __( 'Tracked pending changes', 'simply-static' ) }</caption>
 				<thead><tr>
 					<th scope="col">{ __( 'Item', 'simply-static' ) }</th>
@@ -231,8 +231,8 @@ function PendingChangesModal( { actionsDisabled = false, onCleared, onRequestClo
 							: <span>{ item.title || item.url || __( 'Untitled item', 'simply-static' ) }</span>}
 						{item.url && item.title && <code>{ item.url }</code>}
 					</td>
-					<td><span className={ `pending-change-type pending-change-type-${ item.type || 'content' }` }>{ getTypeLabel( item.type ) }</span></td>
-					<td>{ formatModified( item.modified_gmt ) }</td>
+					<td data-label={ __( 'Type', 'simply-static' ) }><span className={ `pending-change-type pending-change-type-${ item.type || 'content' }` }>{ getTypeLabel( item.type ) }</span></td>
+					<td data-label={ __( 'Modified', 'simply-static' ) }>{ formatModified( item.modified_gmt ) }</td>
 				</tr> )}</tbody>
 			</table>
 		</div>}

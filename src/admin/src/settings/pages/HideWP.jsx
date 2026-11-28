@@ -1,14 +1,7 @@
-import {
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
-    __experimentalSpacer as Spacer,
-    __experimentalInputControl as InputControl,
-    Notice,
-    Animate,
-    ToggleControl, TextControl, Dashicon, Flex, FlexItem, ExternalLink,
-} from "@wordpress/components";
+import SaveSettingsButton from "../components/SaveSettingsButton";
+import StudioIcon from '../components/StudioIcon';
+import SettingsSection from "../components/SettingsSection";
+import { Button, __experimentalInputControl as InputControl, ToggleControl, TextControl, Flex, FlexItem } from "@wordpress/components";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
 
@@ -18,9 +11,6 @@ function HideWP() {
     const {
         settings,
         updateSetting,
-        saveSettings,
-        settingsSaved,
-        setSettingsSaved,
         isPro,
     } = useContext(SettingsContext);
     const [wpContentDirectory, setWpContentDirectory] = useState('wp-content');
@@ -41,15 +31,6 @@ function HideWP() {
     const [disableEmbed, setDisableEmbed] = useState(false);
     const [disableDbDebug, setDisableDbDebug] = useState(false);
     const [disableWLW, setDisableWLW] = useState(false);
-
-    const setSavingSettings = () => {
-        saveSettings();
-        setSettingsSaved(true);
-
-        setTimeout(function () {
-            setSettingsSaved(false);
-        }, 2000);
-    }
 
     useEffect(() => {
         if (settings.wp_content_directory) {
@@ -140,22 +121,8 @@ function HideWP() {
 		)));
 	};
 
-    return (<div className={"inner-settings"}>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Replace', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+    return (<div className="inner-settings ss-panel-list">
+        <SettingsSection title={__('Replace', 'simply-static')} hint={__('Change WordPress paths in the published site.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <TextControl
                     label={__('wp-content directory', 'simply-static')}
                     help={__('Replace the "wp-content" directory.', 'simply-static')}
@@ -309,24 +276,9 @@ function HideWP() {
                     }}
                 />
 
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Custom Replacements', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Custom Replacements', 'simply-static')} hint={__('Find and replace your own strings in exported files.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <p>{__('Replace your own strings in generated text files after the export is built and before it is deployed. Rules run from top to bottom; leave “Replace with” empty to remove a string.', 'simply-static')}</p>
                 {customReplacements.map((replacement, index) => (
                     <div className="ss-custom-replacement-row" key={index}>
@@ -355,7 +307,7 @@ function HideWP() {
                             </FlexItem>
                             <FlexItem className="ss-custom-replacement-remove">
                                 <Button
-                                    icon="trash"
+                                    icon={ <StudioIcon name="delete" /> }
                                     label={__('Remove replacement', 'simply-static')}
                                     variant="tertiary"
                                     isDestructive
@@ -371,7 +323,7 @@ function HideWP() {
                     </div>
                 ))}
                 <Button
-                    icon="plus-alt2"
+                    icon={ <StudioIcon name="add" /> }
                     variant="secondary"
                     disabled={('free' === options.plan || !isPro() || customReplacements.length >= 100)}
                     onClick={() => updateCustomReplacements([
@@ -381,24 +333,9 @@ function HideWP() {
                 >
                     {__('Add replacement', 'simply-static')}
                 </Button>
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Hide', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Hide', 'simply-static')} hint={__('Remove WordPress metadata from the page source.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Hide WordPress Version', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -439,24 +376,9 @@ function HideWP() {
                         updateSetting('hide_rsd', value);
                     }}
                 />
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        <Card>
-            <CardHeader>
-                <Flex>
-                    <FlexItem>
-                        <b>{__('Disable', 'simply-static')}</b>
-                    </FlexItem>
-                    {('free' === options.plan || !isPro()) &&
-                        <FlexItem>
-                            <ExternalLink
-                                href="https://simplystatic.com"> {__('Requires Simply Static Pro', 'simply-static')}</ExternalLink>
-                        </FlexItem>
-                    }
-                </Flex>
-            </CardHeader>
-            <CardBody>
+            </SettingsSection>
+
+        <SettingsSection title={__('Disable', 'simply-static')} hint={__('Turn off WordPress features the site does not use.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Disable XML-RPC', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -507,27 +429,11 @@ function HideWP() {
                         updateSetting('hide_emotes', value);
                     }}
                 />
-            </CardBody>
-        </Card>
-        <Spacer margin={5}/>
-        {settingsSaved &&
-            <>
-                <Animate type="slide-in" options={{origin: 'top'}}>
-                    {() => (
-                        <Notice status="success" isDismissible={false}>
-                            <p>
-                                {__('Settings saved successfully.', 'simply-static')}
-                            </p>
-                        </Notice>
-                    )}
-                </Animate>
-                <Spacer margin={5}/>
-            </>
-        }
+            </SettingsSection>
+
         <div className={"save-settings"}>
             {'pro' === options.plan && isPro() &&
-                <Button onClick={setSavingSettings}
-                        variant="primary">{__('Save Settings', 'simply-static')}</Button>
+                <SaveSettingsButton />
             }
         </div>
     </div>)
