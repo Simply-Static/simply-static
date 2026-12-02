@@ -7,8 +7,8 @@ const { __ } = wp.i18n;
 
 const brandedIntegrations = new Set( [
     'aio-seo', 'beaver-builder', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
-    'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
-    'rank-math', 'search-and-filter', 'seopress', 'the-events-calendar', 'yoast',
+    'github', 'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
+    'rank-math', 'search-and-filter', 'seopress', 'shortpixel', 'the-events-calendar', 'yoast',
 ] );
 
 const featureIcons = new Map( [
@@ -17,10 +17,11 @@ const featureIcons = new Map( [
     [ 'markdown', 'edit' ], [ 'redirection', 'link' ], [ 'static-snapshot', 'copy' ],
 ] );
 
+const logoAliases = new Map( [ [ 'search-filter-pro', 'search-and-filter' ], [ 'bricks', 'bricks-builder' ] ] );
+
 function IntegrationMark( { id } ) {
     const [ failed, setFailed ] = useState( false );
-    // The Free listing and Pro implementation share the same Search & Filter identity.
-    const brand = id === 'search-filter-pro' ? 'search-and-filter' : id;
+    const brand = logoAliases.get( id ) || id;
     const showLogo = options.integration_logos_url && brandedIntegrations.has( brand ) && !failed;
     return <span className="ss-integration-mark" aria-hidden="true">
         { showLogo

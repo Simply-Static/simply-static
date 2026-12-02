@@ -18,6 +18,42 @@ const SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_PER_PAGE = 25;
 const MAX_PER_PAGE = 200;
 
+const fileTypes = {
+	page: [ __( 'Page', 'simply-static' ), __( 'Pages', 'simply-static' ) ],
+	asset: [ __( 'Asset', 'simply-static' ), __( 'Assets', 'simply-static' ) ],
+	redirect: [ __( 'Redirect', 'simply-static' ), __( 'Redirects', 'simply-static' ) ],
+	root_file: [ __( 'Root file', 'simply-static' ), __( 'Root files', 'simply-static' ) ],
+	sitemap: [ __( 'Sitemap', 'simply-static' ), __( 'Sitemaps', 'simply-static' ) ],
+	markdown: [ __( 'Markdown', 'simply-static' ), __( 'Markdown', 'simply-static' ) ],
+	api: [ __( 'API', 'simply-static' ), __( 'API endpoints', 'simply-static' ) ],
+	other: [ __( 'Other', 'simply-static' ), __( 'Other', 'simply-static' ) ],
+};
+
+function getLogCounts( groups, matching ) {
+	return {
+		total: Object.values( groups ).reduce( ( sum, value ) => sum + Number( value ), 0 ),
+		errors: Number( groups[ 4 ] || 0 ) + Number( groups[ 5 ] || 0 ),
+		matching: Number( matching ) || 0,
+	};
+}
+
+function ExportUrl( { row } ) {
+	const raw = typeof row.url === 'string' ? row.url : '';
+	const url = getSafeLogUrl( raw );
+	if ( !url ) return <span>{ raw || '—' }</span>;
+
+	const path = url.label.split( /[?#]/, 1 )[ 0 ];
+	const slash = path.lastIndexOf( '/' );
+	const showDirectory = row.file_type === 'asset' && slash > 0 && slash < path.length - 1;
+	return <a className="ss-export-url" href={ url.href } target="_blank" rel="noopener noreferrer"
+		aria-label={ url.label } title={ url.label }>
+		{ showDirectory ? <>
+			<span>{ url.label.slice( slash + 1 ) }</span>
+			<small>{ path.slice( 0, slash + 1 ) }</small>
+		</> : url.label }
+	</a>;
+}
+
 function ExportNotes( { row } ) {
 	const additional = row.additional_crawlers;
 	if ( !additional?.length ) return <span>{ toInertLogText( row.notes ) }</span>;
@@ -37,7 +73,7 @@ function ExportNotes( { row } ) {
 }
 
 function ExportLog( { filters, setFilters, onCounts } ) {
-	const { errorsOnly, search: filterText } = filters;
+	const { status, fileType, search: filterText } = filters;
 	const { isRunning, lastExportEnd, blogId, isPro } = useContext( SettingsContext );
 	const [ exportLog, setExportLog ] = useState( {
 		static_pages: [],
@@ -110,7 +146,7 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 					blogId
 				) }&is_network_admin=${
 					options.is_network
-				}&search=${ encodeURIComponent( safeSearch ) }&errors_only=${ errorsOnly ? 1 : 0 }`,
+				}&search=${ encodeURIComponent( safeSearch ) }&status=${ encodeURIComponent( status ) }&file_type=${ encodeURIComponent( fileType ) }`,
 				method: 'GET',
 			};
 			if ( controller ) {
@@ -142,11 +178,7 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 
 					const data = json.data;
 					if ( data.status_codes ) {
-						const codes = data.status_codes;
-						onCounts( {
-							total: Object.values( codes ).reduce( ( total, count ) => total + Number( count ), 0 ),
-							errors: Number( codes[ 4 ] || 0 ) + Number( codes[ 5 ] || 0 ),
-						} );
+						onCounts( getLogCounts( data.status_codes, data.total_static_pages ) );
 					}
 					setExportLog( ( previous ) => ( {
 						...previous,
@@ -191,7 +223,7 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 					}
 				} );
 		},
-		[ blogId, cancelExportLogRequest, errorsOnly, onCounts ]
+		[ blogId, cancelExportLogRequest, fileType, onCounts, status ]
 	);
 
 	const fetchExportType = useCallback( () => {
@@ -269,10 +301,17 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 		getExportLog( { page, perPage: newPerPage } );
 	};
 
+	const statusCounts = exportLog.status_counts || {};
+	const statusOptions = Object.keys( statusCounts );
+	// Keep the selected code available if its last URL changes during a push.
+	if ( status && status !== 'errors' && !statusOptions.includes( status ) ) statusOptions.push( status );
+	statusOptions.sort( ( a, b ) => Number( a ) - Number( b ) );
+	const counts = getLogCounts( exportLog.status_codes || {}, exportLog.total_static_pages );
+
 	const baseColumns = [
 		{
 			id: 'code',
-			name: __( 'Code', 'simply-static' ),
+			name: __( 'Status', 'simply-static' ),
 			selector: ( row ) => row.code,
 			sortable: true,
 			width: '94px',
@@ -281,27 +320,8 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 		{
 			id: 'url',
 			name: __( 'URL', 'simply-static' ),
-			selector: ( row ) => {
-				const raw = row && typeof row.url === 'string' ? row.url : '';
-				if ( ! raw ) {
-					return <span>-</span>;
-				}
-
-				const safeUrl = getSafeLogUrl( raw );
-				if ( ! safeUrl ) {
-					return <span>{ raw }</span>;
-				}
-
-				return (
-					<a
-						target="_blank"
-						rel="noopener noreferrer"
-						href={ safeUrl.href }
-					>
-						{ safeUrl.label }
-					</a>
-				);
-			},
+			selector: row => row.url || '',
+			cell: row => <ExportUrl row={ row } />,
 			sortable: true,
 			sortFunction: ( rowA, rowB ) =>
 				String( ( rowA && rowA.url ) || '' ).localeCompare(
@@ -312,6 +332,15 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 			wrap: true,
 		},
 	];
+
+	const fileTypeColumn = {
+		id: 'file-type',
+		name: __( 'File type', 'simply-static' ),
+		selector: row => fileTypes[ row.file_type ]?.[ 0 ] || '',
+		cell: row => fileTypes[ row.file_type ] && <span className={ 'ss-file-type type-' + row.file_type }>{ fileTypes[ row.file_type ][ 0 ] }</span>,
+		sortable: true,
+		width: '108px',
+	};
 
 	const exportTypeColumn = {
 		id: 'type',
@@ -340,22 +369,31 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 	};
 
 	const columns = pro
-		? [ ...baseColumns, exportTypeColumn, notesColumn ]
-		: [ ...baseColumns, notesColumn ];
+		? [ ...baseColumns, fileTypeColumn, exportTypeColumn, notesColumn ]
+		: [ ...baseColumns, fileTypeColumn, notesColumn ];
 
 	return (
 		<div className="log-table-container ss-data-table">
-			<div className="ss-table-toolbar">
+			<div className="ss-log-toolbar">
 				<label className="ss-log-search">
 					<StudioIcon name="search" />
 					<span className="screen-reader-text">{ __( 'Search export log', 'simply-static' ) }</span>
 					<input type="search" placeholder={ __( 'Search URLs…', 'simply-static' ) } value={ filterText }
 						onChange={ event => setFilters( { ...filters, search: event.target.value } ) } />
 				</label>
-				<label className="ss-log-filter"><input type="checkbox" checked={ errorsOnly }
-					onChange={ event => setFilters( { ...filters, errorsOnly: event.target.checked } ) } />
-					{ __( 'HTTP errors only', 'simply-static' ) }
-				</label>
+				<select aria-label={ __( 'HTTP status', 'simply-static' ) } value={ status } data-active={ !!status }
+					onChange={ event => setFilters( { ...filters, status: event.target.value } ) }>
+					<option value="">{ __( 'All statuses', 'simply-static' ) } ({ counts.total.toLocaleString() })</option>
+					<option value="errors">{ __( 'HTTP errors', 'simply-static' ) } ({ counts.errors.toLocaleString() })</option>
+					{ statusOptions.map( code => <option key={ code } value={ code }>
+						{ code === '0' ? __( 'No response', 'simply-static' ) : code } ({ Number( statusCounts[ code ] || 0 ).toLocaleString() })
+					</option> ) }
+				</select>
+				<select aria-label={ __( 'File type', 'simply-static' ) } value={ fileType } data-active={ !!fileType }
+					onChange={ event => setFilters( { ...filters, fileType: event.target.value } ) }>
+					<option value="">{ __( 'All types', 'simply-static' ) }</option>
+					{ Object.entries( fileTypes ).map( ([ key, labels ]) => <option key={ key } value={ key }>{ labels[ 1 ] }</option> ) }
+				</select>
 			</div>
 			{ exportLogError && (
 				<Notice status="error" isDismissible={ false }>
@@ -370,7 +408,7 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 				fixedHeaderScrollHeight="clamp(360px, 65vh, 800px)"
 				persistTableHead
 				noDataComponent={ exportLogError ? <span /> : <p className="ss-empty-log">
-					{ filterText || errorsOnly ? __( 'No URLs match these filters.', 'simply-static' ) : __( 'Exported URLs will appear here after a push.', 'simply-static' ) }
+					{ filterText || status || fileType ? __( 'No URLs match these filters.', 'simply-static' ) : __( 'Exported URLs will appear here after a push.', 'simply-static' ) }
 				</p> }
 				columns={ columns }
 				data={ exportLog.static_pages || [] }

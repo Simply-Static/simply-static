@@ -48,13 +48,14 @@ class Query {
 
 	/**
 	 * Execute the query and return an array of models
+	 * @param string $fields SQL projection supplied by the caller.
 	 * @return array
 	 */
-	public function find() {
+	public function find( $fields = '*' ) {
 		global $wpdb;
 
 		$model = $this->model;
-		$query = $this->compose_select_query();
+		$query = $this->compose_select_query( $fields );
 
 		$rows = $wpdb->get_results(
 			$query,

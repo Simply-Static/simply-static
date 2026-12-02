@@ -15,6 +15,69 @@ class Page extends Model {
 	const SCHEMA_VERSION = '1';
 	const SCHEMA_VERSION_OPTION = 'simply_static_pages_schema_version';
 
+	// Used by the deploy manifest and the live Export Log.
+	const SITEMAP_PATH_PATTERN = '(^|/)sitemap[^/]*[.]xml$';
+	const ROOT_PATH_PATTERN    = '^((robots|llms|ads|security|humans)[.]txt$|[.]well-known/)';
+	const EXPORT_FILE_TYPES    = array( 'page', 'asset', 'redirect', 'sitemap', 'root_file', 'markdown', 'api', 'other' );
+
+	private const BINARY_MIME_TYPES = array(
+		'application/gzip',
+		'application/octet-stream',
+		'application/pdf',
+		'application/vnd.ms-fontobject',
+		'application/vnd.rar',
+		'application/wasm',
+		'application/x-7z-compressed',
+		'application/x-gzip',
+		'application/x-rar-compressed',
+		'application/x-tar',
+		'application/x-zip-compressed',
+		'application/zip',
+		'audio/',
+		'font/',
+		'image/',
+		'video/',
+	);
+
+	private const BINARY_EXTENSIONS = array(
+		'7z',
+		'aac',
+		'avif',
+		'bmp',
+		'eot',
+		'gif',
+		'gz',
+		'heic',
+		'ico',
+		'jpeg',
+		'jpg',
+		'm4a',
+		'm4v',
+		'mov',
+		'mp3',
+		'mp4',
+		'oga',
+		'ogg',
+		'ogv',
+		'otf',
+		'pdf',
+		'png',
+		'rar',
+		'tar',
+		'tif',
+		'tiff',
+		'ttf',
+		'wav',
+		'webm',
+		'webp',
+		'woff',
+		'woff2',
+		'zip',
+	);
+
+	/** @var string|null Computed by export log queries, never persisted. */
+	public $export_file_type;
+
 	/**
 	 * Protected status codes.
 	 *
@@ -340,24 +403,58 @@ class Page extends Model {
 	 * Get the number of pages for each group of status codes, e.g. 1xx, 2xx, 3xx
 	 *
 	 * @param Query|null $scope Optional export scope before searching or pagination.
+	 * @param bool $exact Group by individual HTTP code. Zero includes rows without a response.
 	 * @return array Assoc. array of status code to number of pages, e.g. '2' => 183
 	 */
-	public static function get_http_status_codes_summary( $scope = null ) {
+	public static function get_http_status_codes_summary( $scope = null, $exact = false ) {
 		global $wpdb;
 
-		$fields = 'LEFT(http_status_code, 1) AS status, COUNT(*) AS count';
+		$group  = $exact ? 'COALESCE(http_status_code, 0)' : 'LEFT(http_status_code, 1)';
+		$fields = $group . ' AS status, COUNT(*) AS count';
 		$query  = $scope ? $scope->get_raw_sql( $fields ) : 'SELECT ' . $fields . ' FROM ' . self::table_name();
-		$query .= ' GROUP BY LEFT(http_status_code, 1)';
+		$query .= ' GROUP BY ' . $group;
 		$query .= ' ORDER BY status';
 
 		$rows = $wpdb->get_results( $query, ARRAY_A );
 
-		$http_codes = array( '1' => 0, '2' => 0, '3' => 0, '4' => 0, '5' => 0 );
+		$http_codes = $exact ? array() : array( '1' => 0, '2' => 0, '3' => 0, '4' => 0, '5' => 0 );
 		foreach ( $rows as $row ) {
 			$http_codes[ $row['status'] ] = $row['count'];
 		}
 
 		return $http_codes;
+	}
+
+	/**
+	 * Classify live log rows before counting and pagination. A failed or queued URL
+	 * can have no output path or only an HTML error response, so inspect its request path too.
+	 *
+	 * @return string SQL expression for use in SELECT and WHERE.
+	 */
+	public static function export_file_type_sql() {
+		// Strip query, fragment and origin before testing names or extensions.
+		$url       = "SUBSTRING_INDEX(SUBSTRING_INDEX(url, '?', 1), '#', 1)";
+		$url_path  = "TRIM(LEADING '/' FROM IF(LOCATE('://', $url) > 0, SUBSTRING($url, CHAR_LENGTH(SUBSTRING_INDEX($url, '/', 3)) + 1), $url))";
+		$file_path = "TRIM(LEADING '/' FROM file_path)";
+		$path      = "COALESCE(NULLIF($file_path, ''), $url_path)";
+
+		$sitemap    = self::SITEMAP_PATH_PATTERN;
+		$root       = self::ROOT_PATH_PATTERN;
+		$extensions = implode( '|', array_merge( self::BINARY_EXTENSIONS, array( 'css', 'js', 'mjs', 'svg' ) ) );
+		$asset      = "[.]($extensions)$";
+		$mime       = str_replace( '.', '[.]', implode( '|', array_merge( self::BINARY_MIME_TYPES, array( 'text/css', 'javascript' ) ) ) );
+
+		return "CASE
+			WHEN http_status_code IN (301, 302, 303, 307, 308) OR redirect_url <> '' THEN 'redirect'
+			WHEN file_path REGEXP '[.]md$' OR $url_path REGEXP '[.]md$' THEN 'markdown'
+			WHEN file_path REGEXP '$sitemap' OR $url_path REGEXP '$sitemap' THEN 'sitemap'
+			WHEN $file_path REGEXP '$root' OR $url_path REGEXP '$root' THEN 'root_file'
+			WHEN $url_path REGEXP '^wp-json(/|$)' OR file_path REGEXP '(^|/)wp-json/' THEN 'api'
+			WHEN $path REGEXP '$asset' OR (http_status_code >= 400 AND $url_path REGEXP '$asset') THEN 'asset'
+			WHEN content_type LIKE '%text/html%' OR $path REGEXP '[.]html?$' THEN 'page'
+			WHEN content_type REGEXP '$mime' OR (content_type IS NULL AND SUBSTRING_INDEX(handler, CHAR(92), -1) = 'Additional_File_Handler') THEN 'asset'
+			WHEN COALESCE(file_path, '') = '' AND $url_path REGEXP '(^|/)[^/.]*$' THEN 'page'
+			ELSE 'other' END";
 	}
 
 	/**
@@ -511,26 +608,7 @@ class Page extends Model {
 	 */
 	public function is_binary_file() {
 		if ( ! is_null( $this->content_type ) ) {
-			$binary_types = array(
-				'application/gzip',
-				'application/octet-stream',
-				'application/pdf',
-				'application/vnd.ms-fontobject',
-				'application/vnd.rar',
-				'application/wasm',
-				'application/x-7z-compressed',
-				'application/x-gzip',
-				'application/x-rar-compressed',
-				'application/x-tar',
-				'application/x-zip-compressed',
-				'application/zip',
-				'audio/',
-				'font/',
-				'image/',
-				'video/',
-			);
-
-			foreach ( $binary_types as $binary_type ) {
+			foreach ( self::BINARY_MIME_TYPES as $binary_type ) {
 				if ( $this->is_type( $binary_type ) ) {
 					return true;
 				}
@@ -539,41 +617,7 @@ class Page extends Model {
 
 		if ( isset( $this->file_path ) ) {
 			$extension = strtolower( pathinfo( (string) $this->file_path, PATHINFO_EXTENSION ) );
-			if ( in_array( $extension, array(
-				'7z',
-				'aac',
-				'avif',
-				'bmp',
-				'eot',
-				'gif',
-				'gz',
-				'heic',
-				'ico',
-				'jpeg',
-				'jpg',
-				'm4a',
-				'm4v',
-				'mov',
-				'mp3',
-				'mp4',
-				'oga',
-				'ogg',
-				'ogv',
-				'otf',
-				'pdf',
-				'png',
-				'rar',
-				'tar',
-				'tif',
-				'tiff',
-				'ttf',
-				'wav',
-				'webm',
-				'webp',
-				'woff',
-				'woff2',
-				'zip',
-			), true ) ) {
+			if ( in_array( $extension, self::BINARY_EXTENSIONS, true ) ) {
 				return true;
 			}
 		}

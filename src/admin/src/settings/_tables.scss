@@ -61,6 +61,32 @@
 .ss-data-table { container: ss-table / inline-size; }
 .ss-compact-sort-label { display: none; }
 
+.ss-log-toolbar {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, auto) minmax(8.5rem, auto);
+  align-items: stretch; gap: 8px; padding: 14px var(--ss-table-cell-x);
+  .ss-log-search, select {
+    margin: 0; min-width: 0; width: 100%; min-height: 36px;
+    border: 1px solid #d9dfe7; border-radius: 7px; background-color: #f8f9fb;
+    color: var(--ss-ink); font: inherit; font-size: 14px;
+  }
+  .ss-log-search { padding-inline: 11px; }
+  select { max-width: none; padding-inline: 12px 30px; line-height: normal; }
+  select[data-active=true] { border-color: #d5c9ef; background-color: #f5f1ff; color: #502e91; }
+  select:focus-visible, .ss-log-search:focus-within { outline: 2px solid var(--ss-brand); outline-offset: 1px; }
+}
+
+.log-table-container {
+  .rdt_TableCell .ss-export-url {
+    display: block; max-width: 100%; min-width: 0; color: #37305b;
+    text-decoration: none; font-weight: 600; overflow-wrap: anywhere;
+    &:hover, &:focus-visible { color: #5026ba; text-decoration: underline; }
+    small { display: block; margin-top: 1px; color: #586577; font-size: 12px; font-weight: 400; line-height: 1.4; }
+  }
+  .rdt_TableCell[data-column-id=notes] { color: #536071; font-size: 13px; }
+  .ss-http-code.code-3 { color: #835318; background: #fff3de; }
+}
+.ss-export-widget .ss-overview-caption { font-variant-numeric: tabular-nums; }
+
 .ss-export-notes {
   details, summary { display: inline; }
   summary {
@@ -138,8 +164,12 @@
     .rdt_TableCell[data-column-id=code] { grid-column: 2; grid-row: 1; justify-self: end; }
     .rdt_TableCell[data-column-id=notes], .rdt_TableCell[data-column-id=type] { grid-column: 1 / -1; }
     .rdt_TableCell[data-column-id=type] { color: #596474; font-size: 12px; }
-    .ss-log-search { width: 100%; }
-    .ss-log-filter { min-height: 36px; }
+    .rdt_TableCell[data-column-id=file-type] { grid-column: 1 / -1; }
+    .ss-log-toolbar {
+      grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px 14px;
+      .ss-log-search { grid-column: 1 / -1; }
+      select, .ss-log-search, .ss-log-search input { min-height: 40px; font-size: 16px; }
+    }
   }
   .ssp-dashboard-inbox {
     .rdt_TableCell[data-column-id=title] { grid-column: 1; grid-row: 1; }

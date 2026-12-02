@@ -6,6 +6,7 @@ class Delay_Integration extends Integration {
 	protected $id = 'delay';
 
 	protected $always_active = true;
+	protected $hidden        = true;
 
 	public function __construct() {
 		$this->name = __( 'Delay', 'simply-static' );

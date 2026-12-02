@@ -540,10 +540,12 @@ class Plugin {
 	 * @param int    $blog_id given blog id.
 	 * @param string $search optional search term to filter by URL, status code, or notes.
 	 * @param bool   $errors_only Limit rows to HTTP 4xx and 5xx responses.
+	 * @param string $status Exact HTTP code, '0' for no response, or 'errors' for 4xx/5xx.
+	 * @param string $file_type Exported resource type.
 	 *
 	 * @return array
 	 */
-	public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false ) {
+	public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false, $status = '', $file_type = '' ) {
 		global $wpdb;
 
 		$blog_id = $blog_id ?: get_current_blog_id();
@@ -558,10 +560,24 @@ class Plugin {
 		$query = Page::query();
 		$this->apply_export_log_scope( $query, $scope );
 		// Summary counts cover the entire current export even when its URL list is filtered.
-		$http_status_codes = Page::get_http_status_codes_summary( $query );
+		$status_counts = Page::get_http_status_codes_summary( $query, true );
+		$http_status_codes = array_fill( 1, 5, 0 );
+		foreach ( $status_counts as $code => $count ) {
+			$group = (int) floor( (int) $code / 100 );
+			$http_status_codes[ $group ] = ( $http_status_codes[ $group ] ?? 0 ) + (int) $count;
+		}
 
-		if ( $errors_only ) {
+		if ( $errors_only || 'errors' === $status ) {
 			$query->where( 'http_status_code BETWEEN 400 AND 599' );
+		}
+		if ( '0' === $status ) {
+			$query->where( 'COALESCE(http_status_code, 0) = 0' );
+		} elseif ( preg_match( '/^[1-5][0-9]{2}$/D', $status ) ) {
+			$query->where( array( 'http_status_code' => (int) $status ) );
+		}
+		$type_sql = Page::export_file_type_sql();
+		if ( in_array( $file_type, Page::EXPORT_FILE_TYPES, true ) ) {
+			$query->where( $type_sql . $wpdb->prepare( ' = %s', $file_type ) );
 		}
 		if ( '' !== $search ) {
 			$like = '%' . $wpdb->esc_like( $search ) . '%';
@@ -575,10 +591,10 @@ class Plugin {
 			);
 		}
 
-		$total = ( $errors_only || '' !== $search ) ? (int) $query->count() : array_sum( $http_status_codes );
+		$total = ( $errors_only || '' !== $search || '' !== $status || '' !== $file_type ) ? (int) $query->count() : array_sum( $status_counts );
 		$total_static_pages = apply_filters( 'ss_total_pages', $total, $scope );
 		$query->limit( $per_page )->offset( $offset )->order( 'http_status_code DESC, id ASC' );
-		$static_pages = apply_filters( 'ss_total_pages_log', $query->find(), $scope );
+		$static_pages = apply_filters( 'ss_total_pages_log', $query->find( "*, $type_sql AS export_file_type" ), $scope );
 
 		$total_pages = ceil( $total_static_pages / $per_page );
 
@@ -611,6 +627,7 @@ class Plugin {
 				'url'         => esc_url_raw( $static_page->url ),
 				'processable' => in_array( $static_page->http_status_code, Page::$processable_status_codes ),
 				'code'        => $static_page->http_status_code,
+				'file_type'   => $static_page->export_file_type ?? null,
 				'notes'       => wp_kses_post( trim( $msg . ' ' . implode( '; ', $statuses ) ) ),
 				'error'       => sanitize_text_field( $static_page->error_message ),
 			];
@@ -630,6 +647,7 @@ class Plugin {
 			'total_static_pages' => $total_static_pages,
 			'total_pages'        => $total_pages,
 			'status_codes'       => $http_status_codes,
+			'status_counts'      => $status_counts,
 		];
 	}
 

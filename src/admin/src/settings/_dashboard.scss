@@ -363,8 +363,13 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-icon { width: 15px; height: 15px; }
   input[type=search] { width: 100%; min-width: 0; min-height: 30px; padding: 2px 0; border: 0; box-shadow: none; outline: none; background: transparent; font-size: 14px; }
 }
-.ss-log-filter { display: inline-flex; gap: 7px; align-items: center; min-height: 32px; color: var(--ss-muted); font-size: 14px; }
-.ss-log-filter input[type=checkbox] { margin: 0; }
+.ss-file-type {
+  padding: 2px 7px; border-radius: 5px; background: #f0f1f4; color: #465363; font-size: 12px; font-weight: 600;
+  &.type-page { color: #216c4c; background: #e8f5ee; }
+  &.type-asset { color: #315c85; background: #edf3fa; }
+  &.type-redirect { color: #865410; background: #fff3db; }
+  &.type-root_file, &.type-markdown { color: #543885; background: #f1ebfb; }
+}
 .ss-http-code {
   padding: 2px 6px; border-radius: 5px; background: #f0f1f4; color: var(--ss-muted); font: 600 12px/1.5 ui-monospace, monospace;
   &.code-2 { color: #216c4c; background: #e8f5ee; }
