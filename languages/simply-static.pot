@@ -1297,7 +1297,7 @@ msgid "Multilingual"
 msgstr ""
 
 #: src/integrations/pro/class-ss-multilingual-integration.php:14
-msgid "Integrates WPML, Polylang and TranslatePress to work with exported sites."
+msgid "Supports WPML, Polylang, TranslatePress and GTranslate on static sites."
 msgstr ""
 
 #: src/integrations/pro/class-ss-multisite-integration.php:13

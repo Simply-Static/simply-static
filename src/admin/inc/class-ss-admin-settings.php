@@ -801,7 +801,7 @@ class Admin_Settings {
                                    is_plugin_active( 'polylang-pro/polylang.php' ) ||
                                    is_plugin_active( 'translatepress-multilingual/index.php' );
 
-        if ( ! $has_multilingual_plugin ) {
+        if ( ! apply_filters( 'ss_has_language_export_provider', $has_multilingual_plugin ) ) {
             return false;
         }
 
