@@ -804,12 +804,12 @@ msgstr ""
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: src/class-ss-plugin-compatibility.php:273
-msgid "Simply Static Compatible with configuration"
+#: src/class-ss-plugin-compatibility.php:116
+msgid "Compatible with Simply Static (requires configuration)"
 msgstr ""
 
-#: src/class-ss-plugin-compatibility.php:274
-msgid "Simply Static Compatible"
+#: src/class-ss-plugin-compatibility.php:114
+msgid "Compatible with Simply Static"
 msgstr ""
 
 #: src/class-ss-plugin.php:321
@@ -5535,4 +5535,32 @@ msgstr ""
 
 #: src/admin/src/settings/components/SettingsPage.jsx:217
 msgid "View plugin updates"
+msgstr ""
+
+#: src/integrations/class-ss-bricks-builder-integration.php:14
+msgid "Bricks Builder"
+msgstr ""
+
+#: src/integrations/class-ss-bricks-builder-integration.php:15
+msgid "Exports pages built with the Bricks theme and the stylesheets and scripts they use."
+msgstr ""
+
+#: src/integrations/class-ss-oxygen-builder-integration.php:13
+msgid "Oxygen Builder"
+msgstr ""
+
+#: src/integrations/class-ss-oxygen-builder-integration.php:14
+msgid "Exports pages built with Oxygen and the stylesheets and scripts they use."
+msgstr ""
+
+#: src/admin/src/settings/components/Integration.jsx:50
+msgid "Active automatically"
+msgstr ""
+
+#: src/admin/src/settings/components/Integration.jsx:48
+msgid "Not detected"
+msgstr ""
+
+#: src/admin/src/settings/components/Integration.jsx:50
+msgid "Inactive"
 msgstr ""

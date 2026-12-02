@@ -74,6 +74,7 @@ namespace Simply_Static\Tests\Unit {
 	use Simply_Static\Crawler\Theme_Assets_Crawler;
 	use Simply_Static\Divi_Integration;
 	use Simply_Static\Elementor_Integration;
+	use Simply_Static\Integrations;
 	use Simply_Static\Tests\Support\UnitTestCase;
 	use Simply_Static\Tests\Support\WpTestEnvironment as WpEnv;
 
@@ -102,6 +103,50 @@ namespace Simply_Static\Tests\Unit {
 				$GLOBALS['wpdb']
 			);
 			parent::tearDown();
+		}
+
+		/**
+		 * @dataProvider automaticBuilders
+		 * @runInSeparateProcess
+		 * @preserveGlobalState disabled
+		 */
+		public function test_automatic_builder_catalog_reflects_the_dependency( string $id, string $name, string $constant, string $value = '1.0', bool $expected_active = true ): void {
+			$this->requireSource( 'src/class-ss-integrations.php' );
+			$registry = new Integrations();
+			$registry->includes();
+			$classes = $registry->get_integrations();
+			$builder = new $classes[ $id ]();
+
+			WpEnv::$options['simply-static']['integrations'] = array();
+			\Simply_Static\Options::reinstance();
+			$item = $builder->js_object();
+			self::assertSame( $name, $item['name'] );
+			self::assertSame( $id, $item['id'] );
+			self::assertSame( 'static', $item['category'] );
+			self::assertFalse( $item['hidden'] );
+			self::assertTrue( $item['always_active'] );
+			self::assertFalse( $item['can_run'] );
+			self::assertFalse( $item['active'] );
+
+			define( $constant, $value );
+			$item = $builder->js_object();
+			self::assertSame( $expected_active, $item['can_run'] );
+			self::assertSame( $expected_active, $item['active'] );
+			if ( 'beaver-builder' === $id ) {
+				$builder->load();
+				self::assertSame( array( 'uploads', $id ), apply_filters( 'ss_get_option_crawlers', array( 'uploads' ) ) );
+			}
+		}
+
+		public function automaticBuilders(): array {
+			return array(
+				array( 'beaver-builder', 'Beaver Builder', 'FL_BUILDER_VERSION' ),
+				array( 'bricks-builder', 'Bricks Builder', 'BRICKS_VERSION' ),
+				array( 'oxygen-builder', 'Oxygen Builder', 'CT_VERSION' ),
+				array( 'oxygen-builder', 'Oxygen Builder', 'OXYGEN_VERSION' ),
+				array( 'oxygen-builder', 'Oxygen Builder', 'BREAKDANCE_MODE', 'oxygen' ),
+				array( 'oxygen-builder', 'Oxygen Builder', 'BREAKDANCE_MODE', 'breakdance', false ),
+			);
 		}
 
 		public function test_divi_detection_requires_an_exact_theme_identity(): void {

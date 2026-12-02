@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class Beaver_Builder_Integration extends Integration {
+class Beaver_Builder_Integration extends Automatic_Builder_Integration {
 
 	/**
 	 * Integration ID.
@@ -15,13 +15,6 @@ class Beaver_Builder_Integration extends Integration {
 	 * @var string
 	 */
 	protected $id = 'beaver-builder';
-
-	/**
-	 * Run outside the saved integrations array so existing sites get the defaults.
-	 *
-	 * @var bool
-	 */
-	protected $always_active = true;
 
 	/**
 	 * Constructor.
@@ -38,15 +31,6 @@ class Beaver_Builder_Integration extends Integration {
 	 */
 	public function dependency_active() {
 		return defined( 'FL_BUILDER_VERSION' );
-	}
-
-	/**
-	 * Run automatically, but only when Beaver Builder is present.
-	 *
-	 * @return bool
-	 */
-	public function can_run() {
-		return $this->dependency_active();
 	}
 
 	/**

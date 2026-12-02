@@ -22,7 +22,13 @@ class Plugin_Compatibility {
 	 *
 	 * @var array
 	 */
-	protected $plugins = [];
+	protected $plugins = null;
+
+	/** @var array|null Filtered records before expansion into plugin cards. */
+	private $records = null;
+
+	/** @var array|null Compatibility status by WordPress plugin slug. */
+	private $statuses = null;
 
 	/**
 	 * Contains instance or null
@@ -55,6 +61,7 @@ class Plugin_Compatibility {
 			'filter_plugins_table_api_args'
 		] );
 		add_filter( 'plugin_install_action_links', [ $this, 'filter_action_links' ], 10, 2 );
+		add_filter( 'plugin_install_description', [ $this, 'add_compatibility_signet' ], 10, 2 );
 		add_filter( 'plugin_row_meta', [ $this, 'filter_plugin_row_meta' ], 10, 3 );
 
 		add_action( 'install_plugins_' . self::SS_COMPATIBLE, 'display_plugins_table' );
@@ -68,14 +75,8 @@ class Plugin_Compatibility {
 	 */
 	public function get_plugins() {
 
-		if ( count( $this->plugins ) === 0 ) {
-			$plugins = apply_filters( 'ss_compatible_plugins', Compatibility_API_Client::get_plugins() );
-			$this->plugins = array_map(
-				static function ( $plugin ) {
-					return self::normalize_plugin_data( $plugin );
-				},
-				is_array( $plugins ) ? $plugins : array()
-			);
+		if ( null === $this->plugins ) {
+			$this->plugins = array_map( [ self::class, 'normalize_plugin_data' ], $this->get_records() );
 
 			usort(
 				$this->plugins,
@@ -86,6 +87,36 @@ class Plugin_Compatibility {
 		}
 
 		return $this->plugins;
+	}
+
+	private function get_records() {
+		if ( null === $this->records ) {
+			$records       = apply_filters( 'ss_compatible_plugins', Compatibility_API_Client::get_plugins() );
+			$this->records = is_array( $records ) ? $records : array();
+		}
+
+		return $this->records;
+	}
+
+	/** Look up a label without expanding thousands of records into full plugin cards. */
+	private function get_compatibility_label( $slug ) {
+		if ( null === $this->statuses ) {
+			$this->statuses = array();
+			foreach ( $this->get_records() as $record ) {
+				if ( ! empty( $record['slug'] ) ) {
+					$this->statuses[ $record['slug'] ] = $record['status'] ?? 'fully_compatible';
+				}
+			}
+		}
+
+		switch ( $this->statuses[ $slug ] ?? '' ) {
+			case 'fully_compatible':
+				return __( 'Compatible with Simply Static', 'simply-static' );
+			case 'compatible_with_config':
+				return __( 'Compatible with Simply Static (requires configuration)', 'simply-static' );
+			default:
+				return '';
+		}
 	}
 
 	/**
@@ -158,42 +189,11 @@ class Plugin_Compatibility {
 			'plugin-install',
 			'plugin-install-network'
 		], true ) ) {
-			$asset_file = SIMPLY_STATIC_PATH . '/assets/install-plugins/build/index.asset.php';
-			$asset      = file_exists( $asset_file )
-				? require $asset_file
-				: array( 'dependencies' => array( 'wp-dom-ready', 'wp-i18n' ), 'version' => SIMPLY_STATIC_VERSION );
-
-			wp_enqueue_script(
-				self::ASSET_HANDLE,
-				SIMPLY_STATIC_URL . '/assets/install-plugins/build/index.js',
-				isset( $asset['dependencies'] ) ? $asset['dependencies'] : array( 'wp-dom-ready', 'wp-i18n' ),
-				isset( $asset['version'] ) ? $asset['version'] : SIMPLY_STATIC_VERSION,
-				true
-			);
-
-			if ( function_exists( 'wp_set_script_translations' ) ) {
-				wp_set_script_translations( self::ASSET_HANDLE, 'simply-static', SIMPLY_STATIC_PATH . '/languages' );
-			}
-
 			wp_enqueue_style(
-				'ss-admin',
+				self::ASSET_HANDLE,
 				SIMPLY_STATIC_URL . '/assets/install-plugins/build/style-index.css',
 				[],
 				SIMPLY_STATIC_VERSION
-			);
-
-			$js_data = [
-				'SS_COMPATIBLE' => self::SS_COMPATIBLE,
-				'SS_PLUGINS'    => wp_list_pluck( $this->get_plugins(), 'slug' ),
-			];
-
-			wp_add_inline_script(
-				self::ASSET_HANDLE,
-				sprintf(
-					'var ssPlugins = %s;',
-					wp_json_encode( $js_data )
-				),
-				'before'
 			);
 		}
 	}
@@ -206,7 +206,7 @@ class Plugin_Compatibility {
 	public function filter_plugins_table_api_args() {
 
 		$per_page   = 36;
-		$total_page = ceil( count( $this->get_plugins() ) / $per_page );
+		$total_page = ceil( count( $this->get_records() ) / $per_page );
 		$pagenum    = isset( $_REQUEST['paged'] ) ? (int) $_REQUEST['paged'] : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$pagenum    = ( $pagenum > $total_page ) ? $total_page : $pagenum;
 		$page       = max( 1, $pagenum );
@@ -260,20 +260,32 @@ class Plugin_Compatibility {
 	 *
 	 * @return string[] An array of the plugin's metadata
 	 */
-	public function filter_plugin_row_meta( $plugin_meta, /** @noinspection PhpUnusedParameterInspection */ $plugin_file, $plugin_data ) {
-
-		$ss_plugins = array();
-		foreach ( $this->get_plugins() as $compatible_plugin ) {
-			$ss_plugins[ $compatible_plugin['slug'] ] = $compatible_plugin;
+	public function filter_plugin_row_meta( $plugin_meta, $plugin_file, $plugin_data ) {
+		// WordPress does not always supply update metadata with a directory slug.
+		$slug = $plugin_data['slug'] ?? '';
+		if ( '' === $slug ) {
+			$parts = explode( '/', $plugin_file, 2 );
+			$slug  = isset( $parts[1] ) ? $parts[0] : basename( $plugin_file, '.php' );
 		}
 
-		if ( ! empty( $plugin_data['slug'] ) && isset( $ss_plugins[ $plugin_data['slug'] ] ) ) {
-			$record        = $ss_plugins[ $plugin_data['slug'] ];
-			$plugin_meta[] = 'compatible_with_config' === $record['status']
-				? esc_html__( 'Simply Static Compatible with configuration', 'simply-static' )
-				: esc_html__( 'Simply Static Compatible', 'simply-static' );
+		$label = $this->get_compatibility_label( $slug );
+		if ( '' !== $label ) {
+			$plugin_meta[] = esc_html( $label );
 		}
 
 		return $plugin_meta;
+	}
+
+	/** WordPress uses this same card markup for the initial list and AJAX searches. */
+	public function add_compatibility_signet( $description, $plugin ) {
+		$label = $this->get_compatibility_label( $plugin['slug'] ?? '' );
+		if ( '' === $label ) {
+			return $description;
+		}
+
+		return $description . sprintf(
+			'<span class="ss-extension-card-message" role="img" aria-label="%1$s" title="%1$s"><span class="ss-logo-icon" aria-hidden="true"></span></span>',
+			esc_attr( $label )
+		);
 	}
 }

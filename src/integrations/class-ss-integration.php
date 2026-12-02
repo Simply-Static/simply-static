@@ -41,11 +41,11 @@ abstract class Integration {
 	protected $active_by_default = true;
 
 	/**
-	 * Hidden from UI.
+	 * Hidden from the catalog. By default, automatic integrations are hidden.
 	 *
-	 * @var bool
+	 * @var bool|null
 	 */
- protected $hidden = false;
+	protected $hidden = null;
 
  /**
   * Whether enabling/disabling this integration requires a full admin UI reload
@@ -329,11 +329,11 @@ abstract class Integration {
             'id'            => $this->id,
             'name'          => $this->name,
             'description'   => $this->description,
-            'active'        => $this->is_active(),
+            'active'        => $this->always_active ? $this->is_enabled() : $this->is_active(),
             'pro'           => $this->is_pro(),
             'can_run'       => $this->dependency_active(),
             'always_active' => $this->always_active,
-            'hidden'        => $this->hidden,
+            'hidden'        => $this->hidden ?? $this->always_active,
             'requires_ui_reload' => (bool) $this->requires_ui_reload,
         ];
     }

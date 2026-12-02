@@ -87,7 +87,7 @@ fi
 test -s "$package_dir/simply-static.php"
 test -s "$package_dir/readme.txt"
 test -s "$package_dir/src/admin/build/index.js"
-test -s "$package_dir/assets/install-plugins/build/index.js"
+test -s "$package_dir/assets/install-plugins/build/style-index.css"
 
 (
 	cd "$output_root"

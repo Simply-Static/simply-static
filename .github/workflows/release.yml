@@ -152,7 +152,7 @@ jobs:
           shasum -a 256 --check simply-static.zip.sha256
           test -s simply-static/simply-static.php
           test -s simply-static/src/admin/build/index.js
-          test -s simply-static/assets/install-plugins/build/index.js
+          test -s simply-static/assets/install-plugins/build/style-index.css
 
       - name: Deploy to WordPress.org
         uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
