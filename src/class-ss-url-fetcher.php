@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Simply Static URL fetcher class
  */
 class Url_Fetcher {
+	/** Filter the fresh XML response before sitemap providers replace its source URLs. */
+	const XML_SOURCE_FILTER = 'simply_static_fetched_xml';
+
 	/**
 	 * Timeout for fetching URLs
 	 * @var string
@@ -250,7 +253,12 @@ class Url_Fetcher {
 			}
 
 			if ( $relative_filename !== null ) {
-				$relative_filename      = apply_filters( 'simply_static_relative_filename', $relative_filename, $static_page );
+				if ( ! $this->filter_fetched_xml( $temp_filename, $static_page ) ) {
+					unlink( $temp_filename );
+					$static_page->set_error_message( 'Unable to prepare fetched XML for the archive' );
+					$static_page->save();
+					return false;
+				}
 				$static_page->file_path = $relative_filename;
 				$file_path              = $this->archive_dir . $relative_filename;
 
@@ -295,6 +303,21 @@ class Url_Fetcher {
 
 			return true;
 		}
+	}
+
+	/** Apply source filters before sitemap handlers can rewrite the archived URLs. */
+	private function filter_fetched_xml( $filename, Page $static_page ): bool {
+		if ( 200 !== $static_page->http_status_code || ! $static_page->is_type( 'xml' ) ||
+			$static_page->is_binary_file() || ! has_filter( self::XML_SOURCE_FILTER ) ) {
+			return true;
+		}
+		$source = file_get_contents( $filename );
+		if ( false === $source ) {
+			return false;
+		}
+
+		$filtered = apply_filters( self::XML_SOURCE_FILTER, $source, $static_page );
+		return $filtered === $source || ( is_string( $filtered ) && strlen( $filtered ) === file_put_contents( $filename, $filtered ) );
 	}
 
 	/**
@@ -593,10 +616,10 @@ class Url_Fetcher {
 	 *
 	 * @param \Simply_Static\Page $static_page The Simply_Static\Page.
 	 *
-	 * @return string|null The unfiltered relative file path.
+	 * @return string|null The filtered relative file path.
 	 */
 	public function create_directories_for_static_page( $static_page ) {
-		$relative_filename = $this->build_relative_filename_for_static_page( $static_page );
+		$relative_filename = $this->get_expected_file_path_for_static_page( $static_page );
 		if ( null === $relative_filename ) {
 			return null;
 		}

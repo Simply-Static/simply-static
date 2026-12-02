@@ -98,6 +98,31 @@ final class UrlFetcherArchiveContextTest extends UnitTestCase {
 		self::assertSame( '<html>Homepage</html>', file_get_contents( $second_archive . 'index.html' ) );
 	}
 
+	public function test_fresh_sitemap_is_filtered_before_saving_to_a_mapped_filename(): void {
+		$page = ArchiveContextPage::initialize( array( 'id' => 2, 'url' => 'https://example.test/page-sitemap.xml' ) );
+		$source = '<urlset><url><loc>https://example.test/en/about/</loc></url></urlset>';
+		$filtered = '<urlset></urlset>';
+		WpEnv::$remote_response['headers']['content-type'] = 'application/xml';
+		WpEnv::$remote_response['body'] = $source;
+		$calls = 0;
+		add_filter( Url_Fetcher::XML_SOURCE_FILTER, function ( $body, $fetched_page ) use ( $page, $source, $filtered, &$calls ) {
+			++$calls;
+			self::assertSame( $page, $fetched_page );
+			self::assertSame( $source, $body );
+			return $filtered;
+		}, 10, 2 );
+		add_filter( 'simply_static_relative_filename', static function () {
+			return 'mapped/deep/page-sitemap.xml';
+		} );
+
+		$fetcher = Url_Fetcher::instance();
+		self::assertTrue( $fetcher->fetch( $page, false ) );
+		self::assertSame( 1, $calls );
+		self::assertSame( 'mapped/deep/page-sitemap.xml', $page->file_path );
+		self::assertSame( $page->file_path, $fetcher->get_expected_file_path_for_static_page( $page ) );
+		self::assertSame( $filtered, file_get_contents( Options::instance()->get_archive_dir() . $page->file_path ) );
+	}
+
 	private function homepage(): ArchiveContextPage {
 		return ArchiveContextPage::initialize(
 			array(

@@ -78,8 +78,9 @@ class Rank_Math_Integration extends Integration {
         // Global flags and URL exclusions can disable robots.txt and llms.txt entirely.
         $include_robots = (bool) apply_filters( 'ss_include_robots_txt_in_export', true )
             && ! Util::is_url_excluded( home_url( '/robots.txt' ) );
+        $llms_url = apply_filters( 'simply_static_llms_txt_url', home_url( '/llms.txt' ) );
         $include_llms   = (bool) apply_filters( 'ss_include_llms_txt_in_export', true )
-            && ! Util::is_url_excluded( home_url( '/llms.txt' ) );
+            && is_string( $llms_url ) && Util::is_local_origin_url( $llms_url ) && ! Util::is_url_excluded( $llms_url );
 
         // If physical files exist, Setup_Task will already include them.
         $robots_physical = ABSPATH . 'robots.txt';
@@ -113,8 +114,7 @@ class Rank_Math_Integration extends Integration {
         }
 
         // llms.txt via public endpoint served by RankMath.
-        if ( $include_llms && ! file_exists( $llms_physical ) ) {
-            $llms_url = home_url( '/llms.txt' );
+        if ( $include_llms && ( ! file_exists( $llms_physical ) || ! Util::is_root_llms_txt_url( $llms_url ) ) ) {
             $response = $this->auth_remote_get( $llms_url, [ 'timeout' => 20 ] );
             if ( ! is_wp_error( $response ) && (int) wp_remote_retrieve_response_code( $response ) === 200 ) {
                 $body = wp_remote_retrieve_body( $response );

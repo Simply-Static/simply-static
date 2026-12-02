@@ -74,11 +74,13 @@ class Text_File_Crawler extends Crawler {
 		$max_bytes = (int) apply_filters( 'simply_static_text_file_probe_size', 4096 );
 		$max_bytes = max( 1, min( 1024 * 1024, $max_bytes ) );
 
+		$authorization = \Simply_Static\Util::get_basic_auth_header_for_url( $url );
 		$response = wp_remote_get(
 			$url,
 			array(
 				'timeout'             => $timeout,
 				'redirection'         => 0,
+				'headers'             => $authorization ? array( 'Authorization' => $authorization ) : array(),
 				'sslverify'           => (bool) apply_filters( 'ss_remote_get_sslverify', \Simply_Static\Util::should_verify_ssl( $url ), $url ),
 				'limit_response_size' => $max_bytes,
 			)

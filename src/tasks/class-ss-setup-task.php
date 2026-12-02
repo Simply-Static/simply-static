@@ -140,7 +140,7 @@ class Setup_Task extends Task {
 					$static_page->found_on_id = 0;
 					$path_part = parse_url( $url, PHP_URL_PATH );
 					$lower     = is_string( $path_part ) ? strtolower( $path_part ) : '';
-					if ( $lower === '/robots.txt' || $lower === '/llms.txt' || $lower === '/_redirects' || $lower === '/_headers' ) {
+					if ( in_array( basename( $lower ), array( 'robots.txt', 'llms.txt' ), true ) || $lower === '/_redirects' || $lower === '/_headers' ) {
 						$static_page->handler = Text_File_Handler::class;
 					}
 					$static_page->save();
@@ -201,7 +201,8 @@ class Setup_Task extends Task {
   $llms_txt = ABSPATH . 'llms.txt';
   $include_llms = (bool) apply_filters( 'ss_include_llms_txt_in_export', true );
 
-  if ( $include_llms && ! Util::is_url_excluded( home_url( '/llms.txt' ) ) && file_exists( $llms_txt ) ) {
+  $llms_url = apply_filters( 'simply_static_llms_txt_url', home_url( '/llms.txt' ) );
+  if ( $include_llms && file_exists( $llms_txt ) && Util::is_root_llms_txt_url( $llms_url ) && ! Util::is_url_excluded( $llms_url ) ) {
       $file_literals[] = $llms_txt;
   } else if ( ! $include_llms ) {
       Util::debug_log( 'llms.txt inclusion disabled via ss_include_llms_txt_in_export filter' );

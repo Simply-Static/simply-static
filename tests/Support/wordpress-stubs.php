@@ -167,6 +167,10 @@ function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
 }
 
 function has_action( $hook, $callback = false ) {
+	return has_filter( $hook, $callback );
+}
+
+function has_filter( $hook, $callback = false ) {
 	foreach ( WpEnv::$filters[ $hook ] ?? array() as $priority => $callbacks ) {
 		foreach ( $callbacks as $registered ) {
 			if ( false === $callback ) {
