@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag:  3.9.1
+Stable tag:  3.9.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -268,6 +268,11 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.2 =
+* Fixed invalid RSS XML caused by HTML entities in feed titles and descriptions.
+* Fixed export paths for feeds and localized text files. Rank Math can now export the selected language’s llms.txt even when a guide exists at the WordPress root.
+* Preserved source URLs for language filtering before sitemap providers rewrite them.
 
 = 3.9.1 =
 * Added compatibility reporting for Beaver Builder, Bricks, Oxygen, Burst Statistics, Independent Analytics, Koko Analytics, and GTranslate.
