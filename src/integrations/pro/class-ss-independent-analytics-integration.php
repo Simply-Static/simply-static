@@ -4,8 +4,7 @@ namespace Simply_Static;
 
 class Independent_Analytics_Integration extends Pro_Integration {
 
-	protected $id       = 'independent-analytics';
-	protected $products = 'pro';
+	protected $id = 'independent-analytics';
 
 	public function __construct() {
 		$this->name        = __( 'Independent Analytics', 'simply-static' );

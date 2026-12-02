@@ -26,10 +26,12 @@ import { revealSetting } from './WorkspaceSearch';
 import { canConfigureDeployment } from '../utils/deployment';
 import { hrefFor, routeFromHash } from '../utils/navigation';
 import VersionInfo from './VersionInfo';
+import SettingsSection from './SettingsSection';
+import SaveSettingsButton from './SaveSettingsButton';
 
 const { __ } = wp.i18n;
 
-const sections = [
+const coreSections = [
     { menuSlug: 'simply-static-generate', label: __( 'Dashboard', 'simply-static' ), pages: [
         { path: '/', title: __( 'Dashboard', 'simply-static' ), keywords: __( 'Site overview', 'simply-static' ), screen: Generate },
     ] },
@@ -58,6 +60,22 @@ const sections = [
     ] },
 ];
 
+function getSections() {
+    if ( !options.can_manage_settings || options.is_network ) return coreSections;
+    // Add-ons return { path, title, hint?, screen } entries and can compose the same boxes and controls as core.
+    const screens = applyFilters( 'ss.dashboard.settingsScreens', [], { SettingsSection, SaveSettingsButton, SettingsContext } );
+    if ( !Array.isArray( screens ) || !screens.length ) return coreSections;
+    const paths = new Set( coreSections.flatMap( group => group.pages.map( page => page.path ) ) );
+    const pages = screens.filter( page => {
+        if ( !page?.title || !page.screen || !/^\/[a-z0-9][a-z0-9-]*$/.test( page.path ) || paths.has( page.path ) ||
+            !options.allowed_pages?.includes( page.path ) || routeFromHash( hrefFor( page.path ) ) !== page.path ) return false;
+        paths.add( page.path );
+        return true;
+    } );
+    return coreSections.map( group => group.menuSlug === 'simply-static-settings'
+        ? { ...group, pages: [ ...group.pages, ...pages ] } : group );
+}
+
 function canAccess( { path }, showDeployment ) {
     if ( options.is_network ) {
         return path === '/';
@@ -70,6 +88,7 @@ function canAccess( { path }, showDeployment ) {
 }
 
 function SettingsPage() {
+    const [ sections ] = useState( getSections );
     const { passedChecks, isPro, isStarting, isRunning, lastExportEnd, isPaused, isRollbackRunning, canRunIntegration, isStudio } = useContext( SettingsContext );
     const changes = usePendingChanges( !options.is_network && options.can_manage_settings !== false, isRunning, lastExportEnd );
     const [ notificationsOpen, setNotificationsOpen ] = useState( false );

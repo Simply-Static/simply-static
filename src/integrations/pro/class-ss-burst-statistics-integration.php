@@ -4,8 +4,7 @@ namespace Simply_Static;
 
 class Burst_Statistics_Integration extends Pro_Integration {
 
-	protected $id       = 'burst-statistics';
-	protected $products = 'pro';
+	protected $id = 'burst-statistics';
 
 	public function __construct() {
 		$this->name        = __( 'Burst Statistics', 'simply-static' );

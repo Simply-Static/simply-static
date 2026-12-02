@@ -91,7 +91,9 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 		);
 		foreach ( $providers as $slug => $class ) {
 			$this->requireSource( "src/integrations/pro/class-ss-{$slug}-integration.php" );
-			( new $class() )->load();
+			$integration = new $class();
+			$integration->load();
+			self::assertSame( 'both', $integration->js_object()['products'] );
 			$check = apply_filters( 'ss_diagnostic_plugin_check_' . $slug, null );
 			self::assertFalse( $check['test'] );
 			self::assertStringContainsString( 'compatible with Simply Static Pro', $check['error'] );

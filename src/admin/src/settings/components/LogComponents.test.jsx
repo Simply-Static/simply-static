@@ -1,6 +1,8 @@
 global.wp = {
 	i18n: {
 		__: ( value ) => value,
+		_n: ( one, many, count ) => count === 1 ? one : many,
+		sprintf: ( value, count ) => value.replace( '%d', count ),
 	},
 };
 
@@ -63,7 +65,7 @@ jest.mock( 'react-data-table-component', () => {
 					React.createElement(
 						'div',
 						{ 'data-testid': `notes-${ index }` },
-						notesColumn.selector( row )
+						notesColumn.cell( row )
 					)
 				)
 			);
@@ -421,6 +423,26 @@ describe( 'ExportLog', () => {
 		expect( screen.getByTestId( 'notes-1' ).textContent ).toBe(
 			'Safe note'
 		);
+	} );
+
+	it( 'discloses additional crawlers within their own export row', async () => {
+		const row = {
+			id: 1, notes_preview: 'Origin URL; Added by Home Crawler', additional_crawlers: [ 'Added by Sitemap Crawler' ],
+			notes: 'Origin URL; Added by Home Crawler; Added by Sitemap Crawler',
+		};
+		apiFetch.mockResolvedValue( exportResponse( [ row, { ...row, id: 2 }, { id: 3, notes: 'Config File' } ] ) );
+		renderWithContext( <ExportLog />, exportContext );
+		const first = await screen.findByTestId( 'notes-0' );
+		const disclosure = first.querySelector( 'details' );
+		expect( within( first ).getByText( row.notes_preview ) ).toBeTruthy();
+		expect( disclosure.open ).toBe( false );
+		fireEvent.click( disclosure.querySelector( 'summary' ) );
+		expect( disclosure.open ).toBe( true );
+		expect( within( first ).getByRole( 'listitem' ).textContent ).toBe( row.additional_crawlers[ 0 ] );
+		expect( screen.getByTestId( 'notes-1' ).querySelector( 'details' ).open ).toBe( false );
+		expect( screen.getByTestId( 'notes-2' ).querySelector( 'details' ) ).toBeNull();
+		fireEvent.click( disclosure.querySelector( 'summary' ) );
+		expect( disclosure.open ).toBe( false );
 	} );
 
 	it( 'uses the newly selected page size in state and in the request', async () => {

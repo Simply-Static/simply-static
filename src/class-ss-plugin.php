@@ -585,6 +585,8 @@ class Plugin {
 		do_action( 'ss_after_render_export_log', $blog_id, $this->get_archive_creation_job() );
 
 		$static_pages_formatted = [];
+		$crawler_label = sprintf( __( 'Added by %s Crawler', 'simply-static' ), 'SS_CRAWLER_NAME' );
+		$crawler_pattern = '~^' . str_replace( 'SS_CRAWLER_NAME', '.+', preg_quote( $crawler_label, '~' ) ) . '$~u';
 
 		foreach ( $static_pages as $static_page ) {
 			$msg                = '';
@@ -602,32 +604,24 @@ class Plugin {
 					: esc_html( $label );
 			}
 
-			// Combine status messages.
-			if ( $msg !== '' && $static_page->status_message ) {
-				$msg .= ' ';
-			}
-
-			// Avoid duplicate status messages.
-			if ( ! empty ( $static_page->status_message ) ) {
-				if ( strpos( $static_page->status_message, ';' ) !== false ) {
-						$cleaned = implode( '; ', array_unique( explode( '; ', $static_page->status_message ) ) );
-						$msg     .= wp_kses_post( $cleaned );
-					} else {
-						$msg .= wp_kses_post( $static_page->status_message );
-				}
-			} else {
-				$msg .= $static_page->status_message;
-			}
+			$statuses = array_unique( explode( '; ', (string) $static_page->status_message ) );
 
 			$information = [
 				'id'          => $static_page->id,
-					'url'         => esc_url_raw( $static_page->url ),
+				'url'         => esc_url_raw( $static_page->url ),
 				'processable' => in_array( $static_page->http_status_code, Page::$processable_status_codes ),
 				'code'        => $static_page->http_status_code,
-					'notes'       => wp_kses_post( $msg ),
-					'error'       => sanitize_text_field( $static_page->error_message ),
+				'notes'       => wp_kses_post( trim( $msg . ' ' . implode( '; ', $statuses ) ) ),
+				'error'       => sanitize_text_field( $static_page->error_message ),
 			];
 
+			// Keep the complete notes for existing clients. Only collapse repeated crawler provenance.
+			$crawlers = preg_grep( $crawler_pattern, $statuses );
+			if ( count( $crawlers ) > 1 ) {
+				$additional = array_slice( $crawlers, 1 );
+				$information['notes_preview'] = wp_kses_post( trim( $msg . ' ' . implode( '; ', array_diff( $statuses, $additional ) ) ) );
+				$information['additional_crawlers'] = array_map( 'wp_strip_all_tags', $additional );
+			}
 			$static_pages_formatted[] = $information;
 		}
 

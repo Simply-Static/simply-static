@@ -211,6 +211,21 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertSame( $css, $extractor->get_body() );
 	}
 
+	public function test_cropper_stylesheet_only_crawls_active_assets(): void {
+		$css = '.label::after{content:"/*"}'
+			. "/* @done_in_js\nbackground: url(castle.jpg); https://example.test/comment.jpg\n*/"
+			. '.imgCrop_marqueeHoriz{background:url(marqueeHoriz.gif)}'
+			. '.cover{background:url("/uploads/castle.jpg")}';
+		$extractor = $this->extractor( 'css', $css, 'cropper.css', 'https://example.test/wp-includes/js/crop/cropper.css' );
+		$urls      = $extractor->extract_and_update_urls();
+
+		self::assertNotContains( 'https://example.test/wp-includes/js/crop/castle.jpg', $urls );
+		self::assertNotContains( 'https://example.test/comment.jpg', $urls );
+		self::assertContains( 'https://example.test/wp-includes/js/crop/marqueeHoriz.gif', $urls );
+		self::assertContains( 'https://example.test/uploads/castle.jpg', $urls );
+		self::assertStringContainsString( 'background: url(castle.jpg); https://example.test/comment.jpg', $extractor->get_body() );
+	}
+
 	public function test_large_css_svg_data_uri_does_not_empty_stylesheet(): void {
 		$path = str_repeat( 'M0 0L1 1', 4000 );
 		$css  = '.icon{background-image:url("data:image/svg+xml,<svg xmlns=\\"http://www.w3.org/2000/svg\\">'

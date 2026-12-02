@@ -29,6 +29,7 @@ const { act, fireEvent, render, screen, within } = require( '@testing-library/re
 const { SettingsContext } = require( '../context/SettingsContext' );
 const SettingsPage = require( './SettingsPage' ).default;
 const apiFetch = require( '@wordpress/api-fetch' ).default;
+const { addFilter, removeFilter } = require( '@wordpress/hooks' );
 
 function renderDashboard( context = {} ) {
     return render( <SettingsContext.Provider value={ { isPro: () => false, isStudio: () => false, ...context } }>
@@ -42,6 +43,41 @@ beforeEach( () => {
     window.localStorage.clear();
     window.matchMedia = jest.fn( () => ( { addEventListener: jest.fn(), removeEventListener: jest.fn() } ) );
     apiFetch.mockReset().mockResolvedValue( { status: 200, data: { total: 0 } } );
+} );
+
+describe( 'add-on settings screens', () => {
+    beforeEach( () => {
+        addFilter( 'ss.dashboard.settingsScreens', 'test/catalog', ( pages, { SettingsSection } ) => [ ...pages, {
+            path: '/catalog', title: 'Store catalog', screen: () =>
+                <SettingsSection title="Products" initiallyOpen><label>Catalog content</label></SettingsSection>,
+        } ] );
+        options.allowed_pages = [ '/', '/general', '/catalog' ];
+        window.history.replaceState( null, '', '#catalog' );
+    } );
+    afterEach( () => removeFilter( 'ss.dashboard.settingsScreens', 'test/catalog' ) );
+
+    it( 'opens add-on boxes directly and lists the screen in Settings, mobile navigation and search', () => {
+        renderDashboard();
+        expect( screen.getByRole( 'heading', { level: 1 } ).textContent ).toBe( 'Store catalog' );
+        expect( screen.getByText( 'Catalog content' ).closest( 'details' ).open ).toBe( true );
+        expect( within( screen.getByRole( 'navigation', { name: 'Settings' } ) ).getByText( 'Store catalog' ).hash ).toBe( '#catalog' );
+        fireEvent.click( screen.getByRole( 'button', { name: 'Dashboard navigation' } ) );
+        const menu = screen.getByRole( 'dialog', { name: 'Dashboard navigation' } );
+        expect( within( menu ).getByRole( 'link', { name: 'Store catalog' } ).hash ).toBe( '#catalog' );
+        fireEvent.click( within( menu ).getByRole( 'button', { name: 'Close' } ) );
+        fireEvent.click( screen.getByRole( 'button', { name: 'Search settings' } ) );
+        fireEvent.change( screen.getByRole( 'combobox' ), { target: { value: 'catalog' } } );
+        expect( screen.getByRole( 'option', { name: /Store catalog/ } ).hash ).toBe( '#catalog' );
+    } );
+
+    it.each( [ { allowed_pages: [ '/', '/general' ] }, { can_manage_settings: false }, { is_network: true } ] )(
+        'keeps an unauthorized add-on screen out of direct navigation', restrictions => {
+            Object.assign( options, restrictions );
+            renderDashboard();
+            expect( screen.queryByText( 'Store catalog' ) ).toBeNull();
+            expect( screen.queryByText( 'Catalog content' ) ).toBeNull();
+        }
+    );
 } );
 
 it( 'docks the original WordPress screen tabs and restores their position on unmount', () => {
