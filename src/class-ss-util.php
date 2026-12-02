@@ -1070,6 +1070,14 @@ class Util {
 	}
 
 	/**
+	 * Whether the selected guide corresponds to the physical WordPress root file.
+	 * A language plugin can make home_url() itself point into a translated directory.
+	 */
+	public static function is_root_llms_txt_url( $url ): bool {
+		return $url === home_url( '/llms.txt' ) && '/llms.txt' === self::get_path_from_local_url( $url );
+	}
+
+	/**
 	 * Get the destination base used when rewriting plain-text file URLs.
 	 *
 	 * This mirrors how absolute/relative/offline URLs are written elsewhere in

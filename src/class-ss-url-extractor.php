@@ -2980,6 +2980,18 @@ REGEX;
 	 */
 	private function extract_and_replace_urls_in_xml() {
 		$xml_string = $this->get_body();
+		if ( $this->is_feed_document() && false === stripos( $xml_string, '<!DOCTYPE' ) ) {
+			// Some WordPress feed extensions emit HTML named entities in XML text.
+			// Keep markup literals, CDATA, and valid XML references exactly as supplied.
+			$xml_string = preg_replace_callback(
+				'~(?:<!\[CDATA\[.*?\]\]>|<!--.*?-->|<\?.*?\?>)(*SKIP)(*F)|&(?!amp;|lt;|gt;|quot;|apos;)[a-zA-Z][a-zA-Z0-9]*;~s',
+				static function ( $match ) {
+					$decoded = html_entity_decode( $match[0], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+					return $decoded === $match[0] ? $match[0] : htmlspecialchars( $decoded, ENT_QUOTES | ENT_XML1, 'UTF-8' );
+				},
+				$xml_string
+			) ?? $xml_string;
+		}
 
 		// Updated pattern to match both http/https URLs and protocol-relative URLs (starting with //)
 		$pattern = "/(https?:\/\/|\/\/)[^\s\"'<]+?(?=(\s|\"|'|<|$|]]>))/";

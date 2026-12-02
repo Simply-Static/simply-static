@@ -66,6 +66,18 @@ final class TextFileCrawlerTest extends UnitTestCase {
 		self::assertSame( array(), WpEnv::$remote_requests );
 	}
 
+	public function test_localized_guide_on_a_private_origin_is_probed_with_its_credentials(): void {
+		\Simply_Static\Options::instance()->set( 'http_basic_auth_username', 'crawler' )->set( 'http_basic_auth_password', 'example' );
+		add_filter( 'simply_static_llms_txt_url', static function () { return 'https://example.test/en/llms.txt'; } );
+		$this->setResponse( 200, '# English documentation' );
+
+		self::assertSame( array( 'https://example.test/en/llms.txt' ), ( new Text_File_Crawler() )->detect() );
+		$request = WpEnv::$remote_requests[0];
+		self::assertSame( 'Basic ' . base64_encode( 'crawler:example' ), $request['args']['headers']['Authorization'] );
+		self::assertSame( 0, $request['args']['redirection'] );
+		self::assertSame( 4096, $request['args']['limit_response_size'] );
+	}
+
 	public function test_it_rejects_a_filtered_external_llms_endpoint_before_requesting_it(): void {
 		add_filter( 'simply_static_llms_txt_url', static function () {
 			return 'https://attacker.test/llms.txt';

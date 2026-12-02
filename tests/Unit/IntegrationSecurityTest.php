@@ -8,6 +8,7 @@ use Simply_Static\Integration;
 use Simply_Static\Options;
 use Simply_Static\AIO_SEO_Integration;
 use Simply_Static\Rank_Math_Integration;
+use Simply_Static\Util;
 use Simply_Static\Tests\Support\UnitTestCase;
 use Simply_Static\Tests\Support\WpTestEnvironment as WpEnv;
 use Simply_Static\Yoast_Integration;
@@ -220,6 +221,46 @@ final class IntegrationSecurityTest extends UnitTestCase {
 			'filename' => array( 'robots.txt' ),
 			'root path' => array( '/robots.txt' ),
 		);
+	}
+
+	/** @dataProvider localizedGuideResponses */
+	public function test_rank_math_requests_the_selected_guide_for_the_archive_root( int $status ): void {
+		Options::instance()
+			->set( 'archive_name', 'rank-math-localized-' . $status )
+			->set( 'origin_url', 'https://example.test/en' )
+			->set( 'destination_url_type', 'absolute' )
+			->set( 'destination_scheme', 'https://' )
+			->set( 'destination_host', 'english.example' );
+		$url = 'https://example.test/en/llms.txt';
+		add_filter( 'simply_static_llms_txt_url', static function () use ( $url ) { return $url; } );
+		add_filter( 'ss_include_robots_txt_in_export', static function () { return false; } );
+		WpEnv::$remote_response = array(
+			'response' => array( 'code' => $status ),
+			'body'     => "# English\n[About](https://example.test/en/about/)\n",
+		);
+		( new Rank_Math_Integration() )->maybe_add_text_files( array() );
+
+		self::assertSame( array( $url ), array_column( WpEnv::$remote_requests, 'url' ) );
+		$path = Options::instance()->get_archive_dir() . 'llms.txt';
+		if ( 200 === $status ) {
+			self::assertSame( "# English\n[About](https://english.example/about/)\n", file_get_contents( $path ) );
+		} else {
+			self::assertFileDoesNotExist( $path );
+		}
+	}
+
+	public function localizedGuideResponses(): array {
+		return array( array( 200 ), array( 404 ) );
+	}
+
+	public function test_physical_guide_is_only_used_for_the_installation_root(): void {
+		WpEnv::$home_url = 'https://example.test/wordpress';
+		add_filter( 'ss_local_url_bases', static function () { return array( 'https://example.test/wordpress' ); } );
+		self::assertTrue( Util::is_root_llms_txt_url( home_url( '/llms.txt' ) ) );
+		self::assertFalse( Util::is_root_llms_txt_url( home_url( '/en/llms.txt' ) ) );
+
+		WpEnv::$home_url .= '/en';
+		self::assertFalse( Util::is_root_llms_txt_url( home_url( '/llms.txt' ) ) );
 	}
 
 	public function test_seo_integrations_do_not_generate_excluded_rule_files_directly(): void {

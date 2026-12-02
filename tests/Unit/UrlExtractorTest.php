@@ -340,6 +340,23 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertSame( 2, $document->getElementsByTagName( 'item' )->length );
 	}
 
+	public function test_feed_entities_are_xml_safe_and_cdata_and_comments_keep_their_text(): void {
+		$xml = '<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><item>'
+			. '<media:title>Czech &bull; English &amp; &#169;</media:title>'
+			. '<description><![CDATA[Keep &bull; here]]></description><!-- &bull; -->'
+			. '</item></channel></rss>';
+		$extractor = $this->extractor( 'xml', $xml, 'feed/index.xml', 'https://example.test/feed/' );
+		$extractor->extract_and_update_urls();
+
+		$xml = $extractor->get_body();
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadXML( $xml ) );
+		self::assertSame( 'Czech • English & ©', $document->getElementsByTagName( 'title' )->item( 0 )->textContent );
+		self::assertStringContainsString( '<![CDATA[Keep &bull; here]]>', $xml );
+		self::assertStringContainsString( '<!-- &bull; -->', $xml );
+		self::assertStringContainsString( '&amp; &#169;', $xml );
+	}
+
 	public function test_plain_permalink_feed_only_rewrites_its_self_reference(): void {
 		$xml = '<?xml version="1.0" encoding="UTF-8"?>'
 			. '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
