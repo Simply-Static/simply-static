@@ -18,6 +18,24 @@ const SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_PER_PAGE = 25;
 const MAX_PER_PAGE = 200;
 
+function ExportNotes( { row } ) {
+	const additional = row.additional_crawlers;
+	if ( !additional?.length ) return <span>{ toInertLogText( row.notes ) }</span>;
+
+	return <div className="ss-export-notes">
+		<span>{ toInertLogText( row.notes_preview ) }</span>{ ' ' }
+		<details>
+			<summary>
+				<span aria-hidden="true">+{ additional.length }</span>
+				<span className="screen-reader-text">{ wp.i18n.sprintf(
+					wp.i18n._n( '%d additional crawler', '%d additional crawlers', additional.length, 'simply-static' ), additional.length
+				) }</span>
+			</summary>
+			<ul>{ additional.map( note => <li key={ note }>{ toInertLogText( note ) }</li> ) }</ul>
+		</details>
+	</div>;
+}
+
 function ExportLog( { filters, setFilters, onCounts } ) {
 	const { errorsOnly, search: filterText } = filters;
 	const { isRunning, lastExportEnd, blogId, isPro } = useContext( SettingsContext );
@@ -312,9 +330,7 @@ function ExportLog( { filters, setFilters, onCounts } ) {
 		id: 'notes',
 		name: __( 'Notes', 'simply-static' ),
 		wrap: true,
-		selector: ( row ) => (
-			<span>{ toInertLogText( row && row.notes ) }</span>
-		),
+		cell: row => <ExportNotes key={ row.id ?? row.url } row={ row } />,
 		sortable: true,
 		sortFunction: ( rowA, rowB ) =>
 			toInertLogText( rowA && rowA.notes ).localeCompare(

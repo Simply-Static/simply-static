@@ -632,6 +632,11 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				'status_message'   => '<strong>Kept</strong><script>bad()</script><span onclick="bad()">Note</span>',
 				'error_message'    => "<b>Error</b>\n detail",
 			),
+			array(
+				'id' => 42, 'found_on_id' => null, 'url' => 'https://example.test/',
+				'http_status_code' => 200, 'error_message' => '',
+				'status_message' => 'Origin URL; Added by Home Crawler; Added by Sitemap Crawler; Added by Home Crawler; Skipped redirect',
+			),
 		);
 		$this->wpdb->status_rows = array(
 			array( 'status' => '2', 'count' => 400 ),
@@ -656,6 +661,9 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 			),
 			$log['static_pages'][0]
 		);
+		self::assertSame( 'Origin URL; Added by Home Crawler; Skipped redirect', $log['static_pages'][1]['notes_preview'] );
+		self::assertSame( array( 'Added by Sitemap Crawler' ), $log['static_pages'][1]['additional_crawlers'] );
+		self::assertSame( 'Origin URL; Added by Home Crawler; Added by Sitemap Crawler; Skipped redirect', $log['static_pages'][1]['notes'] );
 
 		$queries = implode( "\n", $this->wpdb->queries );
 		self::assertStringContainsString( 'LIMIT 200 OFFSET 200', $queries );

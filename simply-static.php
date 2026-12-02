@@ -22,7 +22,7 @@ define( 'SIMPLY_STATIC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SIMPLY_STATIC_URL', untrailingslashit( plugin_dir_url( __FILE__ ) ) );
 define( 'SIMPLY_STATIC_VERSION', '3.9.0' );
 // The dashboard contract is shared with Pro independently of plugin release numbers.
-define( 'SIMPLY_STATIC_DASHBOARD_API_VERSION', 1 );
+define( 'SIMPLY_STATIC_DASHBOARD_API_VERSION', 2 );
 
 /**
  * Load bundled translations after WordPress has initialized the current locale.

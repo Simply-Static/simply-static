@@ -61,6 +61,19 @@
 .ss-data-table { container: ss-table / inline-size; }
 .ss-compact-sort-label { display: none; }
 
+.ss-export-notes {
+  details, summary { display: inline; }
+  summary {
+    color: var(--ss-brand, #5a20ff); cursor: pointer; font-weight: 600;
+    padding: 2px 4px; border-radius: 4px; white-space: nowrap;
+    &::-webkit-details-marker { display: none; }
+    &:hover { text-decoration: underline; }
+    &:focus-visible { outline: 2px solid currentColor; }
+  }
+  ul { margin: 6px 0 0; padding-inline-start: 18px; list-style: disc; }
+  li { margin: 0; }
+}
+
 .ssp-dashboard-inbox {
   .sss-entries-filters { display: grid; grid-template-columns: minmax(0, 18rem) max-content; align-items: center; flex-basis: 28rem; }
 }

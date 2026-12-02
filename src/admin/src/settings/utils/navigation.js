@@ -1,7 +1,7 @@
-export function routeFromHash() {
+export function routeFromHash( hash = window.location.hash ) {
 	try {
 		const name = decodeURIComponent(
-			window.location.hash.replace( /^#\/?/, '' ).split( '?' )[ 0 ]
+			hash.replace( /^#\/?/, '' ).split( '?' )[ 0 ]
 		).trim();
 		if ( ! name ) {
 			return null;
@@ -15,9 +15,8 @@ export function routeFromHash() {
 		}
 		if (
 			name === 'debug' &&
-			new URLSearchParams( window.location.hash.split( '?' )[ 1 ] ).get(
-				'section'
-			) === 'Basic Auth'
+			new URLSearchParams( hash.split( '?' )[ 1 ] ).get( 'section' ) ===
+				'Basic Auth'
 		) {
 			return '/basic-auth';
 		}
