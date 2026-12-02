@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag:  3.9.0
+Stable tag:  3.9.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -268,6 +268,13 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.1 =
+* Added compatibility reporting for Beaver Builder, Bricks, Oxygen, Burst Statistics, Independent Analytics, Koko Analytics, and GTranslate.
+* Added HTTP status and file type filters to the Export Log and refreshed integration logos and compatibility badges.
+* Added Yoast SEO XML sitemap stylesheet exports.
+* Improved dashboard navigation and crawler reporting.
+* Improved Elementor revision performance in Simply Static Studio.
 
 = 3.9.0 =
 * Redesigned the Simply Static dashboard with a full-width workspace, streamlined publishing controls, settings search, notifications, and refreshed navigation.
