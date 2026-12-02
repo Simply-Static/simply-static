@@ -2,214 +2,127 @@
 
 namespace Simply_Static;
 
-use Simply_Static\Options;
-
 class Yoast_Sitemap_Handler extends Page_Handler {
 
 	/**
-	 * Run hooks on page request.
+	 * Return the stylesheet shipped by the installed version of Yoast SEO.
 	 *
-	 * Useful in case a type of page requires different hooks to be ran before the static page is generated.
-	 *
-	 * @return void
+	 * @return string|null
 	 */
+	public static function get_main_stylesheet() {
+		if ( defined( 'WPSEO_FILE' ) ) {
+			foreach ( array( 'main-sitemap.css', 'main-sitemap.xsl' ) as $filename ) {
+				if ( is_readable( dirname( WPSEO_FILE ) . '/css/' . $filename ) ) {
+					return $filename;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Fetch the index as XML under both public filenames. Each queued page then
+	 * has its own file and content hash, regardless of worker order.
+	 */
+	public function prepare_url( $url ) {
+		if ( \WPSEO_Sitemaps_Router::get_base_url( 'sitemap.xml' ) === $url ) {
+			$url = \WPSEO_Sitemaps_Router::get_base_url( 'sitemap_index.xml' );
+		}
+
+		return parent::prepare_url( $url );
+	}
+
 	public function run_hooks() {
-		parent::run_hooks();
-
-		// Filter XSL.
-		add_filter( 'wpseo_stylesheet_url', [ $this, 'stylesheet_url' ] );
+		add_filter( 'wpseo_stylesheet_url', array( $this, 'stylesheet_url' ) );
 	}
 
 	/**
-	 * Get Stylesheet URL for XSL.
-	 *
-	 * @param string $xsl_string given XSL string.
-	 *
-	 * @return string
+	 * Point Yoast's own stylesheet at the export root. Add-ons and custom
+	 * stylesheets supply their own processing instructions through this filter.
 	 */
-	public function stylesheet_url( $xsl_string ) {
-		// Using Origin URL to make sure the URL gets swapped correctly with destination url.
-		return '<?xml-stylesheet type="text/xsl" href="' . trailingslashit( Util::origin_url() ) . 'main-sitemap.xsl' . '"?>';
+	public function stylesheet_url( $stylesheet ) {
+		if ( ! is_string( $stylesheet ) || ! preg_match( '~\shref\s*=\s*(["\'])([^"\']+)\1~i', $stylesheet, $matches ) ) {
+			return $stylesheet;
+		}
+
+		$href = Util::remove_params_and_fragment( $matches[2] );
+		$name = basename( $href );
+		if ( ! in_array( $name, array( 'main-sitemap.css', 'main-sitemap.xsl' ), true ) ) {
+			return $stylesheet;
+		}
+
+		$filename = self::get_main_stylesheet();
+		if ( null === $filename ) {
+			return $stylesheet;
+		}
+
+		$url = Util::strip_protocol_from_url( Util::relative_to_absolute_url( $href, $this->page->url ) );
+		if ( Util::strip_protocol_from_url( plugin_dir_url( WPSEO_FILE ) . 'css/' . $name ) !== $url
+			&& Util::strip_protocol_from_url( home_url( $name ) ) !== $url ) {
+			return $stylesheet;
+		}
+
+		return $this->main_stylesheet_instruction( $filename );
+	}
+
+	private function main_stylesheet_instruction( $filename ) {
+		$type = 'main-sitemap.css' === $filename ? 'text/css' : 'text/xsl';
+
+		return '<?xml-stylesheet type="' . $type . '" href="' . esc_attr( trailingslashit( Util::origin_url() ) . $filename ) . '"?>';
 	}
 
 	/**
-	 * Add file to destination directory.
-	 *
-	 * @param string $destination_dir given destination dir.
-	 *
-	 * @return void
+	 * Fix the fetched sitemap before the exporter hashes it. XML can be fetched
+	 * without the request hook (e.g. from a page cache).
 	 */
 	public function after_file_fetch( $destination_dir ) {
-        $this->copy_xsl( $destination_dir );
-        $this->rename_sitemap( $destination_dir );
-        $this->fix_sitemap_xsl_references( $destination_dir );
-        $this->replace_urls_in_sitemaps( $destination_dir );
+		$filename = self::get_main_stylesheet();
+		if ( null !== $filename ) {
+			$source = dirname( WPSEO_FILE ) . '/css/' . $filename;
+			$target = Util::combine_path( $destination_dir, $filename );
+			if ( ! is_file( $target ) && ! copy( $source, $target ) ) {
+				Util::debug_log( 'Cannot copy ' . $source . ' to ' . $target );
+			}
+		}
+
+		$path = Util::combine_path( $destination_dir, (string) $this->page->file_path );
+		if ( 'xml' === pathinfo( $path, PATHINFO_EXTENSION ) && is_file( $path ) ) {
+			$this->update_sitemap( $path, $filename );
+		}
 	}
 
-    /**
-     * Rename sitemap to sitemap.xml
-     *
-     * @param string $destination_dir Destination directory.
-     * @return void
-     */
-    protected function rename_sitemap( $destination_dir ) {
-        $sitemap_xml = Util::combine_path( $destination_dir, '/sitemap_index.xml' );
-        if ( ! file_exists( $sitemap_xml ) ) {
-            return;
-        }
+	private function update_sitemap( $path, $filename ) {
+		$xml = file_get_contents( $path );
+		if ( false === $xml || '' === $xml ) {
+			return;
+		}
 
-        $new_sitemap_xml = Util::combine_path( $destination_dir, '/sitemap.xml' );
+		$updated = preg_replace_callback(
+			'~<\?xml-stylesheet\s[^>]*\?>~i',
+			function ( $matches ) {
+				return $this->stylesheet_url( $matches[0] );
+			},
+			$xml,
+			1,
+			$count
+		);
 
-        $copy = copy( $sitemap_xml, $new_sitemap_xml );
-        if ( $copy === false ) {
-            Util::debug_log( 'Cannot copy ' . $sitemap_xml . ' to ' . $new_sitemap_xml );
-        } else {
+		// Yoast 28.9 ships CSS but omits the processing instruction and its filter.
+		if ( 0 === $count && 'main-sitemap.css' === $filename && defined( 'WPSEO_VERSION' ) && version_compare( WPSEO_VERSION, '29.0', '<' ) ) {
+			$updated = preg_replace_callback(
+				'~^(\s*<\?xml\s[^>]*\?>\s*)(?=<(?:sitemapindex|urlset)\b)~',
+				function ( $matches ) use ( $filename ) {
+					return $matches[1] . $this->main_stylesheet_instruction( $filename ) . "\n";
+				},
+				$xml,
+				1
+			);
+		}
 
-            Util::debug_log( 'Copied ' . $sitemap_xml . ' to ' . $new_sitemap_xml );
-        }
-    }
-
-    /**
-     * Copy XSL for sitemap
-     *
-     * @param string $destination_dir Destination directory.
-     * @return void
-     */
-    protected function copy_xsl( $destination_dir ) {
-        $xsl_path         = dirname( WPSEO_FILE ) . '/css/main-sitemap.xsl';
-        $destination_path = Util::combine_path( $destination_dir, '/main-sitemap.xsl' );
-
-        // Copy to the root directory (original behavior)
-        if ( ! file_exists( $destination_path ) ) {
-            $copy = copy( $xsl_path, $destination_path );
-            if ( $copy === false ) {
-                Util::debug_log( 'Cannot copy ' . $xsl_path . ' to ' . $destination_path );
-            } else {
-                Util::debug_log( 'Copied ' . $xsl_path . ' to ' . $destination_path );
-            }
-        }
-
-        // Also copy to the path referenced in the sitemap.xml
-        $plugin_css_dir = Util::combine_path( $destination_dir, '/wp-content/plugins/wordpress-seo/css' );
-
-        // Create directory structure if it doesn't exist
-        if ( ! file_exists( $plugin_css_dir ) ) {
-            wp_mkdir_p( $plugin_css_dir );
-        }
-
-        $plugin_xsl_path = Util::combine_path( $plugin_css_dir, '/main-sitemap.xsl' );
-
-        if ( ! file_exists( $plugin_xsl_path ) ) {
-            $copy = copy( $xsl_path, $plugin_xsl_path );
-            if ( $copy === false ) {
-                Util::debug_log( 'Cannot copy ' . $xsl_path . ' to ' . $plugin_xsl_path );
-            } else {
-                Util::debug_log( 'Copied ' . $xsl_path . ' to ' . $plugin_xsl_path );
-            }
-        }
-    }
-
-    /**
-     * Fix XSL references in sitemap XML files
-     *
-     * @param string $destination_dir Destination directory.
-     * @return void
-     */
-    protected function fix_sitemap_xsl_references( $destination_dir ) {
-        // List of sitemap files to check
-        $sitemap_files = [
-            Util::combine_path( $destination_dir, '/sitemap.xml' ),
-            Util::combine_path( $destination_dir, '/sitemap_index.xml' ),
-            // Add other sitemap files if needed
-        ];
-
-        // Find all XML files that might be sitemaps
-        $xml_files = glob( Util::combine_path( $destination_dir, '/*-sitemap.xml' ) );
-        if ( is_array( $xml_files ) ) {
-            $sitemap_files = array_merge( $sitemap_files, $xml_files );
-        }
-
-        foreach ( $sitemap_files as $sitemap_file ) {
-            if ( file_exists( $sitemap_file ) ) {
-                $content = file_get_contents( $sitemap_file );
-
-                // Replace the XSL reference with the one pointing to the root directory
-                $content = preg_replace(
-                    '/<\?xml-stylesheet type="text\/xsl" href="[^"]*wp-content\/plugins\/wordpress-seo\/css\/main-sitemap.xsl"\?>/',
-                    '<?xml-stylesheet type="text/xsl" href="' . trailingslashit( Options::instance()->get_destination_url() ) . 'main-sitemap.xsl"?>',
-                    $content
-                );
-
-                file_put_contents( $sitemap_file, $content );
-                Util::debug_log( 'Fixed XSL reference in ' . $sitemap_file );
-            }
-        }
-    }
-
-    /**
-     * This fixes missing URL replacements for Yoast SEO sitemaps.
-     *
-     * @param string $destination_dir Destination directory.
-     * @return void
-     */
-    protected function replace_urls_in_sitemaps( $destination_dir ) {
-        try {
-            $options         = Options::instance();
-            $destination_url = trailingslashit( $options->get_destination_url() );
-            $origin_host     = Util::origin_host();
-
-            // Collect sitemap files to process
-            $sitemap_files = [
-                Util::combine_path( $destination_dir, '/sitemap.xml' ),
-                Util::combine_path( $destination_dir, '/sitemap_index.xml' ),
-            ];
-
-            $xml_files = glob( Util::combine_path( $destination_dir, '/*-sitemap.xml' ) );
-            if ( is_array( $xml_files ) ) {
-                $sitemap_files = array_merge( $sitemap_files, $xml_files );
-            }
-
-            $sitemap_files = array_unique( array_filter( $sitemap_files, 'file_exists' ) );
-
-            if ( empty( $sitemap_files ) ) {
-                return;
-            }
-
-            foreach ( $sitemap_files as $file ) {
-                $content = @file_get_contents( $file );
-                if ( false === $content || '' === $content ) {
-                    continue;
-                }
-
-                // Perform a generic, tag-agnostic replacement of any origin host URLs
-                $updated = $this->replace_all_origin_urls_with_destination( $content, $destination_url, $origin_host );
-
-                if ( is_string( $updated ) && $updated !== $content ) {
-                    file_put_contents( $file, $updated );
-                    Util::debug_log( 'Updated URLs in sitemap (generic replace): ' . $file );
-                }
-            }
-        } catch ( \Throwable $e ) {
-            Util::debug_log( 'Error updating Yoast sitemap URLs: ' . $e->getMessage() );
-        }
-    }
-
-
-    /**
-     * Perform a generic, tag-agnostic replacement of any origin host URLs in the given XML content.
-     * Replaces http(s)://origin-host and protocol-relative //origin-host with the absolute destination URL.
-     *
-     * @param string $xml
-     * @param string $destination_url Absolute destination base URL with trailing slash preferred.
-     * @param string $origin_host Origin host (example.com[/subpath]).
-     * @return string
-     */
-    private function replace_all_origin_urls_with_destination( $xml, $destination_url, $origin_host ) {
-        if ( ! is_string( $xml ) || $xml === '' ) {
-            return $xml;
-        }
-        $dest = rtrim( $destination_url, '/' );
-        $pattern = '/(?:(https?:)?\/\/)' . Util::origin_host_pattern() . '/i';
-        return preg_replace( $pattern, $dest, $xml );
-    }
+		$updated = Util::replace_origin_urls_in_text( $updated );
+		if ( is_string( $updated ) && $updated !== $xml && false === file_put_contents( $path, $updated ) ) {
+			Util::debug_log( 'Cannot update Yoast sitemap ' . $path );
+		}
+	}
 }

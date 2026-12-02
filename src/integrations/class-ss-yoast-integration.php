@@ -248,13 +248,7 @@ class Yoast_Integration extends Integration {
 			return;
 		}
 
-		$urls = array(
-			\WPSEO_Sitemaps_Router::get_base_url( 'sitemap.xml' ),
-			\WPSEO_Sitemaps_Router::get_base_url( 'sitemap_index.xml' ),
-			\WPSEO_Sitemaps_Router::get_base_url( 'main-sitemap.xsl' ),
-		);
-
-		foreach ( $urls as $url ) {
+		foreach ( $this->get_sitemap_urls() as $url ) {
 			Util::debug_log( 'Adding sitemap URL to queue: ' . $url );
 			/** @var \Simply_Static\Page $static_page */
 			$static_page = Page::query()->find_or_initialize_by( 'url', $url );
@@ -280,9 +274,7 @@ class Yoast_Integration extends Integration {
 			return $urls;
 		}
 
-		$urls[] = \WPSEO_Sitemaps_Router::get_base_url( 'sitemap.xml' );
-		$urls[] = \WPSEO_Sitemaps_Router::get_base_url( 'sitemap_index.xml' );
-		$urls[] = \WPSEO_Sitemaps_Router::get_base_url( 'main-sitemap.xsl' );
+		$urls = array_merge( $urls, $this->get_sitemap_urls() );
 
 		// Extract individual sitemap URLs from sitemap_index.xml
 		$sitemap_index_url = \WPSEO_Sitemaps_Router::get_base_url( 'sitemap_index.xml' );
@@ -291,6 +283,32 @@ class Yoast_Integration extends Integration {
 		foreach ( $this->extract_sitemap_index_urls( $response ) as $sitemap_url ) {
 			$urls[] = $sitemap_url;
 			Util::debug_log( 'Adding individual sitemap URL to single export: ' . $sitemap_url );
+		}
+
+		return $urls;
+	}
+
+	/**
+	 * Sitemap entry points and stylesheets for full and single exports.
+	 *
+	 * @return string[]
+	 */
+	private function get_sitemap_urls() {
+		$urls = array(
+			\WPSEO_Sitemaps_Router::get_base_url( 'sitemap.xml' ),
+			\WPSEO_Sitemaps_Router::get_base_url( 'sitemap_index.xml' ),
+		);
+
+		$stylesheet = Yoast_Sitemap_Handler::get_main_stylesheet();
+		if ( null !== $stylesheet ) {
+			$urls[] = home_url( $stylesheet );
+		}
+
+		// Yoast's register_css() attaches an action for each active add-on endpoint.
+		foreach ( array( 'news', 'video', 'geo', 'locations' ) as $type ) {
+			if ( has_action( 'wpseo_css_' . $type ) ) {
+				$urls[] = home_url( $type . '-sitemap.css' );
+			}
 		}
 
 		return $urls;
