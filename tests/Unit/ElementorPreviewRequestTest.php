@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simply_Static\Tests\Unit;
 
 use Simply_Static\Elementor_Integration;
+use Simply_Static\Options;
 use Simply_Static\Tests\Support\ElementorPreviewFrontend;
 use Simply_Static\Tests\Support\ElementorPreviewInlineCss;
 use Simply_Static\Tests\Support\UnitTestCase;
@@ -110,6 +111,56 @@ final class ElementorPreviewRequestTest extends UnitTestCase {
 		do_action( 'elementor/css-file/before_enqueue', new ElementorPreviewInlineCss() );
 
 		self::assertSame( 1, $this->frontend->style_registration_calls );
+	}
+
+	/** @dataProvider revisionQueryCases */
+	public function test_revision_metadata_loading_with_export_integration_disabled( bool $studio, bool $elementor, string $type, int $parent, int $limit, bool $prime ): void {
+		if ( $studio ) {
+			define( 'SSS_VERSION', 'test' );
+		}
+		if ( $elementor ) {
+			define( 'ELEMENTOR_VERSION', 'test' );
+		}
+		Options::instance()->set( 'integrations', array() );
+		$integration = new Elementor_Integration();
+		self::assertFalse( $integration->is_enabled() );
+		$integration->load();
+
+		$query = new class( $type, $parent, $limit ) {
+			private $vars;
+
+			public function __construct( $type, $parent, $limit ) {
+				$this->vars = array(
+					'post_type'              => $type,
+					'post_parent'            => $parent,
+					'posts_per_page'         => $limit,
+					'update_post_meta_cache' => true,
+				);
+			}
+
+			public function get( $key ) {
+				return $this->vars[ $key ];
+			}
+
+			public function set( $key, $value ) {
+				$this->vars[ $key ] = $value;
+			}
+		};
+
+		do_action( 'pre_get_posts', $query );
+		self::assertSame( $prime, $query->get( 'update_post_meta_cache' ) );
+		self::assertSame( $limit, $query->get( 'posts_per_page' ) );
+	}
+
+	public static function revisionQueryCases(): array {
+		return array(
+			'full revision history'   => array( true, true, 'revision', 8, -1, false ),
+			'paged revision history'  => array( true, true, 'revision', 8, 20, true ),
+			'all revisions site-wide' => array( true, true, 'revision', 0, -1, true ),
+			'ordinary child pages'    => array( true, true, 'page', 8, -1, true ),
+			'self-hosted WordPress'   => array( false, true, 'revision', 8, -1, true ),
+			'Elementor inactive'      => array( true, false, 'revision', 8, -1, true ),
+		);
 	}
 
 	private function setRequestType( string $request_type ): void {

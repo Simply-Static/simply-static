@@ -23,6 +23,33 @@ class Elementor_Integration extends Integration {
 	}
 
 	/**
+	 * Protect Studio editor saves even when the optional export integration is disabled.
+	 */
+	public function load() {
+		if ( defined( 'SSS_VERSION' ) && $this->dependency_active() ) {
+			add_action( 'pre_get_posts', [ $this, 'defer_revision_metadata' ] );
+		}
+
+		parent::load();
+	}
+
+	/**
+	 * Load metadata on demand when WordPress lists all revisions of one post.
+	 * Bulk-priming their Elementor layouts can exhaust PHP memory during a save.
+	 *
+	 * @param \WP_Query $query WordPress post query.
+	 */
+	public function defer_revision_metadata( $query ) {
+		if (
+			'revision' === $query->get( 'post_type' )
+			&& (int) $query->get( 'post_parent' ) > 0
+			&& -1 === (int) $query->get( 'posts_per_page' )
+		) {
+			$query->set( 'update_post_meta_cache', false );
+		}
+	}
+
+	/**
 	 * Return if the dependency is active.
 	 *
 	 * @return boolean
