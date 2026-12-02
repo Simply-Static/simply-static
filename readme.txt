@@ -57,7 +57,7 @@ Keep your WordPress installation and publish changes directly to the hosting pro
 * WP-CLI support for complete automation
 * Forms integration (Contact Form 7, Gravity Forms, WPForms, Fluent Forms)
 * Static-friendly search (Fuse.js or Algolia)
-* Multilingual support (WPML, Polylang, TranslatePress)
+* Multilingual support (WPML, Polylang, TranslatePress, GTranslate)
 * Performance optimization (minification, image optimization)
 * Comments integration
 * Email support
@@ -236,7 +236,7 @@ Yes! Simply Static works with all major page builders including Elementor, Eleme
 Static sites are excellent for SEO. Faster load times = better rankings.
 Simply Static maintains all your SEO metadata, sitemaps, and schema markup. It works seamlessly with Yoast SEO, Rank Math, AIOSEO, and SEOPress.
 = Can I run a multilingual site? =
-Yes, with Simply Static Pro or Studio. Full support for WPML, Polylang, and TranslatePress.
+Yes, with Simply Static Pro or Studio. The Multilingual integration supports WPML, Polylang, TranslatePress and GTranslate.
 The free version can generate static sites in multiple languages, but managing separate exports per language is easier with Pro.
 = Will this work on WordPress.com? =
 Simply Static requires the ability to install plugins. It works on:
