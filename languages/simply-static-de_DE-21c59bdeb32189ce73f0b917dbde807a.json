@@ -134,6 +134,15 @@
             "Resume": [
                 "Fortsetzen"
             ],
+            "Active automatically": [
+                "Automatisch aktiv"
+            ],
+            "Not detected": [
+                "Nicht erkannt"
+            ],
+            "Inactive": [
+                "Inaktiv"
+            ],
             "Missing plugin": [
                 "Fehlendes Plugin"
             ],

@@ -12,13 +12,14 @@ namespace Simply_Static;
 class Compatibility_API_Client {
 
 	const DEFAULT_ENDPOINT = 'https://simplystatic.com/wp-content/uploads/sscd/plugins.json';
-	const CACHE_KEY = 'simply_static_compatibility_api_v1';
+	const CACHE_KEY = 'simply_static_compatibility_api_v2';
 	const SNAPSHOT_OPTION = 'simply_static_compatibility_api_snapshot_v1';
 	const LAST_ERROR_OPTION = 'simply_static_compatibility_api_last_error';
 	const LAST_SYNC_OPTION = 'simply_static_compatibility_api_last_sync';
 	const CACHE_TTL = 12 * HOUR_IN_SECONDS;
 	const ERROR_CACHE_TTL = 15 * MINUTE_IN_SECONDS;
-	const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+	// WordPress applies this limit to the decompressed JSON snapshot.
+	const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 
 	/**
 	 * Return compatible plugin records from cache, upstream, or stale snapshot.
@@ -27,8 +28,14 @@ class Compatibility_API_Client {
 	 */
 	public static function get_plugins() {
 		$cached = get_site_transient( self::CACHE_KEY );
-		if ( is_array( $cached ) ) {
-			return $cached;
+		if ( 'unavailable' === $cached ) {
+			return array();
+		}
+		if ( 'snapshot' === $cached ) {
+			$snapshot = self::get_snapshot();
+			if ( null !== $snapshot ) {
+				return $snapshot;
+			}
 		}
 
 		$result = self::fetch();
@@ -36,20 +43,46 @@ class Compatibility_API_Client {
 			update_site_option( self::LAST_ERROR_OPTION, $result->get_error_message() );
 			do_action( 'simply_static_compatibility_api_error', $result );
 
-			$snapshot = get_site_option( self::SNAPSHOT_OPTION, array() );
-			$snapshot = is_array( $snapshot ) ? $snapshot : array();
-			set_site_transient( self::CACHE_KEY, $snapshot, self::ERROR_CACHE_TTL );
+			$snapshot = self::get_snapshot();
+			set_site_transient( self::CACHE_KEY, null === $snapshot ? 'unavailable' : 'snapshot', self::ERROR_CACHE_TTL );
 
-			return $snapshot;
+			return $snapshot ?? array();
 		}
 
 		$ttl = max( HOUR_IN_SECONDS, (int) apply_filters( 'simply_static_compatibility_api_cache_ttl', self::CACHE_TTL ) );
-		set_site_transient( self::CACHE_KEY, $result, $ttl );
-		update_site_option( self::SNAPSHOT_OPTION, $result );
+		// Keep one durable copy. Storing the expanded array in both options can
+		// exceed the database packet size and the memory limit of the admin request.
+		$stored = $result;
+		if ( function_exists( 'gzencode' ) ) {
+			$json       = wp_json_encode( $result );
+			$compressed = is_string( $json ) && strlen( $json ) <= self::MAX_RESPONSE_BYTES ? gzencode( $json ) : false;
+			if ( false !== $compressed ) {
+				$stored = base64_encode( $compressed );
+			}
+		}
+		if ( update_site_option( self::SNAPSHOT_OPTION, $stored ) || get_site_option( self::SNAPSHOT_OPTION ) === $stored ) {
+			set_site_transient( self::CACHE_KEY, 'snapshot', $ttl );
+		}
 		update_site_option( self::LAST_SYNC_OPTION, time() );
 		delete_site_option( self::LAST_ERROR_OPTION );
 
 		return $result;
+	}
+
+	/** Read either a compressed snapshot or an array saved by an earlier version. */
+	private static function get_snapshot() {
+		$stored = get_site_option( self::SNAPSHOT_OPTION );
+		if ( is_array( $stored ) ) {
+			return $stored;
+		}
+		if ( ! is_string( $stored ) || ! function_exists( 'gzdecode' ) ) {
+			return null;
+		}
+
+		$bytes   = base64_decode( $stored, true );
+		$json    = false !== $bytes ? @gzdecode( $bytes, self::MAX_RESPONSE_BYTES ) : false;
+		$plugins = is_string( $json ) ? json_decode( $json, true ) : null;
+		return is_array( $plugins ) ? $plugins : null;
 	}
 
 	/** Clear only the expiring cache; the outage-safe snapshot is retained. */
@@ -106,6 +139,7 @@ class Compatibility_API_Client {
 		}
 
 		$payload = json_decode( wp_remote_retrieve_body( $response ), true );
+		unset( $response );
 		if ( ! is_array( $payload ) || ! isset( $payload['plugins'] ) || ! is_array( $payload['plugins'] ) ) {
 			return new \WP_Error( 'invalid_compatibility_api_payload', __( 'Compatibility API returned invalid JSON.', 'simply-static' ) );
 		}
@@ -124,8 +158,10 @@ class Compatibility_API_Client {
 
 		$plugins = array();
 		$seen    = array();
-		foreach ( $payload['plugins'] as $plugin ) {
-			$plugin = self::normalise_plugin( $plugin );
+		// Release each reviewed record as we build the smaller compatibility list.
+		foreach ( array_keys( $payload['plugins'] ) as $key ) {
+			$plugin = self::normalise_plugin( $payload['plugins'][ $key ] );
+			unset( $payload['plugins'][ $key ] );
 			if ( ! $plugin || isset( $seen[ $plugin['slug'] ] ) ) {
 				continue;
 			}

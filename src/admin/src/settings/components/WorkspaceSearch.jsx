@@ -36,7 +36,7 @@ export function searchWorkspace( groups, query, index = fieldIndex ) {
             }
             if ( page.path === '/integrations' ) {
                 for ( const item of Object.values( options.integrations || {} ) ) {
-                    if ( !item.always_active ) add( page, item.name || item.id, [ page.title ], { integration: item.id } );
+                    if ( !( item.hidden ?? item.always_active ) ) add( page, item.name || item.id, [ page.title ], { integration: item.id } );
                 }
             }
         }

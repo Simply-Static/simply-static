@@ -223,7 +223,7 @@ Or host on any traditional web host or CDN for very low cost.
 = Does Simply Static work with my theme/plugins? =
 Simply Static works with virtually all WordPress themes and most plugins.
 Confirmed compatible themes: Virtually all (including block themes)
-Page builders: Elementor, Bricks, Gutenberg, Beaver Builder, Divi
+Page builders: Elementor, Bricks Builder, Gutenberg, Beaver Builder, Divi, Oxygen Builder
 SEO plugins: Yoast SEO, Rank Math, AIOSEO, SEOPress
 Form plugins: Contact Form 7, Gravity Forms, WPForms (forms work with Pro/Studio)
 See full compatibility list
@@ -231,7 +231,7 @@ See full compatibility list
 Caching plugins make your WordPress site faster, but your WordPress installation remains accessible and vulnerable.
 Simply Static creates a completely separate static copy that serves no PHP, has no database, and can't be hacked. Your WordPress installation stays private and secure.
 = Can I use Simply Static with Elementor/Gutenberg/other builders? =
-Yes! Simply Static works with all major page builders including Elementor, Elementor Pro, Bricks, Gutenberg, Beaver Builder, Divi, and more.
+Yes! Simply Static works with all major page builders including Elementor, Elementor Pro, Bricks Builder, Gutenberg, Beaver Builder, Divi, and Oxygen Builder. The Integrations screen shows when Simply Static detects Bricks Builder, Beaver Builder, or Oxygen Builder.
 = What about SEO? =
 Static sites are excellent for SEO. Faster load times = better rankings.
 Simply Static maintains all your SEO metadata, sitemaps, and schema markup. It works seamlessly with Yoast SEO, Rank Math, AIOSEO, and SEOPress.

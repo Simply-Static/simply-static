@@ -15,7 +15,7 @@ export default function IntegrationsSettings( { integrationName = '' } ) {
     ];
     useEffect( () => { setSearch( integrationName ); setCategory( 'all' ); }, [ integrationName ] );
     const query = search.trim().toLocaleLowerCase();
-    const matches = Object.values( options.integrations ).filter( integration => !integration.always_active &&
+    const matches = Object.values( options.integrations ).filter( integration => !( integration.hidden ?? integration.always_active ) &&
         ( category === 'all' || integration.category === category ) &&
         [ integration.name, integration.id, integration.description ].some( text => text?.toLocaleLowerCase().includes( query ) ) );
     const groups = [

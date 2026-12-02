@@ -796,13 +796,13 @@ msgstr "Seite ansehen"
 msgid "(opens in a new tab)"
 msgstr "(öffnet sich in einem neuen Tab)"
 
-#: src/class-ss-plugin-compatibility.php:273
-msgid "Simply Static Compatible with configuration"
-msgstr "Konfiguration für Simply-Static-Kompatibilität"
+#: src/class-ss-plugin-compatibility.php:116
+msgid "Compatible with Simply Static (requires configuration)"
+msgstr "Mit Simply Static kompatibel (Konfiguration erforderlich)"
 
-#: src/class-ss-plugin-compatibility.php:274
-msgid "Simply Static Compatible"
-msgstr "Simply Static kompatibel"
+#: src/class-ss-plugin-compatibility.php:114
+msgid "Compatible with Simply Static"
+msgstr "Mit Simply Static kompatibel"
 
 #: src/class-ss-plugin.php:321
 msgid "Missing Basic Auth credentials - you need to configure the Basic Auth credentials in Simply Static -> Settings -> Misc -> Basic Auth to continue the export."
@@ -5525,3 +5525,31 @@ msgstr "Aktualisiere Simply Static Pro, um Formulare und Builds in diesem Dashbo
 #: src/admin/src/settings/components/SettingsPage.jsx:217
 msgid "View plugin updates"
 msgstr "Plugin-Updates ansehen"
+
+#: src/integrations/class-ss-bricks-builder-integration.php:14
+msgid "Bricks Builder"
+msgstr "Bricks Builder"
+
+#: src/integrations/class-ss-bricks-builder-integration.php:15
+msgid "Exports pages built with the Bricks theme and the stylesheets and scripts they use."
+msgstr "Exportiert Seiten, die mit dem Bricks-Theme erstellt wurden, einschließlich der verwendeten Stylesheets und Skripte."
+
+#: src/integrations/class-ss-oxygen-builder-integration.php:13
+msgid "Oxygen Builder"
+msgstr "Oxygen Builder"
+
+#: src/integrations/class-ss-oxygen-builder-integration.php:14
+msgid "Exports pages built with Oxygen and the stylesheets and scripts they use."
+msgstr "Exportiert mit Oxygen erstellte Seiten einschließlich der verwendeten Stylesheets und Skripte."
+
+#: src/admin/src/settings/components/Integration.jsx:50
+msgid "Active automatically"
+msgstr "Automatisch aktiv"
+
+#: src/admin/src/settings/components/Integration.jsx:48
+msgid "Not detected"
+msgstr "Nicht erkannt"
+
+#: src/admin/src/settings/components/Integration.jsx:50
+msgid "Inactive"
+msgstr "Inaktiv"
