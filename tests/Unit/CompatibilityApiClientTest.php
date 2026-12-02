@@ -81,6 +81,42 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 		self::assertCount( 2, WpEnv::$remote_requests );
 	}
 
+	public function test_analytics_listings_include_the_pro_requirement_even_on_free(): void {
+		$this->requireSource( 'src/integrations/class-ss-integration.php' );
+		$this->requireSource( 'src/integrations/class-ss-pro-integration.php' );
+		$providers = array(
+			'burst-statistics' => \Simply_Static\Burst_Statistics_Integration::class,
+			'independent-analytics' => \Simply_Static\Independent_Analytics_Integration::class,
+			'koko-analytics' => \Simply_Static\Koko_Analytics_Integration::class,
+		);
+		foreach ( $providers as $slug => $class ) {
+			$this->requireSource( "src/integrations/pro/class-ss-{$slug}-integration.php" );
+			( new $class() )->load();
+			$check = apply_filters( 'ss_diagnostic_plugin_check_' . $slug, null );
+			self::assertFalse( $check['test'] );
+			self::assertStringContainsString( 'compatible with Simply Static Pro', $check['error'] );
+			add_filter( 'simply_static_integration_' . $slug . '_enabled', '__return_true' );
+			self::assertTrue( apply_filters( 'ss_diagnostic_plugin_check_' . $slug, null )['test'] );
+		}
+
+		$rows = apply_filters( 'ss_compatible_plugins', array( array( 'slug' => 'burst-statistics', 'version' => '3.7.6' ) ) );
+		self::assertSame( array_keys( $providers ), array_column( $rows, 'slug' ) );
+		self::assertSame( array( 'compatible_with_config' ), array_values( array_unique( array_column( $rows, 'status' ) ) ) );
+		self::assertSame( array( 'pro', 'pro', 'pro' ), array_column( $rows, 'recommended_product' ) );
+		self::assertSame( '3.7.6', $rows[0]['version'] );
+	}
+
+	public function test_paid_plugin_edition_can_use_the_compatibility_record_for_its_text_domain(): void {
+		WpEnv::$site_transients[ Compatibility_API_Client::CACHE_KEY ] = 'snapshot';
+		WpEnv::$site_options[ Compatibility_API_Client::SNAPSHOT_OPTION ] = array(
+			array( 'slug' => 'independent-analytics', 'name' => 'Independent Analytics', 'status' => 'compatible_with_config' ),
+		);
+		$meta = ( new Plugin_Compatibility() )->filter_plugin_row_meta( array(), 'independent-analytics-pro/iawp.php', array(
+			'slug' => 'independent-analytics-pro', 'TextDomain' => 'independent-analytics',
+		) );
+		self::assertSame( array( 'Compatible with Simply Static (requires configuration)' ), $meta );
+	}
+
 	public function test_plugin_compatibility_uses_central_data_and_keeps_filter_contract(): void {
 		WpEnv::$site_transients[ Compatibility_API_Client::CACHE_KEY ] = 'snapshot';
 		WpEnv::$site_options[ Compatibility_API_Client::SNAPSHOT_OPTION ] = array(

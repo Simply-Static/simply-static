@@ -125,7 +125,14 @@ class Diagnostic {
 		$this->incompatible_plugins = apply_filters( 'ss_incompatible_plugins', $this->get_incompatible_plugins() );
 
 		foreach ( $activated_plugins as $plugin ) {
-			if ( in_array( $plugin['TextDomain'], $this->incompatible_plugins ) ) {
+			// Integrations can report their effective compatibility on this site.
+			$check = apply_filters( 'ss_diagnostic_plugin_check_' . $plugin['TextDomain'], null );
+			if ( is_array( $check ) && isset( $check['test'] ) ) {
+				$this->checks[ $sections['plugins'] ][ $plugin['Name'] ] = $check;
+				if ( ! $check['test'] ) {
+					++$plugin_count;
+				}
+			} elseif ( in_array( $plugin['TextDomain'], $this->incompatible_plugins, true ) ) {
 				$this->checks[ $sections['plugins'] ][ $plugin['Name'] ] = $this->is_incompatible_plugin( $plugin );
 				$plugin_count ++;
 			}
@@ -398,7 +405,6 @@ class Diagnostic {
 			'wp-job-manager',
 			'learnpress',
 			'sg-security',
-			'burst-statistics',
 			'ajax-load-more',
 			'wp-statistics',
 			'wp-slimstat',
@@ -422,11 +428,8 @@ class Diagnostic {
 		];
 
 		if ( ! empty( $whitelist_plugins ) && is_array( $whitelist_plugins ) ) {
-			// Remove whitelisted plugins from incompatible plugins array.
-			foreach ( $whitelist_plugins as $plugin ) {
-				$key = array_search( $plugin, $incompatible_plugins );
-				unset( $incompatible_plugins[ $key ] );
-			}
+			// A saved exception can outlive a plugin's entry on the incompatible list.
+			$incompatible_plugins = array_diff( $incompatible_plugins, $whitelist_plugins );
 		}
 
 		return $incompatible_plugins;

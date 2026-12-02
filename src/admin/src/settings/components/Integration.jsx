@@ -6,7 +6,8 @@ import { useState } from '@wordpress/element';
 const { __ } = wp.i18n;
 
 const brandedIntegrations = new Set( [
-    'aio-seo', 'beaver-builder', 'bricks-builder', 'complianz', 'cookieyes', 'divi', 'elementor', 'nsg-seo-generator', 'oxygen-builder',
+    'aio-seo', 'beaver-builder', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
+    'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
     'rank-math', 'search-and-filter', 'seopress', 'the-events-calendar', 'yoast',
 ] );
 
@@ -46,7 +47,7 @@ export default function Integration( { integration, settings, toggleIntegration 
         <div className="ss-integration-action">
             { requiresStudio && <ProductTags products="studio" /> }
             { !canRun && !requiresStudio && <small>{ integration.always_active ? __( 'Not detected', 'simply-static' ) : __( 'Missing plugin', 'simply-static' ) }</small> }
-            { !canUse && !requiresStudio && <ProductTags products="both" /> }
+            { !canUse && !requiresStudio && <ProductTags products={ integration.products || 'both' } /> }
             { canRun && canUse && integration.always_active && <small>{ integration.active ? __( 'Active automatically', 'simply-static' ) : __( 'Inactive', 'simply-static' ) }</small> }
             { canRun && canUse && !integration.always_active && <ToggleControl
                 aria-label={ name || id }

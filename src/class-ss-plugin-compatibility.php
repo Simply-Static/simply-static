@@ -69,6 +69,38 @@ class Plugin_Compatibility {
 	}
 
 	/**
+	 * Register the catalog record and installed-plugin check for a Headless analytics provider.
+	 */
+	public static function register_headless_analytics( $slug, $name, $description, $is_enabled ) {
+		add_filter( 'ss_diagnostic_plugin_check_' . $slug, static function () use ( $name, $is_enabled ) {
+			return array(
+				'test'        => (bool) $is_enabled(),
+				'description' => sprintf( __( 'The %s integration is enabled for static pages.', 'simply-static' ), $name ),
+				'error'       => sprintf( __( '%s is compatible with Simply Static Pro. To track static pages, install a supported plugin version and enable its Headless integration.', 'simply-static' ), $name ),
+			);
+		} );
+		add_filter( 'ss_compatible_plugins', static function ( $plugins ) use ( $slug, $name, $description ) {
+			$plugins = is_array( $plugins ) ? $plugins : array();
+			$record  = array(
+				'slug'                => $slug,
+				'name'                => $name,
+				'status'              => 'compatible_with_config',
+				'config_notes'        => $description,
+				'recommended_product' => 'pro',
+				'wporg'               => true,
+			);
+			foreach ( $plugins as $key => $plugin ) {
+				if ( ( $plugin['slug'] ?? '' ) === $slug ) {
+					$plugins[ $key ] = array_merge( $plugin, $record );
+					return $plugins;
+				}
+			}
+			$plugins[] = $record;
+			return $plugins;
+		} );
+	}
+
+	/**
 	 * Get list of Simply Static plugins.
 	 *
 	 * @return array List of Simply Static plugins.
@@ -99,7 +131,7 @@ class Plugin_Compatibility {
 	}
 
 	/** Look up a label without expanding thousands of records into full plugin cards. */
-	private function get_compatibility_label( $slug ) {
+	private function get_compatibility_label( $slug, $text_domain = '' ) {
 		if ( null === $this->statuses ) {
 			$this->statuses = array();
 			foreach ( $this->get_records() as $record ) {
@@ -109,7 +141,7 @@ class Plugin_Compatibility {
 			}
 		}
 
-		switch ( $this->statuses[ $slug ] ?? '' ) {
+		switch ( $this->statuses[ $slug ] ?? $this->statuses[ $text_domain ] ?? '' ) {
 			case 'fully_compatible':
 				return __( 'Compatible with Simply Static', 'simply-static' );
 			case 'compatible_with_config':
@@ -268,7 +300,8 @@ class Plugin_Compatibility {
 			$slug  = isset( $parts[1] ) ? $parts[0] : basename( $plugin_file, '.php' );
 		}
 
-		$label = $this->get_compatibility_label( $slug );
+		// A premium edition may share its free edition's text domain.
+		$label = $this->get_compatibility_label( $slug, $plugin_data['TextDomain'] ?? '' );
 		if ( '' !== $label ) {
 			$plugin_meta[] = esc_html( $label );
 		}
