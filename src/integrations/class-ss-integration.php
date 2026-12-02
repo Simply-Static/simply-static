@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 abstract class Integration {
 
+	private const HEADLESS_ANALYTICS = array( 'koko-analytics', 'independent-analytics', 'burst-statistics' );
+
 	/**
 	 * Integration Name.
 	 * @var string
@@ -61,6 +63,10 @@ abstract class Integration {
 	 * @return void
 	 */
 	public function load() {
+		// Catalog and Diagnostics use the selected Free placeholder or live Pro implementation.
+		if ( in_array( $this->id, self::HEADLESS_ANALYTICS, true ) ) {
+			Plugin_Compatibility::register_headless_analytics( $this->id, $this->name, $this->description, [ $this, 'is_enabled' ] );
+		}
 		if ( ! $this->is_enabled() ) {
 			return;
 		}
@@ -320,7 +326,7 @@ abstract class Integration {
         $category = 'static';
         if ( in_array( $this->id, array( 'ss-uam', 'ss-adminbar', 'environments', 'ss-command-center', 'markdown', 'abilities-api', 'multisite', 'static-snapshot' ), true ) ) {
             $category = 'core';
-        } elseif ( in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'bricks' ), true ) ) {
+        } elseif ( in_array( $this->id, self::HEADLESS_ANALYTICS, true ) || in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'bricks' ), true ) ) {
             $category = 'headless';
         }
 
