@@ -138,6 +138,22 @@ namespace Simply_Static\Tests\Unit {
 			}
 		}
 
+		public function test_catalog_lists_branded_automatic_integrations_and_hides_delay_even_when_enabled(): void {
+			$this->requireSource( 'src/class-ss-integrations.php' );
+			$registry = new Integrations();
+			$registry->includes();
+			$classes = $registry->get_integrations();
+			foreach ( array( 'github', 'shortpixel' ) as $id ) {
+				$item = ( new $classes[ $id ]() )->js_object();
+				self::assertTrue( $item['always_active'] );
+				self::assertFalse( $item['hidden'] );
+			}
+			add_filter( 'simply_static_integration_delay_enabled', '__return_true' );
+			$item = ( new $classes['delay']() )->js_object();
+			self::assertTrue( $item['active'] );
+			self::assertTrue( $item['hidden'] );
+		}
+
 		public function automaticBuilders(): array {
 			return array(
 				array( 'beaver-builder', 'Beaver Builder', 'FL_BUILDER_VERSION' ),

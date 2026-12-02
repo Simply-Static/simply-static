@@ -92,7 +92,7 @@ function PendingChanges( { changes, reviewChanges } ) {
 
 export default function Generate( { changes, reviewChanges } ) {
     const [ counts, setCounts ] = useState( null );
-    const [ filters, setFilters ] = useState( { errorsOnly: false, search: '' } );
+    const [ filters, setFilters ] = useState( { status: '', fileType: '', search: '' } );
     const exportHeading = useRef( null );
     if ( options.is_network ) return <div className="ss-panel ss-data-table ss-network-sites"><Sites /></div>;
 
@@ -100,8 +100,9 @@ export default function Generate( { changes, reviewChanges } ) {
     const showChanges = options.can_manage_settings !== false;
     const showLogs = options.can_view_activity_log;
     const showDiagnostics = options.can_view_diagnostics && ( !options.allowed_pages || options.allowed_pages.includes( '/diagnostics' ) );
+    const isFiltered = !!( filters.status || filters.fileType || filters.search );
     function reviewErrors() {
-        setFilters( { errorsOnly: true, search: '' } );
+        setFilters( { status: 'errors', fileType: '', search: '' } );
         exportHeading.current?.focus();
         exportHeading.current?.scrollIntoView?.( { block: 'nearest' } );
     }
@@ -124,7 +125,20 @@ export default function Generate( { changes, reviewChanges } ) {
             <div className="ss-widget-header">
                 <h2 id="ss-export-heading" tabIndex={ -1 } ref={ exportHeading }><StudioIcon name="link" />{ __( 'Export Log', 'simply-static' ) }</h2>
                 { counts && <div className="ss-overview-caption">
-                    <span>{ sprintf( _n( '%d URL', '%d URLs', counts.total, 'simply-static' ), counts.total ) }</span>
+                    { isFiltered && <button type="button" onClick={ () => {
+                        setFilters( { status: '', fileType: '', search: '' } );
+                        exportHeading.current?.focus();
+                    } }>
+                        { __( 'Clear filters', 'simply-static' ) }
+                    </button> }
+                    <span>{ isFiltered && counts.matching !== counts.total
+                        ? sprintf(
+                            /* translators: 1: number of matching URLs, 2: total URLs. */
+                            _n( '%1$s of %2$s URL', '%1$s of %2$s URLs', counts.total, 'simply-static' ),
+                            counts.matching.toLocaleString(), counts.total.toLocaleString()
+                        )
+                        : sprintf( _n( '%s URL', '%s URLs', counts.total, 'simply-static' ), counts.total.toLocaleString() )
+                    }</span>
                     { counts.errors > 0 && <button type="button" onClick={ reviewErrors }>
                         { sprintf( _n( 'Review %d HTTP error', 'Review %d HTTP errors', counts.errors, 'simply-static' ), counts.errors ) } <StudioIcon name="next" />
                     </button> }

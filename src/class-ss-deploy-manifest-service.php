@@ -1113,7 +1113,7 @@ class Deploy_Manifest_Service {
 	 * @return bool
 	 */
 	protected function is_sitemap_path( $path ) {
-		return (bool) preg_match( '#(^|/)sitemap[^/]*\.xml$#i', (string) $path );
+		return (bool) preg_match( '#' . Page::SITEMAP_PATH_PATTERN . '#i', (string) $path );
 	}
 
 	/**
@@ -1126,8 +1126,7 @@ class Deploy_Manifest_Service {
 	protected function is_root_path( $path ) {
 		$path = ltrim( (string) $path, '/' );
 
-		return (bool) preg_match( '#^(robots|llms|ads|security|humans)\.txt$#i', $path )
-			|| (bool) preg_match( '#^\.well-known/#i', $path );
+		return (bool) preg_match( '#' . Page::ROOT_PATH_PATTERN . '#i', $path );
 	}
 
 	/**

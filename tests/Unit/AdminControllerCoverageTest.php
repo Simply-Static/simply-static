@@ -41,7 +41,7 @@ final class AdminControllerWpdb {
 	/** @return array<int,array<string,mixed>> */
 	public function get_results( string $query, $output = null ): array {
 		$this->queries[] = $query;
-		if ( false !== strpos( $query, 'LEFT(http_status_code, 1)' ) ) {
+		if ( false !== strpos( $query, 'GROUP BY COALESCE(http_status_code, 0)' ) ) {
 			return $this->status_rows;
 		}
 
@@ -460,7 +460,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 			/** @var int[] */
 			public $activity_blog_ids = array();
 
-			/** @var array<int,array{int,int,int,string,bool}> */
+			/** @var array<int,array{int,int,int,string,bool,string,string}> */
 			public $export_calls = array();
 
 			/** @param mixed $job */
@@ -473,8 +473,8 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				return array( 'fetch' => array( 'message' => 'Ready', 'datetime' => 'Now' ) );
 			}
 
-			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false ) {
-				$this->export_calls[] = array( $per_page, $current_page, $blog_id, $search, $errors_only );
+			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false, $status = '', $file_type = '' ) {
+				$this->export_calls[] = array( $per_page, $current_page, $blog_id, $search, $errors_only, $status, $file_type );
 				return array( 'static_pages' => array(), 'total_static_pages' => 0 );
 			}
 
@@ -499,6 +499,8 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				array(
 					'blog_id'     => '-3',
 					'errors_only' => '1',
+					'status'      => '404',
+					'file_type'   => 'asset',
 					'per_page'    => 9999,
 					'page'        => 0,
 					'search'      => "<b> needle </b>\nvalue",
@@ -507,12 +509,12 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		);
 		self::assertInstanceOf( \WP_REST_Response::class, $export_response );
 		$export = $export_response->get_data();
-		self::assertSame( array( 200, 1, 3, 'needle value', true ), $plugin->export_calls[0] );
+		self::assertSame( array( 200, 1, 3, 'needle value', true, '404', 'asset' ), $plugin->export_calls[0] );
 		self::assertSame( 200, $export['status'] ?? null );
 		self::assertSame( array(), $export['data']['static_pages'] ?? null );
 
 		$this->rest->get_export_log( new \WP_REST_Request() );
-		self::assertSame( array( 25, 1, 0, '', false ), $plugin->export_calls[1] );
+		self::assertSame( array( 25, 1, 0, '', false, '', '' ), $plugin->export_calls[1] );
 	}
 
 	/**
@@ -542,7 +544,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				throw new \RuntimeException( 'Activity log failed.' );
 			}
 
-			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false ) {
+			public function get_export_log( $per_page, $current_page = 1, $blog_id = 0, $search = '', $errors_only = false, $status = '', $file_type = '' ) {
 				throw new \RuntimeException( 'Export log failed.' );
 			}
 
@@ -626,6 +628,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		$this->wpdb->page_rows = array(
 			array(
 				'id'               => 41,
+				'export_file_type' => 'page',
 				'found_on_id'      => null,
 				'url'              => 'https://example.test/exported/?item=1',
 				'http_status_code' => 200,
@@ -639,8 +642,9 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 			),
 		);
 		$this->wpdb->status_rows = array(
-			array( 'status' => '2', 'count' => 400 ),
-			array( 'status' => '5', 'count' => 1 ),
+			array( 'status' => '200', 'count' => 395 ),
+			array( 'status' => '204', 'count' => 5 ),
+			array( 'status' => '500', 'count' => 1 ),
 		);
 		$this->wpdb->count_value = 401;
 
@@ -648,6 +652,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 
 		self::assertSame( 401, $log['total_static_pages'] );
 		self::assertSame( 3.0, $log['total_pages'] );
+		self::assertSame( array( 200 => 395, 204 => 5, 500 => 1 ), $log['status_counts'] );
 		self::assertSame( 400, $log['status_codes']['2'] );
 		self::assertSame( 1, $log['status_codes']['5'] );
 		self::assertSame(
@@ -656,6 +661,7 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 				'url'         => 'https://example.test/exported/?item=1',
 				'processable' => true,
 				'code'        => 200,
+				'file_type'   => 'page',
 				'notes'       => '<strong>Kept</strong><span>Note</span>',
 				'error'       => 'Error detail',
 			),
@@ -680,13 +686,17 @@ final class AdminControllerCoverageTest extends UnitTestCase {
 		$this->setPluginProperty( $plugin, 'options', Options::reinstance() );
 		$this->setPluginProperty( $plugin, 'archive_creation_job', new \stdClass() );
 
-		$plugin->get_export_log( 25, 2, 0, '', true );
+		$plugin->get_export_log( 25, 2, 0, 'needle', false, '404', 'asset' );
 
 		$build_queries = array_values( preg_grep( '/build_id\s*=\s*[\x27]?17/', $this->wpdb->queries ) );
 		self::assertCount( 3, $build_queries );
 		self::assertStringContainsString( 'GROUP BY', $build_queries[0] );
 		self::assertStringNotContainsString( 'BETWEEN', $build_queries[0] );
-		self::assertStringContainsString( 'BETWEEN 400 AND 599', $build_queries[1] );
+		foreach ( array_slice( $build_queries, 1 ) as $filtered_query ) {
+			self::assertMatchesRegularExpression( "/http_status_code = '?404'?/", $filtered_query );
+			self::assertStringContainsString( "END = 'asset'", $filtered_query );
+			self::assertStringContainsString( 'url LIKE', $filtered_query );
+		}
 		self::assertStringContainsString( 'LIMIT 25 OFFSET 25', $build_queries[2] );
 	}
 

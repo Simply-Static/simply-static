@@ -293,6 +293,10 @@ class Admin_Rest {
 			'methods'             => 'GET',
 			'callback'            => [ $this, 'get_export_log' ],
 			'permission_callback' => [ $this, 'can_view_activity_log_for_request' ],
+			'args'                => array(
+				'status'    => array( 'type' => 'string', 'pattern' => '^(|errors|0|[1-5][0-9]{2})$' ),
+				'file_type' => array( 'type' => 'string', 'enum' => array_merge( array( '' ), Page::EXPORT_FILE_TYPES ) ),
+			),
 		) );
 
         register_rest_route( 'simplystatic/v1', '/exports', array(
@@ -1855,9 +1859,11 @@ class Admin_Rest {
 		$per_page   = ! empty( $params['per_page'] ) ? min( 200, max( 1, absint( $params['per_page'] ) ) ) : 25;
 
 		$errors_only = in_array( $params['errors_only'] ?? false, array( true, 1, '1' ), true );
+		$status      = sanitize_text_field( $params['status'] ?? '' );
+		$file_type   = sanitize_key( $params['file_type'] ?? '' );
 
-		return $this->run_in_blog_context( $blog_id, function () use ( $per_page, $page, $blog_id, $search, $errors_only ) {
-			$export_log = Plugin::instance()->get_export_log( $per_page, $page, $blog_id, $search, $errors_only );
+		return $this->run_in_blog_context( $blog_id, function () use ( $per_page, $page, $blog_id, $search, $errors_only, $status, $file_type ) {
+			$export_log = Plugin::instance()->get_export_log( $per_page, $page, $blog_id, $search, $errors_only, $status, $file_type );
 
 			return rest_ensure_response( array( 'status' => 200, 'data' => $export_log ) );
 		} );

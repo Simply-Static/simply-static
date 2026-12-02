@@ -1,7 +1,7 @@
 global.wp = { i18n: {
     __: text => text,
     _n: ( one, many, count ) => count === 1 ? one : many,
-    sprintf: ( text, count ) => text.replace( '%d', count ),
+    sprintf: ( text, ...args ) => text.replace( /%([12])\$s|%[ds]/g, ( _, slot ) => args[ slot ? Number( slot ) - 1 : 0 ] ),
 } };
 
 jest.mock( '../components/Sites', () => () => <p>Network sites</p> );
@@ -9,10 +9,10 @@ jest.mock( '../components/OperationsMode', () => () => null );
 jest.mock( '../components/ActivityLog', () => () => <p>Setting up</p> );
 jest.mock( '../components/ExportLog', () => ( { filters, setFilters, onCounts } ) => {
     const { useEffect } = require( '@wordpress/element' );
-    useEffect( () => { onCounts( { total: 32, errors: 2 } ); }, [ onCounts ] );
+    useEffect( () => { onCounts( { total: 32, errors: 2, matching: filters.status ? 2 : 32 } ); }, [ filters, onCounts ] );
     return <div>
         <input aria-label="Search URLs" value={ filters.search } onChange={ event => setFilters( { ...filters, search: event.target.value } ) } />
-        <span>{ filters.errorsOnly ? 'Error URLs' : 'All URLs' }</span>
+        <span>{ filters.status === 'errors' ? 'Error URLs' : 'All URLs' }</span>
     </div>;
 } );
 
@@ -46,7 +46,10 @@ it( 'opens both logs and connects the summary cards to the changes and error vie
     fireEvent.click( screen.getByRole( 'button', { name: 'Review 2 HTTP errors' } ) );
     expect( search.value ).toBe( '' );
     expect( screen.getByText( 'Error URLs' ) ).not.toBeNull();
+    expect( screen.getByText( '2 of 32 URLs' ) ).not.toBeNull();
     expect( document.activeElement ).toBe( screen.getByRole( 'heading', { name: 'Export Log' } ) );
+    fireEvent.click( screen.getByRole( 'button', { name: 'Clear filters' } ) );
+    expect( screen.getByText( '32 URLs' ) ).not.toBeNull();
 } );
 
 it( 'shows logs to a log-only role and hides push and settings data', () => {

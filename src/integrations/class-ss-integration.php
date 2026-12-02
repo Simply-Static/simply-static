@@ -329,6 +329,8 @@ abstract class Integration {
         } elseif ( in_array( $this->id, self::HEADLESS_ANALYTICS, true ) || in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'bricks' ), true ) ) {
             $category = 'headless';
         }
+        // Free and Pro register different automatic implementations of these public integrations.
+        $hidden = $this->hidden ?? ( $this->always_active && ! in_array( $this->id, array( 'github', 'shortpixel' ), true ) );
 
         return [
             'category'      => apply_filters( 'ss_integration_category', $category, $this->id ),
@@ -339,7 +341,7 @@ abstract class Integration {
             'pro'           => $this->is_pro(),
             'can_run'       => $this->dependency_active(),
             'always_active' => $this->always_active,
-            'hidden'        => $this->hidden ?? $this->always_active,
+            'hidden'        => $hidden,
             'requires_ui_reload' => (bool) $this->requires_ui_reload,
         ];
     }

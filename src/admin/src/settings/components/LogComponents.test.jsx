@@ -60,7 +60,7 @@ jest.mock( 'react-data-table-component', () => {
 					React.createElement(
 						'div',
 						{ 'data-testid': `url-${ index }` },
-						urlColumn.selector( row )
+						urlColumn.cell( row )
 					),
 					React.createElement(
 						'div',
@@ -107,7 +107,7 @@ const ExportLogTable = require( './ExportLog' ).default;
 const { useState } = require( '@wordpress/element' );
 const captureCounts = jest.fn();
 function ExportLog() {
-	const [ filters, setFilters ] = useState( { search: '', errorsOnly: false } );
+	const [ filters, setFilters ] = useState( { search: '', status: '', fileType: '' } );
 	return <ExportLogTable filters={ filters } setFilters={ setFilters } onCounts={ captureCounts } />;
 }
 
@@ -366,15 +366,33 @@ describe( 'ExportLog', () => {
 			data: { static_pages: [], total_static_pages: 2, status_codes: { 2: '17', 4: '1', 5: '1' } },
 		} );
 		const { rerender } = renderWithContext( <ExportLog />, exportContext );
-		await waitFor( () => expect( captureCounts ).toHaveBeenCalledWith( { total: 19, errors: 2 } ) );
+		await waitFor( () => expect( captureCounts ).toHaveBeenCalledWith( { total: 19, errors: 2, matching: 2 } ) );
 		apiFetch.mockClear();
 		rerender( <SettingsContext.Provider value={ { ...exportContext, lastExportEnd: '2026-11-28 09:35:00' } }>
 			<ExportLog />
 		</SettingsContext.Provider> );
 		await waitFor( () => expect( apiFetch ).toHaveBeenCalledTimes( 1 ) );
-		fireEvent.click( screen.getByLabelText( 'HTTP errors only' ) );
-		await waitFor( () => expect( apiFetch.mock.lastCall[ 0 ].path ).toMatch( /errors_only=1/ ) );
-		expect( captureCounts ).toHaveBeenLastCalledWith( { total: 19, errors: 2 } );
+		fireEvent.change( screen.getByRole( 'combobox', { name: 'HTTP status' } ), { target: { value: 'errors' } } );
+		await waitFor( () => expect( apiFetch.mock.lastCall[ 0 ].path ).toMatch( /status=errors/ ) );
+		expect( captureCounts ).toHaveBeenLastCalledWith( { total: 19, errors: 2, matching: 2 } );
+	} );
+
+	it( 'combines status, file type and search across paginated requests', async () => {
+		apiFetch.mockResolvedValue( { data: { static_pages: [], total_static_pages: 56,
+			status_codes: { 2: 54, 4: 2 }, status_counts: { 200: 54, 404: 2 } } } );
+		renderWithContext( <ExportLog />, exportContext );
+		await screen.findByRole( 'option', { name: '404 (2)' } );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show 50' } ) );
+		fireEvent.change( screen.getByLabelText( 'HTTP status' ), { target: { value: '404' } } );
+		fireEvent.change( screen.getByLabelText( 'File type' ), { target: { value: 'asset' } } );
+		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'icons/' } } );
+		await waitFor( () => {
+			const params = new URL( apiFetch.mock.lastCall[ 0 ].path, 'https://example.test' ).searchParams;
+			expect( Object.fromEntries( params ) ).toMatchObject( {
+				page: '1', per_page: '50', search: 'icons/', status: '404', file_type: 'asset',
+			} );
+		} );
+		expect( captureCounts ).toHaveBeenLastCalledWith( { total: 56, errors: 2, matching: 56 } );
 	} );
 
 	it( 'renders notes inertly and links only safe HTTP URLs', async () => {
