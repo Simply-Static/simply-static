@@ -1,15 +1,9 @@
 import ProductTags from './ProductTags';
 import StudioIcon from './StudioIcon';
-import { ToggleControl } from '@wordpress/components';
-import { useState } from '@wordpress/element';
+import { Popover, ToggleControl } from '@wordpress/components';
+import { useEffect, useState } from '@wordpress/element';
 
 const { __ } = wp.i18n;
-
-const siteModes = new Map( [
-    [ 'static', { label: __( 'Static', 'simply-static' ), hint: __( 'Visitors can use the exported site while WordPress is offline.', 'simply-static' ) } ],
-    [ 'headless', { label: __( 'Headless', 'simply-static' ), hint: __( 'Requires WordPress to stay online for visitor requests.', 'simply-static' ) } ],
-    [ 'both', { label: __( 'Static + Headless', 'simply-static' ), hint: __( 'Works on a static site and can also use live WordPress features.', 'simply-static' ) } ],
-] );
 
 const brandedIntegrations = new Set( [
     'aio-seo', 'beaver-builder', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
@@ -38,6 +32,37 @@ function IntegrationMark( { id } ) {
             ? <img src={ options.integration_logos_url + '/' + brand + '.png' } alt=""
                 width="32" height="32" loading="lazy" onError={ () => setFailed( true ) } />
             : <StudioIcon name={ featureIcons.get( id ) || 'settings' } /> }
+    </span>;
+}
+
+function HeadlessBadge( { id } ) {
+    const [ anchor, setAnchor ] = useState( null );
+    const tooltipId = 'ss-headless-help-' + id;
+    const show = event => setAnchor( event.currentTarget );
+    const hide = () => setAnchor( null );
+
+    useEffect( () => {
+        if ( !anchor ) return;
+        const dismiss = event => { if ( event.key === 'Escape' ) setAnchor( null ); };
+        const ownerDocument = anchor.ownerDocument;
+        ownerDocument.addEventListener( 'keydown', dismiss );
+        return () => ownerDocument.removeEventListener( 'keydown', dismiss );
+    }, [ anchor ] );
+
+    return <span onPointerLeave={ event => {
+        if ( event.pointerType !== 'touch' && anchor !== anchor?.ownerDocument.activeElement ) hide();
+    } }>
+        <button type="button" className="ss-integration-mode" aria-describedby={ anchor ? tooltipId : undefined }
+            onPointerEnter={ event => { if ( event.pointerType !== 'touch' ) show( event ); } }
+            onFocus={ show } onBlur={ hide } onClick={ show }>
+            { __( 'Headless', 'simply-static' ) } <StudioIcon name="help" />
+        </button>
+        { anchor && <Popover anchor={ anchor } placement="top" offset={ 0 } shift resize={ false }
+            focusOnMount={ false } animate={ false } variant="unstyled" onClose={ hide }>
+            <div id={ tooltipId } role="tooltip" className="ss-headless-tooltip">
+                { __( 'WordPress must stay online and reachable for this integration to work on your static site.', 'simply-static' ) }
+            </div>
+        </Popover> }
     </span>;
 }
 
@@ -78,13 +103,13 @@ function IntegrationAction( { integration, settings, toggleIntegration } ) {
 
 export default function Integration( { integration, settings, toggleIntegration } ) {
     const { id, name, description } = integration;
-    const mode = siteModes.get( integration.site_mode || integration.category );
+    const headlessOnly = integration.category !== 'forms' && ( integration.site_mode || integration.category ) === 'headless';
     return <article className="ss-integration">
         <IntegrationMark id={ id } />
         <div className="ss-integration-description">
             <div className="ss-integration-title">
                 <h3>{ name || id }</h3>
-                { mode && <span className="ss-integration-mode" title={ mode.hint }>{ mode.label }</span> }
+                { headlessOnly && <HeadlessBadge id={ id } /> }
             </div>
             { description && <p>{ description }</p> }
         </div>
