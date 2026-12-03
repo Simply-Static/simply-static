@@ -94,7 +94,7 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 			self::assertTrue( $integration->is_pro() );
 			self::assertFalse( $integration->can_run() );
 			$card = $integration->js_object();
-			self::assertSame( 'sureforms' === $id ? 'headless' : 'static', $card['site_mode'] );
+			self::assertSame( 'sureforms' === $id ? 'both' : 'static', $card['site_mode'] );
 			self::assertNotEmpty( $card['description'] );
 		}
 	}
@@ -111,12 +111,11 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 		self::assertSame( array( 'oxygen-forms', 'wpforms', 'ws-form' ), array_keys( array_filter( $cards, static function ( $card ) {
 			return $card['can_run'];
 		} ) ) );
-		$embed_and_webhook = array( 'contact-form-7', 'fluentform', 'forminator', 'gravityforms', 'ninja-forms', 'wpforms' );
-		foreach ( $cards as $id => $card ) {
+		foreach ( $cards as $card ) {
 			self::assertTrue( $card['pro'] );
 			self::assertSame( 'forms', $card['category'] );
 			self::assertNotEmpty( $card['description'] );
-			self::assertSame( in_array( $id, $embed_and_webhook, true ) ? 'both' : 'static', $card['site_mode'] );
+			self::assertSame( 'both', $card['site_mode'] );
 		}
 	}
 

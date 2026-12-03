@@ -2851,8 +2851,8 @@
             "Subdirectory path": [
                 "Pfad zum Unterverzeichnis"
             ],
-            "These integrations need WordPress to stay online to handle requests from visitors.": [
-                "F\u00fcr diese Integrationen muss WordPress online bleiben, um Anfragen von Besuchern zu verarbeiten."
+            "WordPress must stay online and reachable for this integration to work on your static site.": [
+                "Damit diese Integration auf deiner statischen Website funktioniert, muss WordPress online und erreichbar bleiben."
             ],
             "This site uses a legacy offline format. Choose a link format to update these settings.": [
                 "Diese Website verwendet ein fr\u00fcheres Offline-Format. W\u00e4hle ein Linkformat, um diese Einstellungen zu aktualisieren."

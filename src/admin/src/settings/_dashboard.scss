@@ -411,14 +411,20 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-integration-description { min-width: 0; overflow-wrap: anywhere; }
   .ss-integration-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .ss-integration-mode {
+    display: inline-flex; align-items: center; gap: 4px; cursor: help; font-family: inherit;
     padding: 2px 7px; border: 1px solid var(--ss-border); border-radius: 999px;
     background: #f5f6f8; color: var(--ss-muted); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+    .ss-icon { width: 12px; height: 12px; }
   }
   h3 { margin: 0; font-size: 15px; }
   p { margin: 3px 0 0; color: var(--ss-muted); }
   .ss-integration-action { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
   .ss-integration-action .components-toggle-control { margin: 0; }
   small { color: var(--ss-muted); }
+}
+.ss-headless-tooltip {
+  box-sizing: border-box; width: min(250px, calc(100vw - 24px)); padding: 8px 10px; border-radius: 4px;
+  background: #1e293b; color: #fff; font-size: 13px; line-height: 1.45;
 }
 #ss-integration-search {
   width: min(360px, 100%);

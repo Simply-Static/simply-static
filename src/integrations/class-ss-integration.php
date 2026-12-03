@@ -331,10 +331,11 @@ abstract class Integration {
         } elseif ( in_array( $this->id, self::HEADLESS_ANALYTICS, true ) || in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'bricks' ), true ) ) {
             $category = 'headless';
         }
-        $site_mode = 'headless' === $category || 'sureforms' === $this->id ? 'headless' : 'static';
+        $site_mode = 'headless' === $category ? 'headless' : 'static';
         $category  = apply_filters( 'ss_integration_category', $category, $this->id );
-        // Extensions using the original Static or Headless category also set the badge.
-        if ( in_array( $category, array( 'static', 'headless' ), true ) ) {
+        if ( 'forms' === $category ) {
+            $site_mode = 'both';
+        } elseif ( in_array( $category, array( 'static', 'headless' ), true ) ) {
             $site_mode = $category;
         }
         // Free and Pro register different automatic implementations of these public integrations.

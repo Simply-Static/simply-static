@@ -1048,10 +1048,6 @@ msgstr ""
 msgid "Last modified"
 msgstr ""
 
-#: src/integrations/class-ss-adminbar-integration.php:17
-msgid "Admin Bar (Core)"
-msgstr ""
-
 #: src/integrations/class-ss-adminbar-integration.php:18
 msgid "Adds an admin bar integration for Simply Static to see the current status of static exports."
 msgstr ""
@@ -1257,7 +1253,7 @@ msgid "Input Width"
 msgstr ""
 
 #: src/integrations/pro/class-ss-command-center-integration.php:9
-msgid "Command Center (Core)"
+msgid "Command Center"
 msgstr ""
 
 #: src/integrations/pro/class-ss-command-center-integration.php:10
@@ -1273,7 +1269,7 @@ msgid "Integrates Complianz Cookie banner to work on the static site."
 msgstr ""
 
 #: src/integrations/pro/class-ss-environments-integration.php:9
-msgid "Environments (Core)"
+msgid "Environments"
 msgstr ""
 
 #: src/integrations/pro/class-ss-environments-integration.php:10
@@ -1285,7 +1281,7 @@ msgid "Used when deploying exported sites to GitHub."
 msgstr ""
 
 #: src/integrations/pro/class-ss-markdown-integration.php:9
-msgid "Markdown (Core)"
+msgid "Markdown"
 msgstr ""
 
 #: src/integrations/pro/class-ss-markdown-integration.php:10
@@ -1301,7 +1297,7 @@ msgid "Supports WPML, Polylang, TranslatePress and GTranslate on static sites."
 msgstr ""
 
 #: src/integrations/pro/class-ss-multisite-integration.php:13
-msgid "Multisite (Core)"
+msgid "Multisite"
 msgstr ""
 
 #: src/integrations/pro/class-ss-multisite-integration.php:14
@@ -1349,7 +1345,7 @@ msgid "Support for events, archives, and assets from The Events Calendar. Requir
 msgstr ""
 
 #: src/integrations/pro/class-ss-uam-integration.php:13
-msgid "User Access Management (Core)"
+msgid "User Access Management"
 msgstr ""
 
 #: src/integrations/pro/class-ss-uam-integration.php:14
@@ -4197,6 +4193,7 @@ msgstr ""
 msgid "Features"
 msgstr ""
 
+#: src/integrations/class-ss-adminbar-integration.php:17
 #: src/admin/src/settings/pages/UAMSettings.jsx:216
 msgid "Admin Bar"
 msgstr ""
@@ -5485,8 +5482,8 @@ msgstr ""
 msgid "Integration type"
 msgstr ""
 
-#: src/admin/src/settings/pages/IntegrationsSettings.jsx:42
-msgid "These integrations need WordPress to stay online to handle requests from visitors."
+#: src/admin/src/settings/components/Integration.jsx
+msgid "WordPress must stay online and reachable for this integration to work on your static site."
 msgstr ""
 
 #: src/admin/src/settings/pages/IntegrationsSettings.jsx:49

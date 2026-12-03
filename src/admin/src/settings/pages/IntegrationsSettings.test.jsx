@@ -1,4 +1,7 @@
-jest.mock( '@wordpress/components', () => ( { ToggleControl: () => <input type="checkbox" /> } ) );
+jest.mock( '@wordpress/components', () => ( {
+    ToggleControl: () => <input type="checkbox" />,
+    Popover: ( { children } ) => children,
+} ) );
 jest.mock( '../components/SaveSettingsButton', () => () => null );
 jest.mock( '../context/SettingsContext', () => ( { SettingsContext: require( 'react' ).createContext( {} ) } ) );
 
@@ -31,7 +34,7 @@ it( 'lists searchable automatic builders and shows their status independently of
     ] );
 } );
 
-it( 'groups cards by category, displays site modes as badges and uses the shared Forms setting', () => {
+it( 'groups cards by category, flags only headless-only non-form integrations and uses the shared Forms setting', () => {
     const { fireEvent } = require( '@testing-library/react' );
     const form = { category: 'forms', pro: true };
     global.options = { plan: 'pro', allowed_pages: [ '/forms' ], integration_logos_url: '/logos', integrations: {
@@ -41,7 +44,7 @@ it( 'groups cards by category, displays site modes as badges and uses the shared
         builder: { id: 'elementor', name: 'Elementor', category: 'static' },
         consent: { id: 'termageddon-usercentrics', name: 'Termageddon', category: 'static' },
         analytics: { id: 'koko-analytics', name: 'Koko Analytics', category: 'headless' },
-        extension: { id: 'custom', name: 'Custom extension', category: 'third-party' },
+        extension: { id: 'custom', name: 'Custom extension', category: 'third-party', site_mode: 'headless' },
     } };
     const catalog = useForms => <SettingsContext.Provider value={ { settings: { use_forms: useForms, integrations: [] } } }>
         <IntegrationsSettings />
@@ -50,18 +53,27 @@ it( 'groups cards by category, displays site modes as badges and uses the shared
     const headings = () => screen.getAllByRole( 'heading', { level: 3 } ).map( h => h.textContent );
     expect( headings() ).toEqual( [ 'WPForms', 'SureForms', 'Elementor', 'Yoast', 'Koko Analytics', 'Termageddon', 'Custom extension' ] );
     for ( const label of [ 'Static', 'Headless' ] ) {
-        expect( screen.queryByRole( 'button', { name: label } ) ).toBeNull();
+        expect( within( screen.getByRole( 'group', { name: 'Integration category' } ) ).queryByRole( 'button', { name: label } ) ).toBeNull();
         expect( screen.queryByRole( 'heading', { name: label } ) ).toBeNull();
     }
     expect( screen.queryByRole( 'combobox' ) ).toBeNull();
-    for ( const [ name, badge ] of [ [ 'Koko Analytics', 'Headless' ], [ 'Termageddon', 'Static' ], [ 'WPForms', 'Static + Headless' ], [ 'SureForms', 'Headless' ] ] ) {
-        const card = screen.getByRole( 'heading', { name } ).closest( 'article' );
-        expect( within( card ).getByText( badge ) ).toBeTruthy();
-    }
+    const flaggedNames = () => screen.queryAllByText( 'Headless', { exact: true } ).map( badge =>
+        within( badge.closest( 'article' ) ).getByRole( 'heading' ).textContent );
+    expect( flaggedNames() ).toEqual( [ 'Koko Analytics', 'Custom extension' ] );
+    const badge = within( screen.getByText( 'Koko Analytics' ).closest( 'article' ) ).getByRole( 'button', { name: 'Headless' } );
+    fireEvent.click( badge );
+    const help = screen.getByRole( 'tooltip' );
+    expect( help.textContent ).toContain( 'WordPress must stay online and reachable' );
+    expect( badge.getAttribute( 'aria-describedby' ) ).toBe( help.id );
+    fireEvent.keyDown( document, { key: 'Escape' } );
+    expect( screen.queryByRole( 'tooltip' ) ).toBeNull();
+    expect( screen.queryByText( 'Static', { exact: true } ) ).toBeNull();
+    expect( screen.queryByText( 'Static + Headless', { exact: true } ) ).toBeNull();
     expect( screen.getByText( 'Termageddon' ).closest( 'article' ).querySelector( 'img' ).getAttribute( 'src' ) )
         .toBe( '/logos/termageddon-usercentrics.png' );
     fireEvent.click( screen.getByRole( 'button', { name: 'Forms' } ) );
     expect( headings() ).toEqual( [ 'WPForms', 'SureForms' ] );
+    expect( flaggedNames() ).toEqual( [] );
     expect( screen.getByText( 'Forms disabled' ) ).toBeTruthy();
     expect( screen.getByText( 'Delivers submissions to your webhook.' ) ).toBeTruthy();
     expect( screen.getByText( 'Not detected' ) ).toBeTruthy();

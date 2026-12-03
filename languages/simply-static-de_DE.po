@@ -1040,10 +1040,6 @@ msgstr "Bilder"
 msgid "Last modified"
 msgstr "Zuletzt geändert"
 
-#: src/integrations/class-ss-adminbar-integration.php:17
-msgid "Admin Bar (Core)"
-msgstr "Admin Bar (Core)"
-
 #: src/integrations/class-ss-adminbar-integration.php:18
 msgid "Adds an admin bar integration for Simply Static to see the current status of static exports."
 msgstr "Fügt eine Adminleisten-Integration für Simply Static hinzu, um den aktuellen Status statischer Exporte anzuzeigen."
@@ -1249,8 +1245,8 @@ msgid "Input Width"
 msgstr "Eingabe-Breite"
 
 #: src/integrations/pro/class-ss-command-center-integration.php:9
-msgid "Command Center (Core)"
-msgstr "Command Center (Core)"
+msgid "Command Center"
+msgstr "Command Center"
 
 #: src/integrations/pro/class-ss-command-center-integration.php:10
 msgid "Adds a compact admin-bar widget for quick access. Access Generate, Settings, Diagnostics and Form Submissions directly from the toolbar."
@@ -1265,8 +1261,8 @@ msgid "Integrates Complianz Cookie banner to work on the static site."
 msgstr "Integriert das Complianz-Cookie-Banner, damit es auf der statischen Site funktioniert."
 
 #: src/integrations/pro/class-ss-environments-integration.php:9
-msgid "Environments (Core)"
-msgstr "Umgebungen (Core)"
+msgid "Environments"
+msgstr "Umgebungen"
 
 #: src/integrations/pro/class-ss-environments-integration.php:10
 msgid "Define multiple environments of Simply Static so you can easily change between saved configurations."
@@ -1277,8 +1273,8 @@ msgid "Used when deploying exported sites to GitHub."
 msgstr "Wird für das Deployment exportierter Websites zu GitHub verwendet."
 
 #: src/integrations/pro/class-ss-markdown-integration.php:9
-msgid "Markdown (Core)"
-msgstr "Markdown (Core)"
+msgid "Markdown"
+msgstr "Markdown"
 
 #: src/integrations/pro/class-ss-markdown-integration.php:10
 msgid "Generates Markdown versions of your pages for optimal AI agent accessibility, adds proper meta tags, and ensures your static site follows AI-readability best practices."
@@ -1293,8 +1289,8 @@ msgid "Supports WPML, Polylang, TranslatePress and GTranslate on static sites."
 msgstr "Unterstützt WPML, Polylang, TranslatePress und GTranslate auf statischen Websites."
 
 #: src/integrations/pro/class-ss-multisite-integration.php:13
-msgid "Multisite (Core)"
-msgstr "Multisite (Core)"
+msgid "Multisite"
+msgstr "Multisite"
 
 #: src/integrations/pro/class-ss-multisite-integration.php:14
 msgid "Allows queued multisite exports and management through network dashboard."
@@ -1341,8 +1337,8 @@ msgid "Support for events, archives, and assets from The Events Calendar. Requir
 msgstr "Unterstützung für Veranstaltungen, Archive und Assets aus dem Veranstaltungskalender. Erfordert Simply Static Pro."
 
 #: src/integrations/pro/class-ss-uam-integration.php:13
-msgid "User Access Management (Core)"
-msgstr "User Access Management (Core)"
+msgid "User Access Management"
+msgstr "User Access Management"
 
 #: src/integrations/pro/class-ss-uam-integration.php:14
 msgid "Control access to Simply Static pages, menus, and features by assigning a minimum role."
@@ -4186,6 +4182,7 @@ msgstr "Lege mit einer WordPress-Mindestrolle fest, wer auf Seiten, Menüeinträ
 msgid "Features"
 msgstr "Funktionen"
 
+#: src/integrations/class-ss-adminbar-integration.php:17
 #: src/admin/src/settings/pages/UAMSettings.jsx:216
 msgid "Admin Bar"
 msgstr "Admin-Leiste"
@@ -5474,9 +5471,9 @@ msgstr "Integration suchen …"
 msgid "Integration type"
 msgstr "Integrationstyp"
 
-#: src/admin/src/settings/pages/IntegrationsSettings.jsx:42
-msgid "These integrations need WordPress to stay online to handle requests from visitors."
-msgstr "Für diese Integrationen muss WordPress online bleiben, um Anfragen von Besuchern zu verarbeiten."
+#: src/admin/src/settings/components/Integration.jsx
+msgid "WordPress must stay online and reachable for this integration to work on your static site."
+msgstr "Damit diese Integration auf deiner statischen Website funktioniert, muss WordPress online und erreichbar bleiben."
 
 #: src/admin/src/settings/pages/IntegrationsSettings.jsx:49
 msgid "No integrations found."
