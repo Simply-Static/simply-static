@@ -93,6 +93,9 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 			$integration = new $class();
 			self::assertTrue( $integration->is_pro() );
 			self::assertFalse( $integration->can_run() );
+			$card = $integration->js_object();
+			self::assertSame( 'sureforms' === $id ? 'headless' : 'static', $card['site_mode'] );
+			self::assertNotEmpty( $card['description'] );
 		}
 	}
 
@@ -108,9 +111,12 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 		self::assertSame( array( 'oxygen-forms', 'wpforms', 'ws-form' ), array_keys( array_filter( $cards, static function ( $card ) {
 			return $card['can_run'];
 		} ) ) );
-		foreach ( $cards as $card ) {
+		$embed_and_webhook = array( 'contact-form-7', 'fluentform', 'forminator', 'gravityforms', 'ninja-forms', 'wpforms' );
+		foreach ( $cards as $id => $card ) {
 			self::assertTrue( $card['pro'] );
 			self::assertSame( 'forms', $card['category'] );
+			self::assertNotEmpty( $card['description'] );
+			self::assertSame( in_array( $id, $embed_and_webhook, true ) ? 'both' : 'static', $card['site_mode'] );
 		}
 	}
 
@@ -127,6 +133,7 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 			$integration = new $class();
 			$integration->load();
 			self::assertSame( 'both', $integration->js_object()['products'] );
+			self::assertSame( 'headless', $integration->js_object()['site_mode'] );
 			$check = apply_filters( 'ss_diagnostic_plugin_check_' . $slug, null );
 			self::assertFalse( $check['test'] );
 			self::assertStringContainsString( 'compatible with Simply Static Pro', $check['error'] );

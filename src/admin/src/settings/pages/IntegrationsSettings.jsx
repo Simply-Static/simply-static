@@ -10,17 +10,19 @@ const categories = [
     [ 'forms', __( 'Forms', 'simply-static' ) ],
     [ 'page-builders', __( 'Page Builders', 'simply-static' ) ],
     [ 'seo', __( 'SEO', 'simply-static' ) ],
-    [ 'headless', __( 'Headless', 'simply-static' ) ],
-    [ 'static', __( 'Static', 'simply-static' ) ],
+    [ 'analytics-consent', __( 'Analytics & Consent', 'simply-static' ) ],
+    [ 'utilities', __( 'Utilities', 'simply-static' ) ],
 ];
 const pageBuilders = new Set( [ 'beaver-builder', 'bricks-builder', 'bricks', 'divi', 'elementor', 'oxygen-builder' ] );
 const seo = new Set( [ 'aio-seo', 'nsg-seo-generator', 'rank-math', 'seopress', 'yoast' ] );
+const analyticsAndConsent = new Set( [ 'burst-statistics', 'complianz', 'cookieyes', 'independent-analytics', 'koko-analytics', 'termageddon-usercentrics' ] );
 
 function sectionFor( item ) {
     if ( pageBuilders.has( item.id ) ) return 'page-builders';
     if ( seo.has( item.id ) ) return 'seo';
+    if ( analyticsAndConsent.has( item.id ) ) return 'analytics-consent';
     if ( categories.some( ( [ key ] ) => key === item.category ) ) return item.category;
-    return 'other';
+    return 'utilities';
 }
 
 export default function IntegrationsSettings( { integrationName = '' } ) {
@@ -29,12 +31,11 @@ export default function IntegrationsSettings( { integrationName = '' } ) {
     const [ category, setCategory ] = useState( 'all' );
     useEffect( () => { setSearch( integrationName ); setCategory( 'all' ); }, [ integrationName ] );
     const query = search.trim().toLocaleLowerCase();
-    const groups = new Map( [ ...categories, [ 'other', __( 'Other integrations', 'simply-static' ) ] ]
-        .map( ( [ id, title ] ) => [ id, { id, title, items: [] } ] ) );
+    const groups = new Map( categories.map( ( [ id, title ] ) => [ id, { id, title, items: [] } ] ) );
     for ( const item of Object.values( options.integrations ) ) {
         if ( item.hidden ?? item.always_active ) continue;
         const section = sectionFor( item );
-        if ( category !== 'all' && category !== section && category !== item.category ) continue;
+        if ( category !== 'all' && category !== section ) continue;
         if ( ![ item.name, item.id, item.description ].some( text => text?.toLocaleLowerCase().includes( query ) ) ) continue;
         groups.get( section ).items.push( item );
     }
@@ -54,12 +55,11 @@ export default function IntegrationsSettings( { integrationName = '' } ) {
             <label className="screen-reader-text" htmlFor="ss-integration-search">{ __( 'Find an integration', 'simply-static' ) }</label>
             <input id="ss-integration-search" type="search" value={ search } placeholder={ __( 'Find an integration…', 'simply-static' ) }
                 onChange={ event => setSearch( event.target.value ) } />
-            <div className="ss-segmented" role="group" aria-label={ __( 'Integration type', 'simply-static' ) }>
+            <div className="ss-segmented" role="group" aria-label={ __( 'Integration category', 'simply-static' ) }>
                 { [ [ 'all', __( 'All', 'simply-static' ) ], ...categories ].map( ([ key, label ]) => <button type="button" key={ key } aria-pressed={ category === key }
                     onClick={ () => setCategory( key ) }>{ label }</button> ) }
             </div>
         </div>
-        { category === 'headless' && <p className="ss-filter-hint">{ __( 'These integrations need WordPress to stay online to handle requests from visitors.', 'simply-static' ) }</p> }
         { visibleGroups.map( group => <section className="ss-workspace-group ss-integration-group" key={ group.id }>
             <div>
                 <h2>{ group.title }</h2>

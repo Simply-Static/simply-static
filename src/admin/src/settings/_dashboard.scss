@@ -409,6 +409,11 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-integration-mark img { display: block; width: 32px; height: 32px; object-fit: contain; border-radius: 6px; }
   .ss-integration-mark .ss-icon { width: 17px; height: 17px; }
   .ss-integration-description { min-width: 0; overflow-wrap: anywhere; }
+  .ss-integration-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .ss-integration-mode {
+    padding: 2px 7px; border: 1px solid var(--ss-border); border-radius: 999px;
+    background: #f5f6f8; color: var(--ss-muted); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+  }
   h3 { margin: 0; font-size: 15px; }
   p { margin: 3px 0 0; color: var(--ss-muted); }
   .ss-integration-action { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
@@ -791,7 +796,6 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   [aria-pressed=true] { color: #4a20bb; background: white; border-color: #d7d8e1; box-shadow: 0 1px 2px #1720330d; }
   button:hover { color: var(--ss-brand); }
 }
-.ss-filter-hint { margin: 8px 0 0; color: var(--ss-muted); }
 .plugin-settings-container .horizontal-token-field {
   min-width: 0; overflow: visible;
   &.components-form-token-field__input-container, .components-form-token-field__input-container {
