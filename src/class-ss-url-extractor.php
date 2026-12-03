@@ -2993,11 +2993,13 @@ REGEX;
 			) ?? $xml_string;
 		}
 
-		// Updated pattern to match both http/https URLs and protocol-relative URLs (starting with //)
-		$pattern = "/(https?:\/\/|\/\/)[^\s\"'<]+?(?=(\s|\"|'|<|$|]]>))/";
-		$text    = preg_replace_callback( $pattern, array( $this, 'xml_matches' ), $xml_string );
+		// A base64 payload can contain // and wrap across lines inside a quoted SVG attribute.
+		// Unquoted data URIs, such as CSS url() values, end at whitespace or a closing parenthesis.
+		$base64_uri = '(?i:\bdata:[^,\s"\'<>]*;base64,)';
+		$pattern    = '~(?:["\']\s*+' . $base64_uri . '[^"\'<>]*+|' . $base64_uri . '[^\s"\'<>)]*+)(*SKIP)(*F)'
+			. '|(?:https?:)?//[^\s"\'<]+?(?=[\s"\'<]|\z|\]\]>)~';
 
-		return $text;
+		return preg_replace_callback( $pattern, array( $this, 'xml_matches' ), $xml_string ) ?? $xml_string;
 	}
 
 	/**
