@@ -81,6 +81,21 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 		self::assertCount( 2, WpEnv::$remote_requests );
 	}
 
+	public function test_form_consent_and_translation_integrations_are_pro_teasers(): void {
+		$this->requireSource( 'src/integrations/class-ss-integration.php' );
+		$this->requireSource( 'src/integrations/class-ss-pro-integration.php' );
+		foreach ( array(
+			'multilingual'            => \Simply_Static\Multilingual_Integration::class,
+			'sureforms'               => \Simply_Static\SureForms_Integration::class,
+			'termageddon-usercentrics' => \Simply_Static\Termageddon_Integration::class,
+		) as $id => $class ) {
+			$this->requireSource( "src/integrations/pro/class-ss-{$id}-integration.php" );
+			$integration = new $class();
+			self::assertTrue( $integration->is_pro() );
+			self::assertFalse( $integration->can_run() );
+		}
+	}
+
 	public function test_analytics_listings_include_the_pro_requirement_even_on_free(): void {
 		$this->requireSource( 'src/integrations/class-ss-integration.php' );
 		$this->requireSource( 'src/integrations/class-ss-pro-integration.php' );

@@ -37,6 +37,8 @@ class Integrations {
 			'divi'              => Divi_Integration::class,
 			'cookieyes'         => CookieYes_Integration::class,
 			'quadlayers-tiktok' => Quadlayers_Tiktok_Integration::class,
+			'sureforms'                => SureForms_Integration::class,
+			'termageddon-usercentrics' => Termageddon_Integration::class,
 			'complianz'         => Complianz_Integration::class,
 			'search-and-filter' => SearchAndFilter_Integration::class,
 			'koko-analytics'        => Koko_Analytics_Integration::class,
@@ -84,6 +86,8 @@ class Integrations {
 		require_once $path . 'pro/class-ss-github-integration.php';
 		require_once $path . 'pro/class-ss-multilingual-integration.php';
 		require_once $path . 'pro/class-ss-shortpixel-integration.php';
+		require_once $path . 'pro/class-ss-sureforms-integration.php';
+		require_once $path . 'pro/class-ss-termageddon-usercentrics-integration.php';
 		require_once $path . 'pro/class-ss-complianz-integration.php';
 		require_once $path . 'pro/class-ss-search-and-filter-integration.php';
 		require_once $path . 'pro/class-ss-koko-analytics-integration.php';
