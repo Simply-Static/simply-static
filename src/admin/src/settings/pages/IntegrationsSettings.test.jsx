@@ -31,27 +31,39 @@ it( 'lists searchable automatic builders and shows their status independently of
     ] );
 } );
 
-it( 'groups cards by topic, preserves technical filters and uses the shared Forms setting', () => {
+it( 'groups cards by category, displays site modes as badges and uses the shared Forms setting', () => {
     const { fireEvent } = require( '@testing-library/react' );
     const form = { category: 'forms', pro: true };
     global.options = { plan: 'pro', allowed_pages: [ '/forms' ], integration_logos_url: '/logos', integrations: {
-        sureforms: { ...form, id: 'sureforms', name: 'SureForms', can_run: false },
-        wpforms: { ...form, id: 'wpforms', name: 'WPForms', can_run: true },
+        sureforms: { ...form, id: 'sureforms', name: 'SureForms', site_mode: 'headless', can_run: false },
+        wpforms: { ...form, id: 'wpforms', name: 'WPForms', description: 'Delivers submissions to your webhook.', site_mode: 'both', can_run: true },
         yoast: { id: 'yoast', name: 'Yoast', category: 'static' },
         builder: { id: 'elementor', name: 'Elementor', category: 'static' },
         consent: { id: 'termageddon-usercentrics', name: 'Termageddon', category: 'static' },
+        analytics: { id: 'koko-analytics', name: 'Koko Analytics', category: 'headless' },
+        extension: { id: 'custom', name: 'Custom extension', category: 'third-party' },
     } };
     const catalog = useForms => <SettingsContext.Provider value={ { settings: { use_forms: useForms, integrations: [] } } }>
         <IntegrationsSettings />
     </SettingsContext.Provider>;
     const { rerender } = render( catalog( false ) );
     const headings = () => screen.getAllByRole( 'heading', { level: 3 } ).map( h => h.textContent );
-    expect( headings() ).toEqual( [ 'WPForms', 'SureForms', 'Elementor', 'Yoast', 'Termageddon' ] );
+    expect( headings() ).toEqual( [ 'WPForms', 'SureForms', 'Elementor', 'Yoast', 'Koko Analytics', 'Termageddon', 'Custom extension' ] );
+    for ( const label of [ 'Static', 'Headless' ] ) {
+        expect( screen.queryByRole( 'button', { name: label } ) ).toBeNull();
+        expect( screen.queryByRole( 'heading', { name: label } ) ).toBeNull();
+    }
+    expect( screen.queryByRole( 'combobox' ) ).toBeNull();
+    for ( const [ name, badge ] of [ [ 'Koko Analytics', 'Headless' ], [ 'Termageddon', 'Static' ], [ 'WPForms', 'Static + Headless' ], [ 'SureForms', 'Headless' ] ] ) {
+        const card = screen.getByRole( 'heading', { name } ).closest( 'article' );
+        expect( within( card ).getByText( badge ) ).toBeTruthy();
+    }
     expect( screen.getByText( 'Termageddon' ).closest( 'article' ).querySelector( 'img' ).getAttribute( 'src' ) )
         .toBe( '/logos/termageddon-usercentrics.png' );
     fireEvent.click( screen.getByRole( 'button', { name: 'Forms' } ) );
     expect( headings() ).toEqual( [ 'WPForms', 'SureForms' ] );
     expect( screen.getByText( 'Forms disabled' ) ).toBeTruthy();
+    expect( screen.getByText( 'Delivers submissions to your webhook.' ) ).toBeTruthy();
     expect( screen.getByText( 'Not detected' ) ).toBeTruthy();
     expect( screen.getByRole( 'link', { name: 'Forms settings' } ).getAttribute( 'href' ) ).toBe( '#forms' );
     expect( screen.queryByRole( 'checkbox' ) ).toBeNull();
@@ -62,7 +74,8 @@ it( 'groups cards by topic, preserves technical filters and uses the shared Form
     expect( screen.getByText( 'Detected' ) ).toBeTruthy();
     expect( screen.queryByText( 'Forms enabled' ) ).toBeNull();
     for ( const [ filter, expected ] of [
-        [ 'SEO', [ 'Yoast' ] ], [ 'Page Builders', [ 'Elementor' ] ], [ 'Static', [ 'Elementor', 'Yoast', 'Termageddon' ] ],
+        [ 'SEO', [ 'Yoast' ] ], [ 'Page Builders', [ 'Elementor' ] ],
+        [ 'Analytics & Consent', [ 'Koko Analytics', 'Termageddon' ] ], [ 'Utilities', [ 'Custom extension' ] ],
     ] ) {
         fireEvent.click( screen.getByRole( 'button', { name: filter } ) );
         expect( headings() ).toEqual( expected );

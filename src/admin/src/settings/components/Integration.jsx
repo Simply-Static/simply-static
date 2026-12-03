@@ -5,6 +5,12 @@ import { useState } from '@wordpress/element';
 
 const { __ } = wp.i18n;
 
+const siteModes = new Map( [
+    [ 'static', { label: __( 'Static', 'simply-static' ), hint: __( 'Visitors can use the exported site while WordPress is offline.', 'simply-static' ) } ],
+    [ 'headless', { label: __( 'Headless', 'simply-static' ), hint: __( 'Requires WordPress to stay online for visitor requests.', 'simply-static' ) } ],
+    [ 'both', { label: __( 'Static + Headless', 'simply-static' ), hint: __( 'Works on a static site and can also use live WordPress features.', 'simply-static' ) } ],
+] );
+
 const brandedIntegrations = new Set( [
     'aio-seo', 'beaver-builder', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
     'github', 'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
@@ -72,10 +78,14 @@ function IntegrationAction( { integration, settings, toggleIntegration } ) {
 
 export default function Integration( { integration, settings, toggleIntegration } ) {
     const { id, name, description } = integration;
+    const mode = siteModes.get( integration.site_mode || integration.category );
     return <article className="ss-integration">
         <IntegrationMark id={ id } />
         <div className="ss-integration-description">
-            <h3>{ name || id }</h3>
+            <div className="ss-integration-title">
+                <h3>{ name || id }</h3>
+                { mode && <span className="ss-integration-mode" title={ mode.hint }>{ mode.label }</span> }
+            </div>
             { description && <p>{ description }</p> }
         </div>
         <div className="ss-integration-action">
