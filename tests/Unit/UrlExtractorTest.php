@@ -240,6 +240,34 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertSame( hash( 'sha256', $expected ), hash( 'sha256', $body ) );
 	}
 
+	public function test_svg_export_preserves_embedded_image_and_rewrites_linked_image(): void {
+		// A plain RGB bitmap keeps the multi-megabyte fixture out of the repository.
+		$bitmap = "P6\n800 600\n255\n" . str_repeat( "\xff\xff\x99", 800 * 600 );
+		$data   = base64_encode( $bitmap );
+		$svg    = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+			. '<image xlink:href="data:image/x-portable-pixmap;base64,' . substr( $data, 0, 76 ) . "\n" . substr( $data, 76 ) . '"/>'
+			. '<image href="//example.test/uploads/linked.png"/></svg>';
+		$extractor = $this->extractor( 'image/svg+xml', $svg, 'illustration.svg' );
+
+		$urls = $extractor->extract_and_update_urls();
+
+		$expected = str_replace( '//example.test/uploads/linked.png', 'https://static.example.test/uploads/linked.png', $svg );
+		self::assertSame( hash( 'sha256', $expected ), hash( 'sha256', $extractor->get_body() ) );
+		self::assertSame( array( 'https://example.test/uploads/linked.png' ), array_values( $urls ) );
+	}
+
+	public function test_svg_style_skips_unquoted_base64_and_keeps_following_link(): void {
+		$pixel = base64_encode( "P6\n1 1\n255\n\xff\xff\xff" );
+		$style = '.icon{background:url(data:image/x-portable-pixmap;base64,' . $pixel . '),url("https://example.test/fallback.png")}';
+		$svg   = '<svg xmlns="http://www.w3.org/2000/svg"><style>' . $style . '</style></svg>';
+
+		$extractor = $this->extractor( 'image/svg+xml', $svg, 'icon.svg' );
+		$urls      = $extractor->extract_and_update_urls();
+
+		self::assertSame( str_replace( 'https://example.test/', 'https://static.example.test/', $svg ), $extractor->get_body() );
+		self::assertSame( array( 'https://example.test/fallback.png' ), array_values( $urls ) );
+	}
+
 	public function test_json_and_xml_urls_are_replaced_without_touching_external_origins(): void {
 		$json = '{"local":"https:\/\/example.test\/api\/items","external":"https:\/\/external.test\/api"}';
 		$json_extractor = $this->extractor( 'json', $json, 'data.json' );
@@ -918,7 +946,7 @@ final class UrlExtractorTest extends UnitTestCase {
 			'url'               => $page_url,
 			'file_path'         => $unique_path,
 			'http_status_code'  => 200,
-			'content_type'      => 'text/' . $type . '; charset=UTF-8',
+			'content_type'      => ( false === strpos( $type, '/' ) ? 'text/' . $type : $type ) . '; charset=UTF-8',
 		) );
 
 		return new Url_Extractor( $page );
