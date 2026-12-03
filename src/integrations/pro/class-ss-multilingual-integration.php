@@ -11,7 +11,7 @@ class Multilingual_Integration extends Pro_Integration {
 
 	public function __construct() {
 		$this->name = __( 'Multilingual', 'simply-static' );
-		$this->description = __( 'Supports WPML, Polylang, TranslatePress and GTranslate on static sites.', 'simply-static' );
+		$this->description = __( 'Supports WPML, Polylang, TranslatePress, GTranslate and Google Language Translator on static sites.', 'simply-static' );
 	}
 
 	public function dependency_active() {
@@ -19,7 +19,8 @@ class Multilingual_Integration extends Pro_Integration {
 		       is_plugin_active( 'polylang/polylang.php' ) ||
 		       is_plugin_active( 'polylang-pro/polylang.php' ) ||
 		       is_plugin_active( 'translatepress-multilingual/index.php' ) ||
-		       is_plugin_active( 'gtranslate/gtranslate.php' );
+		       is_plugin_active( 'gtranslate/gtranslate.php' ) ||
+		       is_plugin_active( 'google-language-translator/google-language-translator.php' );
 	}
 
 }
