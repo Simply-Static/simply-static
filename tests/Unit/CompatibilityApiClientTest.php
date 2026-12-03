@@ -96,6 +96,24 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 		}
 	}
 
+	public function test_form_catalog_detects_licensed_editions_and_builder_extensions(): void {
+		$this->requireSource( 'src/admin/inc/class-ss-form-provider-catalog.php' );
+		$cards = \Simply_Static\Form_Provider_Catalog::cards( array(
+			'custom-wpforms/wpforms.php' => array( 'Name' => 'WPForms', 'TextDomain' => 'wpforms-lite' ),
+			'elementor/elementor.php'    => array( 'Name' => 'Elementor', 'TextDomain' => 'elementor' ),
+			'ws-form-pro/ws-form.php'    => array( 'Name' => 'WS Form PRO', 'TextDomain' => 'ws-form' ),
+			'custom/extension.php'       => array( 'Name' => 'Breakdance Forms for Oxygen', 'TextDomain' => 'custom' ),
+		) );
+		self::assertCount( 11, $cards ); // SureForms supplies the twelfth card through its integration.
+		self::assertSame( array( 'oxygen-forms', 'wpforms', 'ws-form' ), array_keys( array_filter( $cards, static function ( $card ) {
+			return $card['can_run'];
+		} ) ) );
+		foreach ( $cards as $card ) {
+			self::assertTrue( $card['pro'] );
+			self::assertSame( 'forms', $card['category'] );
+		}
+	}
+
 	public function test_analytics_listings_include_the_pro_requirement_even_on_free(): void {
 		$this->requireSource( 'src/integrations/class-ss-integration.php' );
 		$this->requireSource( 'src/integrations/class-ss-pro-integration.php' );

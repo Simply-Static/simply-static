@@ -8,7 +8,8 @@ const { __ } = wp.i18n;
 const brandedIntegrations = new Set( [
     'aio-seo', 'beaver-builder', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
     'github', 'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
-    'rank-math', 'search-and-filter', 'seopress', 'shortpixel', 'the-events-calendar', 'yoast',
+    'rank-math', 'search-and-filter', 'seopress', 'shortpixel', 'termageddon-usercentrics', 'the-events-calendar', 'yoast',
+    'contact-form-7', 'fluentform', 'forminator', 'gravityforms', 'kadence-forms', 'ninja-forms', 'sureforms', 'wpforms', 'ws-form',
 ] );
 
 const featureIcons = new Map( [
@@ -17,7 +18,10 @@ const featureIcons = new Map( [
     [ 'markdown', 'edit' ], [ 'redirection', 'link' ], [ 'static-snapshot', 'copy' ],
 ] );
 
-const logoAliases = new Map( [ [ 'search-filter-pro', 'search-and-filter' ], [ 'bricks', 'bricks-builder' ] ] );
+const logoAliases = new Map( [
+    [ 'search-filter-pro', 'search-and-filter' ], [ 'bricks', 'bricks-builder' ], [ 'bricks-forms', 'bricks-builder' ],
+    [ 'elementor-forms', 'elementor' ], [ 'oxygen-forms', 'oxygen-builder' ],
+] );
 
 function IntegrationMark( { id } ) {
     const [ failed, setFailed ] = useState( false );
@@ -31,14 +35,43 @@ function IntegrationMark( { id } ) {
     </span>;
 }
 
-export default function Integration( { integration, settings, toggleIntegration } ) {
-    const { id, name, description, pro, can_run: canRun } = integration;
+function IntegrationAction( { integration, settings, toggleIntegration } ) {
+    const { id, name, pro, can_run: canRun } = integration;
+    const canUse = options.plan === 'pro' || !pro;
+    if ( integration.category === 'forms' ) {
+        let status = __( 'Not detected', 'simply-static' );
+        if ( canRun ) {
+            status = __( 'Detected', 'simply-static' );
+            if ( canUse ) status = settings.use_forms ? __( 'Forms enabled', 'simply-static' ) : __( 'Forms disabled', 'simply-static' );
+        }
+        return <>
+            <small>{ status }</small>
+            { !canUse && <ProductTags products={ integration.products || 'both' } /> }
+        </>;
+    }
+
     const selected = settings.integrations;
     const isActive = Array.isArray( selected ) ? selected.includes( id ) : integration.active;
-    const canUse = options.plan === 'pro' || !pro;
     const requiresStudio = id === 'static-snapshot' && !canRun;
     const disabledByCommandCenter = id === 'ss-adminbar' && Array.isArray( selected ) && selected.includes( 'ss-command-center' );
+    return <>
+        { requiresStudio && <ProductTags products="studio" /> }
+        { !canRun && !requiresStudio && <small>{ integration.always_active ? __( 'Not detected', 'simply-static' ) : __( 'Missing plugin', 'simply-static' ) }</small> }
+        { !canUse && !requiresStudio && <ProductTags products={ integration.products || 'both' } /> }
+        { canRun && canUse && integration.always_active && <small>{ integration.active ? __( 'Active automatically', 'simply-static' ) : __( 'Inactive', 'simply-static' ) }</small> }
+        { canRun && canUse && !integration.always_active && <ToggleControl
+            aria-label={ name || id }
+            __nextHasNoMarginBottom
+            checked={ !disabledByCommandCenter && isActive }
+            disabled={ disabledByCommandCenter }
+            onChange={ value => toggleIntegration( id, value ) }
+        /> }
+        { disabledByCommandCenter && <small>{ __( 'Disabled by Command Center', 'simply-static' ) }</small> }
+    </>;
+}
 
+export default function Integration( { integration, settings, toggleIntegration } ) {
+    const { id, name, description } = integration;
     return <article className="ss-integration">
         <IntegrationMark id={ id } />
         <div className="ss-integration-description">
@@ -46,18 +79,7 @@ export default function Integration( { integration, settings, toggleIntegration 
             { description && <p>{ description }</p> }
         </div>
         <div className="ss-integration-action">
-            { requiresStudio && <ProductTags products="studio" /> }
-            { !canRun && !requiresStudio && <small>{ integration.always_active ? __( 'Not detected', 'simply-static' ) : __( 'Missing plugin', 'simply-static' ) }</small> }
-            { !canUse && !requiresStudio && <ProductTags products={ integration.products || 'both' } /> }
-            { canRun && canUse && integration.always_active && <small>{ integration.active ? __( 'Active automatically', 'simply-static' ) : __( 'Inactive', 'simply-static' ) }</small> }
-            { canRun && canUse && !integration.always_active && <ToggleControl
-                aria-label={ name || id }
-                __nextHasNoMarginBottom
-                checked={ !disabledByCommandCenter && isActive }
-                disabled={ disabledByCommandCenter }
-                onChange={ value => toggleIntegration( id, value ) }
-            /> }
-            { disabledByCommandCenter && <small>{ __( 'Disabled by Command Center', 'simply-static' ) }</small> }
+            <IntegrationAction integration={ integration } settings={ settings } toggleIntegration={ toggleIntegration } />
         </div>
     </article>;
 }

@@ -2,6 +2,8 @@
 
 namespace Simply_Static;
 
+require_once __DIR__ . '/class-ss-form-provider-catalog.php';
+
 class Admin_Settings {
 
     /**
@@ -549,7 +551,8 @@ class Admin_Settings {
                                 $out[ $id ] = $js;
                             }
 
-                            return $out;
+                            $active_plugins = array_filter( get_plugins(), 'is_plugin_active', ARRAY_FILTER_USE_KEY );
+                            return $out + Form_Provider_Catalog::cards( $active_plugins );
                         } )(),
                     // Add the current settings to the args
                         'current_settings' => $current_settings,
