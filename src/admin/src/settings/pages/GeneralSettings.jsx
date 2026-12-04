@@ -8,7 +8,7 @@ import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
 import StudioNotice from "../components/StudioNotice";
 
-const {__} = wp.i18n;
+const {__, sprintf} = wp.i18n;
 
 function getLinkFormatError(type, scheme, host, path, formats) {
     if (type === 'absolute') {
@@ -41,6 +41,21 @@ function getLinkFormatError(type, scheme, host, path, formats) {
     return '';
 }
 
+function includedAssets(assets, saved) {
+    return Array.isArray(saved) && saved.length ? assets.filter(asset => saved.includes(asset.slug)) : assets;
+}
+
+function assetSlugsForTokens(assets, tokens) {
+    const slugs = new Set();
+    for (const token of tokens) {
+        const match = assets.find(asset => asset.label === token) ||
+            assets.find(asset => asset.slug === token) ||
+            assets.find(asset => asset.label.toLowerCase() === token.toLowerCase());
+        if (match) slugs.add(match.slug);
+    }
+    return [...slugs];
+}
+
 function GeneralSettings() {
     const {
         settings,
@@ -60,7 +75,6 @@ function GeneralSettings() {
     const [addFeeds, setAddFeeds] = useState(false);
     const [addRestApi, setAddRestApi] = useState(false);
     const [crawlers, setCrawlers] = useState([]);
-    const [selectedCrawlers, setSelectedCrawlers] = useState([]);
     const [apiError, setApiError] = useState(null);
     const [postTypes, setPostTypes] = useState([]);
     const [selectedPostTypes, setSelectedPostTypes] = useState([]);
@@ -68,10 +82,8 @@ function GeneralSettings() {
 
     // Plugins/Themes for Enhanced Crawl
     const [plugins, setPlugins] = useState([]);
-    const [selectedPlugins, setSelectedPlugins] = useState([]);
     const [pluginsApiError, setPluginsApiError] = useState(null);
     const [themes, setThemes] = useState([]);
-    const [selectedThemes, setSelectedThemes] = useState([]);
     const [themesApiError, setThemesApiError] = useState(null);
 
     const [pages, setPages] = useState([]);
@@ -100,32 +112,7 @@ function GeneralSettings() {
 
                 if (response && response.data && response.data.length > 0) {
                     // Only show crawlers that can currently run (dependencies satisfied)
-                    const crawlersData = response.data.filter(crawler => crawler.can_run);
-                    setCrawlers(crawlersData);
-
-                    // If no crawlers are selected or settings.crawlers is not an array, select defaults by active flag
-                    // This ensures that if active_crawlers is empty (like when it's enabled for the first time),
-                    // only crawlers active by default are added by default
-                    if (!settings.crawlers || !Array.isArray(settings.crawlers) || settings.crawlers.length === 0) {
-                        const defaultCrawlerIds = crawlersData.filter(crawler => crawler.active).map(crawler => crawler.id);
-                        setSelectedCrawlers(defaultCrawlerIds);
-                        updateSetting('crawlers', defaultCrawlerIds);
-                    } else if (Array.isArray(settings.crawlers)) {
-
-                        // Ensure all selected crawlers exist in the allowed crawlers list
-                        const validCrawlerIds = settings.crawlers.filter(id =>
-                            crawlersData.some(crawler => crawler.id === id)
-                        );
-
-                        // If no valid crawlers are selected, select all allowed by default
-                        if (validCrawlerIds.length === 0) {
-                            const allCrawlerIds = crawlersData.map(crawler => crawler.id);
-                            setSelectedCrawlers(allCrawlerIds);
-                            updateSetting('crawlers', allCrawlerIds);
-                        } else {
-                            setSelectedCrawlers(validCrawlerIds);
-                        }
-                    }
+                    setCrawlers(response.data.filter(crawler => crawler.can_run));
                 } else {
                     setApiError('Invalid API response structure or empty crawlers array');
                 }
@@ -174,22 +161,7 @@ function GeneralSettings() {
                 if (typeof response === 'string') {
                     response = JSON.parse(response);
                 }
-                const list = Array.isArray(response?.data) ? response.data : [];
-                setPlugins(list);
-                // Initialize selection default to all
-                const saved = Array.isArray(settings.plugins_to_include) ? settings.plugins_to_include : [];
-                const allSlugs = list.map(p => p.slug);
-                const valid = saved.filter(slug => allSlugs.includes(slug));
-                let initial = valid.length > 0 ? valid : allSlugs;
-                // Ensure required plugins are always included.
-                const requiredSlugs = list.filter(p => p.required).map(p => p.slug);
-                requiredSlugs.forEach(slug => {
-                    if (!initial.includes(slug)) {
-                        initial = [...initial, slug];
-                    }
-                });
-                setSelectedPlugins(initial);
-                updateSetting('plugins_to_include', initial);
+                setPlugins(Array.isArray(response?.data) ? response.data : []);
             })
             .catch(error => setPluginsApiError(error?.message || 'Unknown error'));
     };
@@ -202,14 +174,7 @@ function GeneralSettings() {
                 if (typeof response === 'string') {
                     response = JSON.parse(response);
                 }
-                const list = Array.isArray(response?.data) ? response.data : [];
-                setThemes(list);
-                const saved = Array.isArray(settings.themes_to_include) ? settings.themes_to_include : [];
-                const allSlugs = list.map(t => t.slug);
-                const valid = saved.filter(slug => allSlugs.includes(slug));
-                const initial = valid.length > 0 ? valid : allSlugs;
-                setSelectedThemes(initial);
-                updateSetting('themes_to_include', initial);
+                setThemes(Array.isArray(response?.data) ? response.data : []);
             })
             .catch(error => setThemesApiError(error?.message || 'Unknown error'));
     };
@@ -257,11 +222,6 @@ function GeneralSettings() {
         if (settings.smart_crawl) {
             setEnableEnhancedCrawl(settings.smart_crawl);
         }
-
-        if (settings.crawlers) {
-            setSelectedCrawlers(settings.crawlers);
-        }
-
     }, [settings]);
 
     useEffect(() => {
@@ -285,6 +245,14 @@ function GeneralSettings() {
             updateSetting('post_types_configured', true);
         }
     }, [postTypes, settings.post_types, settings.post_types_configured]);
+
+    // The catalogs and saved settings may arrive in either order. Only user edits should write a selection.
+    const selectedCrawlers = crawlers.filter(crawler => Array.isArray(settings.crawlers)
+        ? settings.crawlers.includes(crawler.id) : crawler.active).map(crawler => crawler.id);
+    const requiredPlugins = plugins.filter(plugin => plugin.required);
+    const optionalPlugins = plugins.filter(plugin => !plugin.required);
+    const selectedPlugins = includedAssets(optionalPlugins, settings.plugins_to_include);
+    const selectedThemes = includedAssets(themes, settings.themes_to_include);
 
     const formats = options.link_formats || {};
     const replaceType = settings.destination_url_type || 'absolute';
@@ -429,10 +397,9 @@ function GeneralSettings() {
 
                                             return crawler ? crawler.id : null;
                                         }).filter(id => !!id && crawlers.some(c => c.id === id));
-                                        setSelectedCrawlers(selectedIds);
                                         updateSetting('crawlers', selectedIds);
                                     }}
-                                    help={__('Select which crawlers to activate. If none selected, all crawlers will be active by default.', 'simply-static')}
+                                    help={__('Choose the crawlers to run. Remove a crawler to skip it.', 'simply-static')}
                                     tokenizeOnSpace={false}
                                     __experimentalExpandOnFocus={true}
                                     __experimentalShowHowTo={false}
@@ -518,33 +485,28 @@ function GeneralSettings() {
                                                     __next40pxDefaultSize
                                                     __nextHasNoMarginBottom
                                                     disabled={!proEnabled}
-                                                    value={Array.isArray(selectedPlugins) ? selectedPlugins.map(slug => {
-                                                        const pl = plugins.find(p => p.slug === slug);
-                                                        return pl ? pl.label : slug;
-                                                    }) : []}
-                                                    suggestions={plugins.map(p => p.label)}
-                                                    onChange={(value) => {
-                                                        let selected = value.map(label => {
-                                                            let pl = plugins.find(p => p.label === label) || plugins.find(p => p.label.toLowerCase() === String(label).toLowerCase()) || plugins.find(p => p.slug === label);
-                                                            return pl ? pl.slug : label;
-                                                        });
-                                                        // Re-add required plugins that cannot be removed.
-                                                        const requiredSlugs = plugins.filter(p => p.required).map(p => p.slug);
-                                                        requiredSlugs.forEach(slug => {
-                                                            if (!selected.includes(slug)) {
-                                                                selected = [...selected, slug];
-                                                            }
-                                                        });
-                                                        setSelectedPlugins(selected);
-                                                        updateSetting('plugins_to_include', selected);
+                                                    value={selectedPlugins.map(plugin => plugin.label)}
+                                                    suggestions={optionalPlugins.map(plugin => plugin.label)}
+                                                    onChange={labels => {
+                                                        const selected = assetSlugsForTokens(optionalPlugins, labels);
+                                                        updateSetting('plugins_to_include', [...selected, ...requiredPlugins.map(plugin => plugin.slug)]);
                                                     }}
-                                                    help={__('Select which active plugins to include. All active plugins are included by default; remove tokens to exclude them.', 'simply-static')}
+                                                    help={proEnabled
+                                                        ? __('Click a plugin to skip scanning its directory. Choose it from the suggestions to include it again.', 'simply-static')
+                                                        : __('Connect Simply Static Pro to change the plugin selection.', 'simply-static')}
                                                     tokenizeOnSpace={false}
                                                     __experimentalExpandOnFocus={true}
                                                     __experimentalShowHowTo={false}
                                                     maxSuggestions={100}
                                                     className="horizontal-token-field"
                                                 />
+                                                {requiredPlugins.length > 0 && (
+                                                    <p className="description">{sprintf(
+                                                        /* translators: %s is a list of required plugin names. */
+                                                        __('The crawl always includes %s.', 'simply-static'),
+                                                        requiredPlugins.map(plugin => plugin.label).join(', ')
+                                                    )}</p>
+                                                )}
                                                 {!proEnabled && (
                                                     <ProductTags products="both" />
                                                 )}
@@ -574,20 +536,10 @@ function GeneralSettings() {
                                                     __next40pxDefaultSize
                                                     __nextHasNoMarginBottom
                                                     disabled={!proEnabled}
-                                                    value={Array.isArray(selectedThemes) ? selectedThemes.map(slug => {
-                                                        const th = themes.find(t => t.slug === slug);
-                                                        return th ? th.label : slug;
-                                                    }) : []}
-                                                    suggestions={themes.map(t => t.label)}
-                                                    onChange={(value) => {
-                                                        const selected = value.map(label => {
-                                                            let th = themes.find(t => t.label === label) || themes.find(t => t.label.toLowerCase() === String(label).toLowerCase()) || themes.find(t => t.slug === label);
-                                                            return th ? th.slug : label;
-                                                        });
-                                                        setSelectedThemes(selected);
-                                                        updateSetting('themes_to_include', selected);
-                                                    }}
-                                                    help={__('Select which theme(s) to include. The active theme and parent (if any) are included by default; remove tokens to exclude them.', 'simply-static')}
+                                                    value={selectedThemes.map(theme => theme.label)}
+                                                    suggestions={themes.map(theme => theme.label)}
+                                                    onChange={labels => updateSetting('themes_to_include', assetSlugsForTokens(themes, labels))}
+                                                    help={__('Choose the themes to scan. To skip all themes, remove Theme Assets from Active Crawlers.', 'simply-static')}
                                                     tokenizeOnSpace={false}
                                                     __experimentalExpandOnFocus={true}
                                                     __experimentalShowHowTo={false}

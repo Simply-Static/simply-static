@@ -82,6 +82,25 @@ final class AdminRestTest extends UnitTestCase {
 		self::assertSame( 'static.test/press%20room', WpEnv::$options['simply-static']['destination_host'] );
 	}
 
+	public function test_default_plugin_selection_and_explicit_required_only_selection_are_distinct(): void {
+		WpEnv::$options['active_plugins'] = array( 'security/security.php', 'simply-static-pro/pro.php', 'query-monitor/plugin.php', 'hello.php' );
+		WpEnv::$options['simply-static'] = array( 'integrations' => array(), 'plugins_to_include' => array() );
+		WpEnv::$transients['simply_static_has_build_terms'] = 0;
+
+		self::assertSame( array( 'security', 'simply-static-pro' ), $this->rest->get_settings()['plugins_to_include'] );
+		$this->saveSettings( array( 'plugins_to_include' => array( 'simply-static-pro' ), 'integrations' => array() ) );
+		self::assertSame( array( 'simply-static-pro' ), $this->rest->get_settings()['plugins_to_include'] );
+	}
+
+	public function test_saving_default_crawlers_preserves_the_distinction_from_disabling_all_crawlers(): void {
+		$this->saveSettings( array( 'crawlers' => null ) );
+		self::assertArrayHasKey( 'crawlers', WpEnv::$options['simply-static'] );
+		self::assertNull( WpEnv::$options['simply-static']['crawlers'] );
+
+		$this->saveSettings( array( 'crawlers' => array() ) );
+		self::assertSame( array(), WpEnv::$options['simply-static']['crawlers'] );
+	}
+
 	/** @dataProvider invalidLinkFormats */
 	public function test_invalid_link_destination_is_rejected_without_changing_settings( array $destination ): void {
 		$original = array( 'delivery_method' => 'zip' );
