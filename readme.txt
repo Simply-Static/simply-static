@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag:  3.9.2
+Stable tag:  3.9.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -268,6 +268,12 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.3 =
+* Fixed embedded images in SVG files being treated as export URLs.
+* Improved the Integrations screen with categories, supported form providers, site-mode compatibility, and clearer Core and headless-only labels.
+* Added compatibility listings for Google Language Translator, SureForms, and Termageddon with Usercentrics.
+* Fixed Enhanced Crawl plugin selections not loading or persisting correctly.
 
 = 3.9.2 =
 * Fixed invalid RSS XML caused by HTML entities in feed titles and descriptions.
