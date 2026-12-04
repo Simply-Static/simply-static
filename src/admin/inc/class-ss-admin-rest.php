@@ -647,22 +647,25 @@ class Admin_Rest {
         if ( ! function_exists( 'get_plugins' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
-        $active   = (array) Util::get_all_active_plugins();
-        $all      = (array) get_plugins();
-        $required = Util::get_required_plugins();
-        $req_lc   = array_map( 'strtolower', $required );
-        $list     = [];
+        $active     = Util::get_all_active_plugins();
+        $all        = get_plugins();
+        $required   = Util::get_required_plugins();
+        $admin_only = Util::get_admin_only_plugins();
+        $list       = [];
         foreach ( $active as $plugin_file ) {
-            $dir    = dirname( $plugin_file );
-            $label  = isset( $all[ $plugin_file ]['Name'] ) ? $all[ $plugin_file ]['Name'] : $dir;
-            $list[] = [
+            $dir         = dirname( $plugin_file );
+            $is_required = in_array( sanitize_title( $dir ), $required, true );
+            if ( '.' === $dir || isset( $list[ $dir ] ) || ( ! $is_required && in_array( strtolower( $dir ), $admin_only, true ) ) ) {
+                continue;
+            }
+            $list[ $dir ] = [
                 'slug'     => $dir,
-                'label'    => $label,
-                'required' => in_array( strtolower( sanitize_title( $dir ) ), $req_lc, true ),
+                'label'    => $all[ $plugin_file ]['Name'] ?? $dir,
+                'required' => $is_required,
             ];
         }
 
-        return json_encode( [ 'status' => 200, 'data' => $list ] );
+        return json_encode( [ 'status' => 200, 'data' => array_values( $list ) ] );
     }
 
     /** Data: active theme (and parent) */
@@ -977,6 +980,13 @@ class Admin_Rest {
             $settings['ss_single_taxonomy_archives'] = array_values( array_unique( $tax_archives ) );
         }
 
+        // An unset or empty allowlist means all active plugin directories. Resolve that default
+        // before adding required plugins so a fresh setup does not look like a required-only selection.
+        if ( empty( $settings['plugins_to_include'] ) ) {
+            $directories                    = array_map( 'dirname', Util::get_all_active_plugins() );
+            $settings['plugins_to_include'] = array_values( array_diff( array_unique( $directories ), array( '.' ) ) );
+        }
+
         // Ensure admin-only plugins are never suggested for inclusion in Enhanced Crawl.
         if ( isset( $settings['plugins_to_include'] ) && is_array( $settings['plugins_to_include'] ) ) {
             $admin_only = Util::get_admin_only_plugins();
@@ -1248,6 +1258,9 @@ class Admin_Rest {
                 $options[ $key ] = sanitize_textarea_field( $value );
 			} elseif ( 'custom_replacements' === $key ) {
 				$options[ $key ] = $this->sanitize_custom_replacements( $value );
+            } elseif ( 'crawlers' === $key && null === $value ) {
+                // Null uses each crawler's default. An empty array explicitly disables all crawlers.
+                continue;
             } elseif ( in_array( $key, $array_fields, true ) ) {
                 if ( is_array( $value ) ) {
                     $options[ $key ] = array_map( 'sanitize_text_field', $value );
