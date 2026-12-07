@@ -95,3 +95,18 @@ it( 'groups cards by category, flags only headless-only non-form integrations an
     fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'no match' } } );
     expect( screen.getByText( 'No integrations found.' ) ).toBeTruthy();
 } );
+
+it( 'adds the WooCommerce filter when the Woo add-on contributes visible integrations', () => {
+    const { fireEvent } = require( '@testing-library/react' );
+    const feed = { id: 'sswc-product-feeds', name: 'Google Product Feed', category: 'woocommerce', always_active: true, hidden: true };
+    global.options = { integrations: { feed, seo: { id: 'yoast', name: 'Yoast' } } };
+    const catalog = () => <SettingsContext.Provider value={ { settings: {} } }><IntegrationsSettings /></SettingsContext.Provider>;
+    const { rerender } = render( catalog() );
+    expect( screen.queryByRole( 'button', { name: 'WooCommerce' } ) ).toBeNull();
+    options.integrations.feed = { ...feed, hidden: false, can_run: true, active: true };
+    rerender( catalog() );
+    fireEvent.click( screen.getByRole( 'button', { name: 'WooCommerce' } ) );
+    expect( screen.getByRole( 'heading', { name: 'Google Product Feed' } ) ).toBeTruthy();
+    expect( screen.getByText( 'Active automatically' ) ).toBeTruthy();
+    expect( screen.queryByRole( 'heading', { name: 'Yoast' } ) ).toBeNull();
+} );

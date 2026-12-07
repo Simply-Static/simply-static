@@ -11,6 +11,7 @@ const categories = [
     [ 'page-builders', __( 'Page Builders', 'simply-static' ) ],
     [ 'seo', __( 'SEO', 'simply-static' ) ],
     [ 'analytics-consent', __( 'Analytics & Consent', 'simply-static' ) ],
+    [ 'woocommerce', __( 'WooCommerce', 'simply-static' ) ],
     [ 'utilities', __( 'Utilities', 'simply-static' ) ],
 ];
 const pageBuilders = new Set( [ 'beaver-builder', 'bricks-builder', 'bricks', 'divi', 'elementor', 'oxygen-builder' ] );
@@ -31,9 +32,11 @@ export default function IntegrationsSettings( { integrationName = '' } ) {
     const [ category, setCategory ] = useState( 'all' );
     useEffect( () => { setSearch( integrationName ); setCategory( 'all' ); }, [ integrationName ] );
     const query = search.trim().toLocaleLowerCase();
-    const groups = new Map( categories.map( ( [ id, title ] ) => [ id, { id, title, items: [] } ] ) );
-    for ( const item of Object.values( options.integrations ) ) {
-        if ( item.hidden ?? item.always_active ) continue;
+    const integrations = Object.values( options.integrations ).filter( item => !( item.hidden ?? item.always_active ) );
+    const visibleCategories = categories.filter( ( [ id ] ) =>
+        id !== 'woocommerce' || integrations.some( item => item.category === 'woocommerce' ) );
+    const groups = new Map( visibleCategories.map( ( [ id, title ] ) => [ id, { id, title, items: [] } ] ) );
+    for ( const item of integrations ) {
         const section = sectionFor( item );
         if ( category !== 'all' && category !== section ) continue;
         if ( ![ item.name, item.id, item.description ].some( text => text?.toLocaleLowerCase().includes( query ) ) ) continue;
@@ -56,7 +59,7 @@ export default function IntegrationsSettings( { integrationName = '' } ) {
             <input id="ss-integration-search" type="search" value={ search } placeholder={ __( 'Find an integration…', 'simply-static' ) }
                 onChange={ event => setSearch( event.target.value ) } />
             <div className="ss-segmented" role="group" aria-label={ __( 'Integration category', 'simply-static' ) }>
-                { [ [ 'all', __( 'All', 'simply-static' ) ], ...categories ].map( ([ key, label ]) => <button type="button" key={ key } aria-pressed={ category === key }
+                { [ [ 'all', __( 'All', 'simply-static' ) ], ...visibleCategories ].map( ([ key, label ]) => <button type="button" key={ key } aria-pressed={ category === key }
                     onClick={ () => setCategory( key ) }>{ label }</button> ) }
             </div>
         </div>
