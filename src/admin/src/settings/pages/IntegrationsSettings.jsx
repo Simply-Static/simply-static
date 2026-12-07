@@ -18,11 +18,11 @@ const pageBuilders = new Set( [ 'beaver-builder', 'bricks-builder', 'bricks', 'd
 const seo = new Set( [ 'aio-seo', 'nsg-seo-generator', 'rank-math', 'seopress', 'yoast' ] );
 const analyticsAndConsent = new Set( [ 'burst-statistics', 'complianz', 'cookieyes', 'independent-analytics', 'koko-analytics', 'termageddon-usercentrics' ] );
 
-function sectionFor( item ) {
+function sectionFor( item, groups ) {
     if ( pageBuilders.has( item.id ) ) return 'page-builders';
     if ( seo.has( item.id ) ) return 'seo';
     if ( analyticsAndConsent.has( item.id ) ) return 'analytics-consent';
-    if ( categories.some( ( [ key ] ) => key === item.category ) ) return item.category;
+    if ( groups.has( item.category ) ) return item.category;
     return 'utilities';
 }
 
@@ -34,10 +34,10 @@ export default function IntegrationsSettings( { integrationName = '' } ) {
     const query = search.trim().toLocaleLowerCase();
     const integrations = Object.values( options.integrations ).filter( item => !( item.hidden ?? item.always_active ) );
     const visibleCategories = categories.filter( ( [ id ] ) =>
-        id !== 'woocommerce' || integrations.some( item => item.category === 'woocommerce' ) );
+        id !== 'woocommerce' || ( options.woocommerce_addon_active && integrations.some( item => item.category === 'woocommerce' ) ) );
     const groups = new Map( visibleCategories.map( ( [ id, title ] ) => [ id, { id, title, items: [] } ] ) );
     for ( const item of integrations ) {
-        const section = sectionFor( item );
+        const section = sectionFor( item, groups );
         if ( category !== 'all' && category !== section ) continue;
         if ( ![ item.name, item.id, item.description ].some( text => text?.toLocaleLowerCase().includes( query ) ) ) continue;
         groups.get( section ).items.push( item );

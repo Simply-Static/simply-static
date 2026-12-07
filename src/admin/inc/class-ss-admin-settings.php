@@ -595,6 +595,8 @@ class Admin_Settings {
             $args['version_studio'] = SSS_VERSION;
         }
 
+        $args['woocommerce_addon_active'] = class_exists( \Simply_Static_WooCommerce\Integrations::class, false );
+
         // Multisite?
 		if ( is_multisite() && current_user_can( 'manage_network_options' ) && function_exists( 'get_sites' ) ) {
             $sites            = [];
