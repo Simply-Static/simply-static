@@ -1278,6 +1278,16 @@ class Admin_Rest {
                 $options[ $key ] = $sanitized;
             } elseif ( in_array( $key, $boolean_fields, true ) ) {
                 $options[ $key ] = filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+			} elseif ( 'search_results_heading' === $key ) {
+				$options[ $key ] = sanitize_text_field( $value );
+			} elseif ( 'search_excerpt_length' === $key ) {
+				$length = '' === $value ? 20 : filter_var( $value, FILTER_VALIDATE_INT, array(
+					'options' => array( 'min_range' => 1, 'max_range' => PHP_INT_MAX - 1 ),
+				) );
+				if ( false === $length || is_bool( $value ) ) {
+					return wp_json_encode( array( 'status' => 400, 'message' => __( 'Enter a positive whole number for the search excerpt length.', 'simply-static' ) ) );
+				}
+				$options[ $key ] = $length;
             } elseif ( 'ss_single_auto_export_delay' === $key ) {
                 $options[ $key ] = max( 0, absint( $value ) );
 			} elseif ( 'css_optimize_delay_js_timeout' === $key ) {

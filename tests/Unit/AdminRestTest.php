@@ -195,6 +195,24 @@ final class AdminRestTest extends UnitTestCase {
 		self::assertSame( "preview\n" . $regex, WpEnv::$options['simply-static']['urls_to_exclude'] );
 	}
 
+	public function test_search_display_options_can_be_customized_and_reset(): void {
+		$this->saveSettings( array( 'search_results_heading' => '<b>Gezocht naar:</b>', 'search_excerpt_length' => '45' ) );
+		$saved = WpEnv::$options['simply-static'];
+		self::assertSame( 'Gezocht naar:', $saved['search_results_heading'] );
+		self::assertSame( 45, $saved['search_excerpt_length'] );
+
+		foreach ( array( 0, -1, '2.5', 'words', true, array( 40 ) ) as $invalid ) {
+			$request = new \WP_REST_Request( array( 'search_excerpt_length' => $invalid ) );
+			$response = json_decode( (string) $this->rest->save_settings( $request ), true );
+			self::assertSame( 400, $response['status'] );
+			self::assertSame( $saved, WpEnv::$options['simply-static'] );
+		}
+
+		$this->saveSettings( array( 'search_results_heading' => '', 'search_excerpt_length' => '' ) );
+		self::assertSame( '', WpEnv::$options['simply-static']['search_results_heading'] );
+		self::assertSame( 20, WpEnv::$options['simply-static']['search_excerpt_length'] );
+	}
+
 	public function test_save_settings_normalizes_ftp_and_sftp_connection_controls(): void {
 		$this->saveSettings(
 			array(
