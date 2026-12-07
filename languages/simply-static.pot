@@ -3971,6 +3971,26 @@ msgstr ""
 msgid "Customize the submit button text or HTML (e.g., add an icon)."
 msgstr ""
 
+#: src/admin/src/settings/pages/SearchSettings.jsx
+msgid "Search results heading"
+msgstr ""
+
+#: src/admin/src/settings/pages/SearchSettings.jsx
+msgid "Text before the search term in headings added by Simply Static. Leave blank to use the default."
+msgstr ""
+
+#: src/admin/src/settings/pages/SearchSettings.jsx
+msgid "Excerpt length (words)"
+msgstr ""
+
+#: src/admin/src/settings/pages/SearchSettings.jsx
+msgid "Maximum words to take from the excerpt selector. Save and run a Full Site push to rebuild the search index."
+msgstr ""
+
+#: src/admin/inc/class-ss-admin-rest.php
+msgid "Enter a positive whole number for the search excerpt length."
+msgstr ""
+
 #: src/admin/src/settings/pages/SearchSettings.jsx:141
 msgid "Show excerpt in suggestions/results"
 msgstr ""

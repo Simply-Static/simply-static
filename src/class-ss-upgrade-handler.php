@@ -151,6 +151,8 @@ class Upgrade_Handler {
 			'fuse_weight_excerpt'           => 1,
 			'search_show_submit'            => false,
 			'search_show_excerpt'           => false,
+			'search_excerpt_length'         => 20,
+			'search_results_heading'        => '',
 			'search_placeholder'            => '',
 			'search_submit_text'            => '',
 			'search_fuse_show_submit'       => false,

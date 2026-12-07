@@ -74,6 +74,17 @@ function SearchSettings() {
                             }}
                         />
                         <Spacer margin={3} />
+                        {options.search_display_settings && (
+                            <TextControl
+                                label={__('Search results heading', 'simply-static')}
+                                help={__('Text before the search term in headings added by Simply Static. Leave blank to use the default.', 'simply-static')}
+                                __next40pxDefaultSize
+                                __nextHasNoMarginBottom
+                                disabled={('free' === options.plan || !isPro())}
+                                value={settings.search_results_heading ?? ''}
+                                onChange={(value) => updateSetting('search_results_heading', value)}
+                            />
+                        )}
                         <ToggleControl
                             label={__('Use Submit Button', 'simply-static')}
                             __nextHasNoMarginBottom
@@ -218,6 +229,21 @@ function SearchSettings() {
                             updateSetting('search_index_excerpt', excerpt);
                         }}
                     />
+
+                    {options.search_display_settings && (
+                        <NumberControl
+                            label={__('Excerpt length (words)', 'simply-static')}
+                            help={__('Maximum words to take from the excerpt selector. Save and run a Full Site push to rebuild the search index.', 'simply-static')}
+                            __next40pxDefaultSize
+                            __nextHasNoMarginBottom
+                            disabled={('free' === options.plan || !isPro())}
+                            min={1}
+                            step={1}
+                            placeholder="20"
+                            value={settings.search_excerpt_length ?? 20}
+                            onChange={(value) => updateSetting('search_excerpt_length', value)}
+                        />
+                    )}
 
                     <TargetField id="ss-search-excludable" kind="urls"
                         label={__('Exclude URLs', 'simply-static')}
