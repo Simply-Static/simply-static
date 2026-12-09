@@ -373,7 +373,7 @@ function PublishingControls( { changingEnvironment = false, changes } ) {
 
                 </Button>
                 <span>{ __( 'Another site is pushing. Queued pushes are available with Pro.', 'simply-static' ) }</span>
-                <ProductTags products="pro" />
+                <ProductTags products="pro" placement="header-queued-push" />
                 <Button
                     variant={'link'}
                     isBusy={isResettingLock}

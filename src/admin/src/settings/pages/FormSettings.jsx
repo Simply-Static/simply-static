@@ -141,7 +141,8 @@ function FormSettings() {
     }, [settings]);
 
     return (<div className="inner-settings ss-panel-list">
-        <SettingsSection title={__('Forms', 'simply-static')} hint={__('Collect submissions from your static pages.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
+        <SettingsSection title={__('Forms', 'simply-static')} hint={__('Collect submissions from your static pages.', 'simply-static')}
+            placement="submissions" requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <ToggleControl
                     label={__('Use forms?', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -192,7 +193,8 @@ function FormSettings() {
                 }
             </SettingsSection>
 
-        <SettingsSection title={__('Comments', 'simply-static')} hint={__('Accept replies and send visitors to a confirmation page.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+        <SettingsSection title={__('Comments', 'simply-static')} hint={__('Accept replies and send visitors to a confirmation page.', 'simply-static')}
+            placement="comments" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Use comments?', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -225,7 +227,8 @@ function FormSettings() {
 
         {(useForms || useComments) && (
             <>
-                <SettingsSection title={__('Captcha', 'simply-static')} hint={__('Protect submissions with a verification service.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+                <SettingsSection title={__('Captcha', 'simply-static')} hint={__('Protect submissions with a verification service.', 'simply-static')}
+                    placement="captcha" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                         <p>{__('Choose a service and enter its keys to verify submissions.', 'simply-static')}</p>
                         <SelectControl
                             label={__('Captcha Service', 'simply-static')}

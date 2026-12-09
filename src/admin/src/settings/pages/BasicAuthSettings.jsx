@@ -32,7 +32,7 @@ export default function BasicAuthSettings() {
                             aria-describedby={ canProtect ? undefined : 'ss-auth-protection-help' }
                             __nextHasNoMarginBottom disabled={ !canProtect } checked={ enabled }
                             onChange={ value => updateSetting( 'http_basic_auth_on', value ) } />
-                        { !canProtect && <ProductTags products="pro" /> }
+                        { !canProtect && <ProductTags products="pro" placement="enable-basic-auth" /> }
                     </div>
                     { !canProtect && <p id="ss-auth-protection-help" className="ss-field-note">
                         { __( 'Pro can turn on password protection for you. To set it up yourself, enable Basic Auth at your host and enter the credentials above.', 'simply-static' ) }

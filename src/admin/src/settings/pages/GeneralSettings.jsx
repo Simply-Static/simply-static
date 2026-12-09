@@ -508,7 +508,7 @@ function GeneralSettings() {
                                                     )}</p>
                                                 )}
                                                 {!proEnabled && (
-                                                    <ProductTags products="both" />
+                                                    <ProductTags products="both" placement="plugins-to-include" />
                                                 )}
                                             </>
                                         ) : (
@@ -547,7 +547,7 @@ function GeneralSettings() {
                                                     className="horizontal-token-field"
                                                 />
                                                 {!proEnabled && (
-                                                    <ProductTags products="both" />
+                                                    <ProductTags products="both" placement="themes-to-include" />
                                                 )}
                                                 <Spacer margin={2}/>
                                             </>
@@ -600,7 +600,7 @@ function GeneralSettings() {
 
                 {generate404 && (
                     <>
-                        { !proEnabled && <ProductTags products="both" /> }
+                        { !proEnabled && <ProductTags products="both" placement="custom-404-page" /> }
                         <SelectControl
                             label={__('Custom 404 page (optional)', 'simply-static')}
                             value={settings.custom_404_page ?? 0}

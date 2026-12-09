@@ -122,7 +122,8 @@ function HideWP() {
 	};
 
     return (<div className="inner-settings ss-panel-list">
-        <SettingsSection title={__('Replace', 'simply-static')} hint={__('Change WordPress paths in the published site.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
+        <SettingsSection title={__('Replace', 'simply-static')} hint={__('Change WordPress paths in the published site.', 'simply-static')}
+            placement="replace" requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <TextControl
                     label={__('wp-content directory', 'simply-static')}
                     help={__('Replace the "wp-content" directory.', 'simply-static')}
@@ -278,7 +279,8 @@ function HideWP() {
 
             </SettingsSection>
 
-        <SettingsSection title={__('Custom Replacements', 'simply-static')} hint={__('Find and replace your own strings in exported files.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+        <SettingsSection title={__('Custom Replacements', 'simply-static')} hint={__('Find and replace your own strings in exported files.', 'simply-static')}
+            placement="custom-replacements" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <p>{__('Replace your own strings in generated text files after the export is built and before it is deployed. Rules run from top to bottom; leave “Replace with” empty to remove a string.', 'simply-static')}</p>
                 {customReplacements.map((replacement, index) => (
                     <div className="ss-custom-replacement-row" key={index}>
@@ -335,7 +337,8 @@ function HideWP() {
                 </Button>
             </SettingsSection>
 
-        <SettingsSection title={__('Hide', 'simply-static')} hint={__('Remove WordPress metadata from the page source.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+        <SettingsSection title={__('Hide', 'simply-static')} hint={__('Remove WordPress metadata from the page source.', 'simply-static')}
+            placement="hide" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Hide WordPress Version', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -378,7 +381,8 @@ function HideWP() {
                 />
             </SettingsSection>
 
-        <SettingsSection title={__('Disable', 'simply-static')} hint={__('Turn off WordPress features the site does not use.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+        <SettingsSection title={__('Disable', 'simply-static')} hint={__('Turn off WordPress features the site does not use.', 'simply-static')}
+            placement="disable" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Disable XML-RPC', 'simply-static')}
                     __nextHasNoMarginBottom

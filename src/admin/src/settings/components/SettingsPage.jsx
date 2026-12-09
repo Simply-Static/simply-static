@@ -27,6 +27,7 @@ import { canConfigureDeployment } from '../utils/deployment';
 import { hrefFor, routeFromHash } from '../utils/navigation';
 import VersionInfo from './VersionInfo';
 import SettingsSection from './SettingsSection';
+import SettingsLink, { SettingsScreenContext } from './SettingsLink';
 import SaveSettingsButton from './SaveSettingsButton';
 
 const { __ } = wp.i18n;
@@ -196,7 +197,8 @@ function SettingsPage() {
         isPro() && canRunIntegration( 'environments' );
     const mainGroups = groups.filter( section => !section.inHeader );
 
-    return <div className="plugin-settings-container">
+    const screenId = options.is_network ? 'network-dashboard' : page?.path.slice( 1 ) || 'dashboard';
+    const workspace = <div className="plugin-settings-container">
         <WorkspaceHeader navigate={ navigateToResult } groups={ groups } hasEnvironments={ hasEnvironments } reviewChanges={ reviewChanges }
             changes={ changes } notificationsOpen={ notificationsOpen } setNotificationsOpen={ setNotificationsOpen } notificationTrigger={ notificationTrigger }
             pro={ options.plan === 'pro' && isPro() } locked={ locked } isStudio={ studio }
@@ -232,7 +234,7 @@ function SettingsPage() {
             { !isManagementScreen && options.can_manage_settings !== false && options.plan === 'pro' && !isPro() &&
                 <Notice status="error" isDismissible={ false }>
                     { __( 'Simply Static Pro is installed. Check your Pro connection to use its features.', 'simply-static' ) }{' '}
-                    <a href="https://simplystatic.com/support/" target="_blank" rel="noopener noreferrer">{ __( 'Contact Support', 'simply-static' ) }</a>
+                    <SettingsLink href="https://simplystatic.com/support/" placement="pro-connection-support">{ __( 'Contact Support', 'simply-static' ) }</SettingsLink>
                 </Notice> }
             <fieldset disabled={ changingEnvironment }>
                 { /* An explicit grid keeps nested container queries working when the sidebar disappears. */ }
@@ -255,12 +257,13 @@ function SettingsPage() {
         <footer className="ss-dashboard-footer">
             <VersionInfo />
             <div className="ss-resource-links">
-                <a href="https://docs.simplystatic.com" target="_blank" rel="noopener noreferrer">{ __( 'Documentation', 'simply-static' ) }</a>
-                <a href="https://simplystatic.com/tutorials/" target="_blank" rel="noopener noreferrer">{ __( 'Tutorials', 'simply-static' ) }</a>
-                { options.is_network && <a href="https://simplystatic.com/changelogs/" target="_blank" rel="noopener noreferrer">{ __( 'Changelog', 'simply-static' ) }</a> }
+                <SettingsLink href="https://docs.simplystatic.com" placement="footer-documentation">{ __( 'Documentation', 'simply-static' ) }</SettingsLink>
+                <SettingsLink href="https://simplystatic.com/tutorials/" placement="footer-tutorials">{ __( 'Tutorials', 'simply-static' ) }</SettingsLink>
+                { options.is_network && <SettingsLink href="https://simplystatic.com/changelogs/" placement="footer-changelog">{ __( 'Changelog', 'simply-static' ) }</SettingsLink> }
             </div>
         </footer>
     </div>;
+    return <SettingsScreenContext.Provider value={ screenId }>{ workspace }</SettingsScreenContext.Provider>;
 }
 
 export default SettingsPage;

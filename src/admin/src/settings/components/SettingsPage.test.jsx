@@ -6,6 +6,8 @@ jest.mock( '@wordpress/components', () => ( {
     Dashicon: () => null,
     Modal: ( { title, children, onRequestClose } ) => <div role="dialog" aria-label={ title }><button onClick={ onRequestClose }>Close</button>{ children }</div>,
     Notice: ( { children } ) => <p role="alert">{ children }</p>,
+    TextControl: () => null,
+    ToggleControl: () => null,
     SelectControl: ( { label, value, onChange, disabled, children } ) => <label>{ label }<select value={ value } disabled={ disabled }
         onChange={ event => onChange( event.target.value ) }>{ children }</select></label>,
 } ) );
@@ -19,7 +21,6 @@ jest.mock( '../pages/SearchSettings', () => () => null );
 jest.mock( '../pages/Optimize', () => () => null );
 jest.mock( '../pages/HideWP', () => () => null );
 jest.mock( '../pages/Workflow', () => () => null );
-jest.mock( '../pages/IntegrationsSettings', () => () => null );
 jest.mock( '../pages/Diagnostics', () => () => null );
 jest.mock( '../pages/Utilities', () => () => null );
 jest.mock( '../pages/DebugSettings', () => () => null );
@@ -38,7 +39,7 @@ function renderDashboard( context = {} ) {
 }
 
 beforeEach( () => {
-    global.options = { initial: '/', plan: 'free', can_manage_settings: true, logo: 'logo.svg' };
+    global.options = { initial: '/', plan: 'free', can_manage_settings: true, logo: 'logo.svg', integrations: {} };
     window.history.replaceState( null, '', '/' );
     window.localStorage.clear();
     window.matchMedia = jest.fn( () => ( { addEventListener: jest.fn(), removeEventListener: jest.fn() } ) );
@@ -168,6 +169,9 @@ it( 'resolves an existing deployment link and follows browser hash navigation', 
     expect( breadcrumb.textContent ).toBe( 'SettingsDeployment' );
     expect( within( breadcrumb ).getByRole( 'link', { name: 'Settings' } ).getAttribute( 'href' ) ).toBe( '#general' );
     expect( breadcrumb.contains( screen.getByRole( 'link', { name: 'View static site' } ) ) ).toBe( false );
+    expect( screen.getByRole( 'link', { name: 'View static site' } ).getAttribute( 'href' ) ).toBe( options.static_site_url );
+    const docs = screen.getByRole( 'link', { name: 'Documentation' } );
+    expect( new URL( docs.href ).searchParams.get( 'utm_content' ) ).toBe( 'deployment-footer-documentation' );
     const home = screen.getByRole( 'link', { name: 'Simply Static dashboard' } );
     expect( home.getAttribute( 'href' ) ).toBe( '#dashboard' );
     expect( home.querySelector( 'img' ).getAttribute( 'src' ) ).toBe( options.logo );
@@ -177,8 +181,38 @@ it( 'resolves an existing deployment link and follows browser hash navigation', 
     } );
     expect( screen.getByRole( 'heading', { level: 1 } ).textContent ).toBe( 'Dashboard' );
     expect( breadcrumb.textContent ).toBe( 'Dashboard' );
-    expect( screen.getByRole( 'link', { name: 'Documentation' } ).getAttribute( 'href' ) ).toBe( 'https://docs.simplystatic.com' );
-    expect( screen.getByRole( 'link', { name: 'Tutorials' } ).getAttribute( 'href' ) ).toBe( 'https://simplystatic.com/tutorials/' );
+    expect( docs.href ).toBe( 'https://docs.simplystatic.com/?utm_source=plugin&utm_medium=settings&utm_campaign=resources&utm_content=dashboard-footer-documentation' );
+    expect( screen.getByRole( 'link', { name: 'Tutorials' } ).href ).toBe( 'https://simplystatic.com/tutorials/?utm_source=plugin&utm_medium=settings&utm_campaign=resources&utm_content=dashboard-footer-tutorials' );
+} );
+
+it( 'attributes each product link to its integration card or feature setting', () => {
+    options.integrations = {
+        github: { id: 'github', name: 'GitHub', pro: true, products: 'pro' },
+        wpforms: { id: 'wpforms', name: 'WPForms', category: 'forms', pro: true },
+        snapshot: { id: 'static-snapshot', name: 'Static Snapshots' },
+    };
+    window.history.replaceState( null, '', '#integrations' );
+    renderDashboard( { settings: {} } );
+    function productLink( name, product ) {
+        const card = within( screen.getByRole( 'heading', { name } ).closest( 'article' ) );
+        return new URL( card.getByRole( 'link', { name: 'Included with Simply Static ' + product } ).href );
+    }
+    for ( const [ product, path ] of [ [ 'Pro', '/plugin/' ], [ 'Studio', '/studio/' ] ] ) {
+        const link = productLink( 'WPForms', product );
+        expect( link.origin + link.pathname ).toBe( 'https://simplystatic.com' + path );
+        expect( Object.fromEntries( link.searchParams ) ).toEqual( {
+            utm_source: 'plugin', utm_medium: 'settings', utm_campaign: product.toLowerCase(), utm_content: 'integrations-wpforms',
+        } );
+    }
+    expect( productLink( 'GitHub', 'Pro' ).searchParams.get( 'utm_content' ) ).toBe( 'integrations-github' );
+    expect( productLink( 'Static Snapshots', 'Studio' ).searchParams.get( 'utm_content' ) ).toBe( 'integrations-static-snapshot' );
+
+    act( () => {
+        window.history.replaceState( null, '', '#basic-auth' );
+        window.dispatchEvent( new HashChangeEvent( 'hashchange' ) );
+    } );
+    const link = screen.getByRole( 'link', { name: 'Included with Simply Static Pro' } );
+    expect( new URL( link.href ).searchParams.get( 'utm_content' ) ).toBe( 'basic-auth-enable-basic-auth' );
 } );
 
 it.each( [ '#dashboard', '#overview', '#generate' ] )( 'opens the dashboard from a settings bookmark with %s', hash => {
