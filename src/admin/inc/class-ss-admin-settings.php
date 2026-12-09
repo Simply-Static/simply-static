@@ -1617,7 +1617,7 @@ class Admin_Settings {
         if ( empty( $running ) ) {
             return; // No lock set.
         }
-        $upgrade_url = 'https://simplystatic.com/plugin/';
+        $upgrade_url = 'https://simplystatic.com/plugin/?utm_source=plugin&utm_medium=settings&utm_campaign=pro&utm_content=network-dashboard-export-lock-notice';
         ?>
         <div class="notice notice-info">
             <p>

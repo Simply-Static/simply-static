@@ -1,5 +1,6 @@
 import ProductTags from '../components/ProductTags';
 import { STUDIO_URL } from '../utils/productLinks';
+import SettingsLink from '../components/SettingsLink';
 import SaveSettingsButton from "../components/SaveSettingsButton";
 import FieldHelp from "../components/FieldHelp";
 import { Card, CardBody, CardHeader } from '@chakra-ui/react';
@@ -183,7 +184,7 @@ function DeploymentSettings() {
                                     : __('Install & Activate Migration Plugin', 'simply-static'))
                             }
                         </Button>
-                        <a className={"button"} href={ STUDIO_URL } target="_blank" rel="noopener noreferrer">{__('Learn more about Static Studio', 'simply-static')}</a>
+                        <SettingsLink className="button" href={ STUDIO_URL } campaign="studio" placement="studio-learn-more">{__('Learn more about Static Studio', 'simply-static')}</SettingsLink>
                     </Flex>
                 </CardBody>
             </Card>
@@ -260,7 +261,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ProductTags products="pro" />
+                                    <ProductTags products="pro" placement="github" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -359,8 +360,8 @@ function DeploymentSettings() {
                         <Notice status="warning" isDismissible={false}>
                             <p>
                                 {__('Ensure to create the repository and add a readme file to it before running an export as shown in the docs ', 'simply-static')}
-                                <a href={"https://docs.simplystatic.com/article/33-set-up-the-github-integration/"}
-                                   target={"_blank"}>{__('here', 'simply-static')}</a>
+                                <SettingsLink href="https://docs.simplystatic.com/article/33-set-up-the-github-integration/"
+                                    placement="github-setup-guide">{__('here', 'simply-static')}</SettingsLink>
                             </p>
                         </Notice>
                         <Spacer margin={5}/>
@@ -467,7 +468,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ProductTags products="pro" />
+                                    <ProductTags products="pro" placement="tiiny-host" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -542,7 +543,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ProductTags products="pro" />
+                                    <ProductTags products="pro" placement="bunny-cdn" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -653,7 +654,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ProductTags products="pro" />
+                                    <ProductTags products="pro" placement="aws-s3" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -854,7 +855,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ProductTags products="pro" />
+                                    <ProductTags products="pro" placement="ftp" />
                                 </FlexItem>
                             }
                         </Flex>
@@ -978,7 +979,7 @@ function DeploymentSettings() {
                             </FlexItem>
                             {('free' === options.plan || !isPro()) &&
                                 <FlexItem>
-                                    <ProductTags products="pro" />
+                                    <ProductTags products="pro" placement="sftp" />
                                 </FlexItem>
                             }
                         </Flex>

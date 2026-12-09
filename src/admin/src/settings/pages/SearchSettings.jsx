@@ -31,7 +31,8 @@ function SearchSettings() {
     const showSubmit = (settings.search_show_submit ?? settings.search_fuse_show_submit ?? false);
 
     return (<div className="inner-settings ss-panel-list">
-        <SettingsSection title={__('Search', 'simply-static')} hint={__('Let visitors search published content.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
+        <SettingsSection title={__('Search', 'simply-static')} hint={__('Let visitors search published content.', 'simply-static')}
+            placement="configuration" requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <ToggleControl
                     label={__('Use search?', 'simply-static')}
                     __nextHasNoMarginBottom
@@ -167,7 +168,8 @@ function SearchSettings() {
                 </Modal>
             )}
 
-            <SettingsSection title={__('Indexing', 'simply-static')} hint={__('Choose the content visitors can find.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+            <SettingsSection title={__('Indexing', 'simply-static')} hint={__('Choose the content visitors can find.', 'simply-static')}
+                placement="indexing" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                     <TextControl
                         label={__('CSS selector for title', 'simply-static')}
                         type={"text"}
@@ -260,7 +262,8 @@ function SearchSettings() {
         {searchType === 'fuse' &&
             <>
 
-                <SettingsSection title={__('Fuse.js', 'simply-static')} hint={__('Connect the local search index to your theme.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+                <SettingsSection title={__('Fuse.js', 'simply-static')} hint={__('Connect the local search index to your theme.', 'simply-static')}
+                    placement="fuse-js" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                         <TextControl
                             label={__('CSS selector', 'simply-static')}
                             type={"text"}
@@ -378,7 +381,8 @@ function SearchSettings() {
         {searchType === 'algolia' &&
             <>
 
-                <SettingsSection title={__('Algolia API', 'simply-static')} hint={__('Connect your Algolia account and search form.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+                <SettingsSection title={__('Algolia API', 'simply-static')} hint={__('Connect your Algolia account and search form.', 'simply-static')}
+                    placement="algolia-api" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                         <TextControl
                             label={__('Application ID', 'simply-static')}
                             type={"password"}

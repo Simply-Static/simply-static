@@ -52,6 +52,7 @@ jest.mock('@wordpress/components', () => {
 
 const {fireEvent, render, screen} = require('@testing-library/react');
 const {SettingsContext} = require('../context/SettingsContext');
+const {SettingsScreenContext} = require('../components/SettingsLink');
 const HideWP = require('./HideWP').default;
 
 const createContext = () => ({
@@ -68,10 +69,20 @@ const createContext = () => ({
 });
 
 const renderPage = (context) => render(
-	<SettingsContext.Provider value={context}>
-		<HideWP />
-	</SettingsContext.Provider>
+	<SettingsScreenContext.Provider value="hide-wp">
+		<SettingsContext.Provider value={context}>
+			<HideWP />
+		</SettingsContext.Provider>
+	</SettingsScreenContext.Provider>
 );
+
+it('distinguishes the same product link in each Hide WP section', () => {
+	renderPage({...createContext(), isPro: () => false});
+	const links = screen.getAllByRole('link', {name: 'Included with Simply Static Pro'});
+	expect(links.map(link => new URL(link.href).searchParams.get('utm_content'))).toEqual([
+		'hide-wp-replace', 'hide-wp-custom-replacements', 'hide-wp-hide', 'hide-wp-disable',
+	]);
+});
 
 describe('HideWP custom replacements', () => {
 	it('updates, adds, and removes repeatable replacement rows', () => {

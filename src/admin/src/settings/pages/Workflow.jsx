@@ -174,7 +174,8 @@ function Workflow() {
 
     return (
         <div className="inner-settings ss-panel-list">
-            <SettingsSection title={__('Single Push', 'simply-static')} hint={__('Publish one post or page from the editor.', 'simply-static')} requires={ !proEnabled && 'both' } initiallyOpen>
+            <SettingsSection title={__('Single Push', 'simply-static')} hint={__('Publish one post or page from the editor.', 'simply-static')}
+                placement="single-push" requires={ !proEnabled && 'both' } initiallyOpen>
                     <ToggleControl
                         label={__('Use Single Push?', 'simply-static')}
                         help={useSingleExports
@@ -310,7 +311,8 @@ function Workflow() {
                     )}
                 </SettingsSection>
 
-            <SettingsSection title={__('Builds', 'simply-static')} hint={__('Republish a saved group of pages and files.', 'simply-static')} requires={ !proEnabled && 'both' }>
+            <SettingsSection title={__('Builds', 'simply-static')} hint={__('Republish a saved group of pages and files.', 'simply-static')}
+                placement="builds" requires={ !proEnabled && 'both' }>
                     <ToggleControl
                         label={__('Enable Builds', 'simply-static')}
                         help={useBuilds
@@ -338,7 +340,8 @@ function Workflow() {
                     />
                 </SettingsSection>
 
-            <SettingsSection title={__('Webhook', 'simply-static')} hint={__('Notify another service when a push finishes.', 'simply-static')} requires={ !proEnabled && 'both' }>
+            <SettingsSection title={__('Webhook', 'simply-static')} hint={__('Notify another service when a push finishes.', 'simply-static')}
+                placement="webhook" requires={ !proEnabled && 'both' }>
                     <TextControl
                         label={__('Webhook URL', 'simply-static')}
                         placeholder={'https://example.com/webhook-endpoint'}

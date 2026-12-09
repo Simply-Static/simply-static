@@ -156,7 +156,7 @@ function Site(props) {
                         <StudioIcon name="settings"/>
                     </Button>
                     {!canRunFromNetwork() &&
-                        <ProductTags products="pro" />
+                        <ProductTags products="pro" placement="site-row-push" />
                     }
                 </Buttons>
 

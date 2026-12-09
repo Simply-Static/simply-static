@@ -77,7 +77,7 @@ function IntegrationAction( { integration, settings, toggleIntegration } ) {
         }
         return <>
             <small>{ status }</small>
-            { !canUse && <ProductTags products={ integration.products || 'both' } /> }
+            { !canUse && <ProductTags products={ integration.products || 'both' } placement={ id } /> }
         </>;
     }
 
@@ -86,9 +86,9 @@ function IntegrationAction( { integration, settings, toggleIntegration } ) {
     const requiresStudio = id === 'static-snapshot' && !canRun;
     const disabledByCommandCenter = id === 'ss-adminbar' && Array.isArray( selected ) && selected.includes( 'ss-command-center' );
     return <>
-        { requiresStudio && <ProductTags products="studio" /> }
+        { requiresStudio && <ProductTags products="studio" placement={ id } /> }
         { !canRun && !requiresStudio && <small>{ integration.always_active ? __( 'Not detected', 'simply-static' ) : __( 'Missing plugin', 'simply-static' ) }</small> }
-        { !canUse && !requiresStudio && <ProductTags products={ integration.products || 'both' } /> }
+        { !canUse && !requiresStudio && <ProductTags products={ integration.products || 'both' } placement={ id } /> }
         { canRun && canUse && integration.always_active && <small>{ integration.active ? __( 'Active automatically', 'simply-static' ) : __( 'Inactive', 'simply-static' ) }</small> }
         { canRun && canUse && !integration.always_active && <ToggleControl
             aria-label={ name || id }

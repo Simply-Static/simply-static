@@ -119,7 +119,8 @@ function Optimize() {
     }, [settings]);
 
     return (<div className="inner-settings ss-panel-list">
-        <SettingsSection title={__('Minify & Aggregation', 'simply-static')} hint={__('Reduce the size and number of HTML, CSS, and JavaScript files.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
+        <SettingsSection title={__('Minify & Aggregation', 'simply-static')} hint={__('Reduce the size and number of HTML, CSS, and JavaScript files.', 'simply-static')}
+            placement="minify-aggregation" requires={ (options.plan === 'free' || !isPro()) && 'both' } initiallyOpen>
                 <p>{__('Minify and aggregate CSS, JavaScript, and HTML files to reduce file sizes and HTTP requests for faster page loads.', 'simply-static')}</p>
                 <ToggleControl
                     label={__('Enable Minify & Aggregation?', 'simply-static')}
@@ -255,7 +256,8 @@ function Optimize() {
                 }
             </SettingsSection>
 
-        <SettingsSection title={__('Defer & Delay', 'simply-static')} hint={__('Control when scripts load and run.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+        <SettingsSection title={__('Defer & Delay', 'simply-static')} hint={__('Control when scripts load and run.', 'simply-static')}
+            placement="defer-delay" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <p>{__('Eliminate render-blocking CSS and JavaScript resources to improve Lighthouse scores and page load speed.', 'simply-static')}</p>
                 <ToggleControl
                     label={__('Enable Defer & Delay?', 'simply-static')}
@@ -401,7 +403,8 @@ function Optimize() {
                 }
             </SettingsSection>
 
-        <SettingsSection title={__('Image Optimization', 'simply-static')} hint={__('Compress exported images with ShortPixel.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'pro' }>
+        <SettingsSection title={__('Image Optimization', 'simply-static')} hint={__('Compress exported images with ShortPixel.', 'simply-static')}
+            placement="image-optimization" requires={ (options.plan === 'free' || !isPro()) && 'pro' }>
                 {isStudio() &&
                     <StudioNotice
                         heading={__('Image optimization is handled by Studio', 'simply-static')}
@@ -481,7 +484,8 @@ function Optimize() {
                 </>}
             </SettingsSection>
 
-        <SettingsSection title={__('Critical CSS', 'simply-static')} hint={__('Load the styles needed for the first screen.', 'simply-static')} requires={ !isStudio() && 'studio' }>
+        <SettingsSection title={__('Critical CSS', 'simply-static')} hint={__('Load the styles needed for the first screen.', 'simply-static')}
+            placement="critical-css" requires={ !isStudio() && 'studio' }>
                     <p>{__('Generate critical above-the-fold CSS to eliminate render-blocking stylesheets and improve page load speed. Critical CSS is generated for the homepage and injected into every page.', 'simply-static')}</p>
                     <ToggleControl
                         label={__('Enable Critical CSS Generation?', 'simply-static')}
@@ -524,7 +528,8 @@ function Optimize() {
                     </>}
                 </SettingsSection>
 
-        <SettingsSection title={__('Versioning', 'simply-static')} hint={__('Refresh cached assets when their content changes.', 'simply-static')} requires={ (options.plan === 'free' || !isPro()) && 'both' }>
+        <SettingsSection title={__('Versioning', 'simply-static')} hint={__('Refresh cached assets when their content changes.', 'simply-static')}
+            placement="versioning" requires={ (options.plan === 'free' || !isPro()) && 'both' }>
                 <ToggleControl
                     label={__('Version CSS?', 'simply-static')}
                     __nextHasNoMarginBottom
