@@ -116,7 +116,7 @@ namespace Simply_Static\Tests\Unit {
 			self::assertStringContainsString( "add_action( 'plugins_loaded', array( 'Simply_Static\\Pro_Compatibility', 'enforce' ), 1 );", $bootstrap );
 			self::assertStringNotContainsString( 'deactivate_plugins( $pro_basename', $bootstrap );
 			self::assertMatchesRegularExpression( '/^Stable tag:\s+3\.9\.3$/m', $readme );
-			self::assertMatchesRegularExpression( '/^Tested up to:\s+7\.1$/m', $readme );
+			self::assertMatchesRegularExpression( '/^Tested up to:\s+7\.2$/m', $readme );
 			self::assertMatchesRegularExpression( '/^Requires at least:\s+6\.2$/m', $readme );
 			self::assertStringContainsString( '= 3.9.3 =', $readme );
 			self::assertSame( '3.9.3', $package['version'] ?? null );
