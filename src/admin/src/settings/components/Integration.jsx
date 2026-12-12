@@ -7,7 +7,7 @@ const { __ } = wp.i18n;
 
 const brandedIntegrations = new Set( [
     'aio-seo', 'beaver-builder', 'borlabs-cookie', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
-    'github', 'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
+    'github', 'independent-analytics', 'jet-smart-filters', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
     'rank-math', 'search-and-filter', 'seopress', 'shortpixel', 'termageddon-usercentrics', 'the-events-calendar', 'yoast',
     'contact-form-7', 'fluentform', 'forminator', 'gravityforms', 'kadence-forms', 'ninja-forms', 'sureforms', 'wpforms', 'ws-form',
 ] );

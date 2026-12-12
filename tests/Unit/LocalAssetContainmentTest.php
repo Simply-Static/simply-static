@@ -115,6 +115,32 @@ final class LocalAssetContainmentTest extends UnitTestCase {
 		self::assertSame( array(), WpEnv::$remote_requests );
 	}
 
+	public function test_local_scripts_and_styles_skip_mime_detection_without_affecting_other_assets(): void {
+		$fetcher = new class( $this->archive_dir ) extends Url_Fetcher {
+			public $inspected = array();
+
+			public function __construct( $directory ) {
+				$this->archive_dir = trailingslashit( $directory );
+			}
+
+			protected function detect_mime_type( $file_path, $url ) {
+				$this->inspected[] = basename( $file_path );
+				return 'application/json';
+			}
+		};
+
+		foreach ( array( 'js' => 'application/javascript', 'css' => 'text/css', 'json' => 'application/json' ) as $extension => $expected ) {
+			$filename = '/asset.' . $extension;
+			file_put_contents( $this->asset_dir . $filename, '{}' );
+			$page = $this->pageFor( 'https://example.test' . $this->asset_url_path . $filename . '?ver=1' );
+			self::assertTrue( $fetcher->fetch( $page ) );
+			self::assertSame( $expected, $page->content_type );
+			self::assertSame( '{}', file_get_contents( $this->archive_dir . '/' . $page->file_path ) );
+		}
+		self::assertSame( array( 'asset.json' ), $fetcher->inspected );
+		self::assertSame( array(), WpEnv::$remote_requests );
+	}
+
 	public function test_asset_in_an_explicit_custom_upload_root_is_allowed(): void {
 		$source = $this->upload_asset_dir . '/upload.json';
 		file_put_contents( $source, '{"upload":true}' );

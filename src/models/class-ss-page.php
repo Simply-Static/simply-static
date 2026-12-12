@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Page extends Model {
 
-	const SCHEMA_VERSION = '1';
+	const SCHEMA_VERSION = '2';
 	const SCHEMA_VERSION_OPTION = 'simply_static_pages_schema_version';
 
 	// Used by the deploy manifest and the live Export Log.
@@ -129,6 +129,8 @@ class Page extends Model {
 	protected static $indexes = array(
 		'PRIMARY KEY  (id)',
 		'KEY url (url(191))',
+		'KEY file_path (file_path(191))',
+		'KEY fetch_attempts (fetch_attempts)',
 		'KEY last_checked_at (last_checked_at)',
 		'KEY last_modified_at (last_modified_at)',
 		'KEY last_transferred_at (last_transferred_at)'
@@ -235,6 +237,12 @@ class Page extends Model {
 		$indexes = $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Key_name = 'url'", ARRAY_A );
 		if ( ! self::is_url_index_ready( $indexes ) ) {
 			return false;
+		}
+		foreach ( array( 'file_path' => 191, 'fetch_attempts' => 0 ) as $name => $prefix ) {
+			$indexes = $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Key_name = '{$name}'", ARRAY_A );
+			if ( ! $indexes || $name !== $indexes[0]['Column_name'] || $prefix !== (int) $indexes[0]['Sub_part'] || 1 !== (int) $indexes[0]['Non_unique'] ) {
+				return false;
+			}
 		}
 
 		update_option( self::SCHEMA_VERSION_OPTION, self::SCHEMA_VERSION, false );

@@ -26,6 +26,7 @@ require_once dirname( __DIR__, 2 ) . '/src/tasks/traits/trait-ss-can-process-pag
 require_once dirname( __DIR__, 2 ) . '/src/tasks/class-ss-fetch-urls-task.php';
 
 final class FetchUrlsAssetPathMigrationWpdb {
+	public $reads = 0;
 
 	/** @var array<string,mixed> */
 	public $row = array();
@@ -44,6 +45,7 @@ final class FetchUrlsAssetPathMigrationWpdb {
 	 * @return array<string,mixed>
 	 */
 	public function get_row( $query, $output = null ): array {
+		$this->reads++;
 		return $this->row;
 	}
 
@@ -98,6 +100,68 @@ final class FetchUrlsAssetPathMigrationTest extends UnitTestCase {
 		);
 	}
 
+	public function test_full_export_keeps_first_discovery_but_inherits_a_later_post_id(): void {
+		Options::instance()->set( 'generate_type', 'export' );
+		$this->wpdb->row = $this->childRow( self::HASHED_PATH );
+		$this->wpdb->row['found_on_id'] = null;
+		$task = new Fetch_Urls_Task();
+		$parent = $this->parentPage();
+		$task->set_url_found_on( $parent, self::ASSET_URL );
+		$parent->id = 8;
+		$task->set_url_found_on( $parent, self::ASSET_URL );
+		self::assertSame( 1, $this->wpdb->reads );
+
+		$parent->post_id = 99;
+		$task->set_url_found_on( $parent, self::ASSET_URL );
+		$parent->post_id = 100;
+		$task->set_url_found_on( $parent, self::ASSET_URL );
+		self::assertSame( 2, $this->wpdb->reads );
+		self::assertSame( 7, $this->wpdb->row['found_on_id'] );
+		self::assertSame( 99, $this->wpdb->row['post_id'] );
+	}
+
+	public function test_settled_links_are_scoped_to_exact_url_blog_and_task(): void {
+		Options::instance()->set( 'generate_type', 'export' );
+		$this->wpdb->row = $this->childRow( self::HASHED_PATH );
+		$this->wpdb->row['found_on_id'] = 0;
+		$task = new Fetch_Urls_Task();
+		$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		self::assertSame( 1, $this->wpdb->reads );
+		$task->set_url_found_on( $this->parentPage(), self::ASSET_URL . '?v=2' );
+		( new Fetch_Urls_Task() )->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		WpEnv::$current_blog_id = 2;
+		$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		self::assertSame( 4, $this->wpdb->reads );
+	}
+
+	public function test_full_export_retries_a_previously_non_public_link(): void {
+		Options::instance()->set( 'generate_type', 'export' );
+		$this->wpdb->row = $this->childRow( self::HASHED_PATH );
+		$this->wpdb->row['found_on_id'] = null;
+		WpEnv::$url_post_ids[ self::ASSET_URL ] = 88;
+		WpEnv::$post_statuses[88] = 'draft';
+		$task = new Fetch_Urls_Task();
+		$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		self::assertSame( 0, $this->wpdb->reads );
+		WpEnv::$post_statuses[88] = 'publish';
+		$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		self::assertSame( 88, $this->wpdb->row['post_id'] );
+	}
+
+	public function test_partial_exports_recheck_repeated_links(): void {
+		$this->wpdb->row = $this->childRow( self::HASHED_PATH );
+		foreach ( array( 'update', 'single', 'build' ) as $scope ) {
+			Options::instance()->set( 'generate_type', 'update' === $scope ? 'update' : 'export' );
+			WpEnv::$options['simply-static-use-single'] = 'single' === $scope;
+			WpEnv::$options['simply-static-use-build'] = 'build' === $scope;
+			$task = new Fetch_Urls_Task();
+			$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+			$task->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+		}
+		self::assertSame( 6, $this->wpdb->reads );
+	}
+
 	public function test_update_requeues_existing_asset_when_sanitized_path_changed(): void {
 		$this->wpdb->row = $this->childRow( self::LEGACY_PATH );
 
@@ -134,6 +198,18 @@ final class FetchUrlsAssetPathMigrationTest extends UnitTestCase {
 		( new Fetch_Urls_Task() )->set_url_found_on( $this->parentPage(), self::ASSET_URL );
 
 		self::assertCount( 1, $this->wpdb->updates );
+	}
+
+	public function test_new_link_uses_the_public_post_id_when_parent_has_none(): void {
+		$this->wpdb->row = $this->childRow( self::HASHED_PATH );
+		$this->wpdb->row['found_on_id'] = null;
+		WpEnv::$url_post_ids[ self::ASSET_URL ] = 88;
+		WpEnv::$post_statuses[88] = 'publish';
+
+		( new Fetch_Urls_Task() )->set_url_found_on( $this->parentPage(), self::ASSET_URL );
+
+		self::assertSame( 88, $this->wpdb->row['post_id'] );
+		self::assertSame( 7, $this->wpdb->row['found_on_id'] );
 	}
 
 	public function test_link_to_non_public_status_is_skipped(): void {

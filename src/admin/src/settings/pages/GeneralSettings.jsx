@@ -2,7 +2,7 @@ import ProductTags from '../components/ProductTags';
 import TargetField from "../components/TargetField";
 import SaveSettingsButton from "../components/SaveSettingsButton";
 import SettingsSection from "../components/SettingsSection";
-import { Button, __experimentalSpacer as Spacer, Notice, TextControl, SelectControl, Flex, FlexItem, ToggleControl, FormTokenField } from "@wordpress/components";
+import { Button, __experimentalSpacer as Spacer, Notice, TextControl, SelectControl, RangeControl, ToggleControl, FormTokenField } from "@wordpress/components";
 import apiFetch from "@wordpress/api-fetch";
 import {useContext, useEffect, useState} from '@wordpress/element';
 import {SettingsContext} from "../context/SettingsContext";
@@ -253,6 +253,19 @@ function GeneralSettings() {
     const optionalPlugins = plugins.filter(plugin => !plugin.required);
     const selectedPlugins = includedAssets(optionalPlugins, settings.plugins_to_include);
     const selectedThemes = includedAssets(themes, settings.themes_to_include);
+    const concurrency = Number(settings.fetch_concurrency ?? 1);
+    const concurrencyLabels = {
+        1: __('1 — Standard (default)', 'simply-static'),
+        2: __('2 — Balanced', 'simply-static'),
+        3: __('3 — Fast', 'simply-static'),
+        4: __('4 — Maximum', 'simply-static'),
+    };
+    const concurrencyHelp = {
+        1: __('Fetch one page at a time to keep server load low. Best for shared hosting.', 'simply-static'),
+        2: __('Fetch up to two pages at once. Try this first if your server has spare capacity.', 'simply-static'),
+        3: __('Fetch up to three pages at once. Check that your site stays responsive during exports.', 'simply-static'),
+        4: __('Fetch up to four pages at once. This puts the most load on your server and may not be faster.', 'simply-static'),
+    };
 
     const formats = options.link_formats || {};
     const replaceType = settings.destination_url_type || 'absolute';
@@ -334,7 +347,7 @@ function GeneralSettings() {
                 }
             </SettingsSection>
 
-        <SettingsSection title={ __('Enhanced Crawl', 'simply-static') } hint={__('Find pages and assets through WordPress.', 'simply-static')}>
+        <SettingsSection title={ __('Crawling', 'simply-static') } hint={__('Choose what to crawl and how many pages to fetch at once.', 'simply-static')}>
                 <p>{__('Use this when linked pages alone leave content out of an export. Choose the content types and assets to discover below.', 'simply-static')}</p>
                 <ToggleControl
                     __nextHasNoMarginBottom
@@ -556,27 +569,35 @@ function GeneralSettings() {
                                         )}
                                     </>
                                 )}
-                                <div className="crawler-descriptions">
-                                    {crawlers.map(crawler => (
-                                        <div key={crawler.id} className="crawler-description">
-                                            <Flex>
-                                                <FlexItem className={"crawler-name"}>
-                                                    <strong>{crawler.name}:</strong>
-                                                </FlexItem>
-                                                <FlexItem>
-                                                    {crawler.description}
-                                                </FlexItem>
-                                            </Flex>
-                                        </div>
-                                    ))}
-                                </div>
                             </>
                         ) : (
                             <p>{__('Loading crawlers...', 'simply-static')}</p>
                         )}
                     </>
                 )}
-            </SettingsSection>
+
+                <Spacer margin={4}/>
+                <RangeControl
+                    label={__('Concurrent Requests', 'simply-static')}
+                    value={concurrency}
+                    min={1}
+                    max={4}
+                    step={1}
+                    marks
+                    withInputField={false}
+                    aria-valuetext={concurrencyLabels[concurrency]}
+                    disabled={!!options.fetch_pool?.unavailable}
+                    onChange={value => updateSetting('fetch_concurrency', value)}
+                    help={<>
+                        <strong>{concurrencyLabels[concurrency]}</strong><br />
+                        {options.fetch_pool?.unavailable
+                            ? `${options.fetch_pool.unavailable} ${__('Simply Static will fetch one page at a time.', 'simply-static')}`
+                            : concurrencyHelp[concurrency]}
+                    </>}
+                    __nextHasNoMarginBottom
+                />
+                {options.fetch_pool?.filtered && <p>{__('A developer setting may override this limit.', 'simply-static')}</p>}
+        </SettingsSection>
 
         <SettingsSection title={ __('404', 'simply-static') } hint={__('Choose what visitors see at a missing URL.', 'simply-static')}>
                 <ToggleControl

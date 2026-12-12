@@ -27,6 +27,38 @@ final class UtilSecurityTest extends UnitTestCase {
 		Options::reinstance();
 	}
 
+	public function test_debug_log_tracks_rotation_clear_and_filtered_path_changes(): void {
+		Options::instance()->set( 'debugging_mode', true );
+		$first = tempnam( sys_get_temp_dir(), 'ss-debug-' );
+		$second = tempnam( sys_get_temp_dir(), 'ss-debug-' );
+		$path = $first;
+		add_filter( 'ss_debug_log_file', static function () use ( &$path ) {
+			return $path;
+		} );
+
+		try {
+			Util::debug_log( 'first message' );
+			Util::debug_log( 'second message' );
+			self::assertCount( 2, file( $first ) );
+			rename( $first, $first . '.old' );
+			file_put_contents( $first, '' );
+			Util::debug_log( 'after rotation' );
+			self::assertStringContainsString( 'after rotation', file_get_contents( $first ) );
+			self::assertCount( 2, file( $first . '.old' ) );
+			Util::clear_debug_log();
+			Util::debug_log( 'after clear' );
+			$path = $second;
+			Util::debug_log( 'other destination' );
+			self::assertCount( 1, file( $first ) );
+			self::assertStringContainsString( 'after clear', file_get_contents( $first ) );
+			self::assertStringContainsString( 'other destination', file_get_contents( $second ) );
+		} finally {
+			unlink( $first );
+			unlink( $first . '.old' );
+			unlink( $second );
+		}
+	}
+
 	public function test_path_helpers_normalize_both_directory_separator_styles(): void {
 		self::assertSame( 'assets/site/index.html', Util::remove_leading_directory_separator( '/\\assets/site/index.html' ) );
 		self::assertSame( 'assets/site', Util::remove_trailing_directory_separator( 'assets/site/\\' ) );

@@ -107,6 +107,21 @@ final class CrawlerQueueTest extends UnitTestCase {
 		);
 	}
 
+	public function test_multiple_batches_preserve_queue_order_without_default_delay(): void {
+		add_filter( 'simply_static_crawler_batch_size', static function () { return 2; } );
+		$urls = array_map( static function ( $index ) {
+			return 'https://example.test/page-' . $index . '/';
+		}, range( 1, 5 ) );
+		$crawler = new FragmentCrawler( $urls );
+		add_filter( 'simply_static_crawler_batch_delay_microseconds', function ( $delay, $source ) use ( $crawler ) {
+			self::assertSame( 0, $delay );
+			self::assertSame( $crawler, $source );
+			return $delay;
+		}, 10, 2 );
+		self::assertSame( 5, $crawler->add_urls_to_queue() );
+		self::assertSame( $urls, array_column( array_column( $this->wpdb->inserts, 'data' ), 'url' ) );
+	}
+
 	public function test_crawlers_complete_in_one_call_by_default(): void {
 		self::assertTrue( ( new FragmentCrawler( array() ) )->is_complete() );
 		self::assertSame( array(), ( new FragmentCrawler( array() ) )->get_progress() );

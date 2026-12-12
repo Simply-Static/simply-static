@@ -314,6 +314,12 @@ final class BackgroundCustomPostProcess extends BackgroundStateProcess {
 
 final class BackgroundMaybeHandleProcess extends BackgroundStateProcess {
 
+	public $events = array();
+
+	protected function finish_http_response_for_inline_processing() {
+		$this->events[] = 'release';
+	}
+
 	/** @var bool */
 	public $processing = false;
 
@@ -339,6 +345,7 @@ final class BackgroundMaybeHandleProcess extends BackgroundStateProcess {
 	}
 
 	protected function handle() {
+		$this->events[] = 'handle';
 		++$this->handle_calls;
 	}
 
@@ -749,6 +756,42 @@ final class BackgroundProcessStateTest extends UnitTestCase {
 		self::assertContains( 'wp_state_process_process_unlocked', WpEnv::$action_log );
 	}
 
+	public function test_page_refresh_reuses_only_a_recent_exclusive_lock(): void {
+		$this->wpdb->database_lock_result = '1';
+		$process = new BackgroundStateProcess();
+		$key = 'wp_state_process_process_lock';
+		self::assertTrue( $process->lock_process() );
+		$initial = WpEnv::$site_transients[ $key ];
+		self::assertTrue( $process->refresh_page_lock() );
+		self::assertSame( $initial, WpEnv::$site_transients[ $key ] );
+		$deadline = new \ReflectionProperty( Background_Process::class, 'next_page_lock_refresh' );
+		$deadline->setAccessible( true );
+		$deadline->setValue( $process, microtime( true ) - 1 );
+		self::assertTrue( $process->refresh_page_lock() );
+		self::assertNotSame( $initial, WpEnv::$site_transients[ $key ] );
+		$refreshed = WpEnv::$site_transients[ $key ];
+		add_action( 'wp_state_process_process_locked', '__return_true' );
+		$process->refresh_page_lock();
+		self::assertNotSame( $refreshed, WpEnv::$site_transients[ $key ] );
+		$process->unlock_for_test();
+	}
+
+	public function test_short_and_transient_only_locks_refresh_each_page(): void {
+		$key = 'wp_state_process_process_lock';
+		foreach ( array( false, true ) as $short ) {
+			if ( $short ) {
+				$this->wpdb->database_lock_result = '1';
+				add_filter( 'wp_state_process_queue_lock_time', static function () { return 2; } );
+			}
+			$process = new BackgroundStateProcess();
+			self::assertTrue( $process->lock_process() );
+			$initial = WpEnv::$site_transients[ $key ];
+			self::assertTrue( $process->refresh_page_lock() );
+			self::assertNotSame( $initial, WpEnv::$site_transients[ $key ] );
+			$process->unlock_for_test();
+		}
+	}
+
 	public function test_claim_recovery_requires_an_owned_unreleased_advisory_lock(): void {
 		$this->wpdb->database_lock_result = '1';
 		$owner = new BackgroundStateProcess();
@@ -990,9 +1033,11 @@ final class BackgroundProcessStateTest extends UnitTestCase {
 		delete_option( $process->status_key() );
 		$process->queue_empty = true;
 		self::assertSame( 'handled', $process->maybe_handle() );
+		self::assertSame( array(), $process->events );
 
 		$process->queue_empty = false;
 		self::assertSame( 'handled', $process->maybe_handle() );
+		self::assertSame( array( 'release', 'handle' ), $process->events );
 		self::assertSame( 1, $process->handle_calls );
 		self::assertSame( 1, $process->get_current_site_id() );
 		self::assertSame(
@@ -1169,6 +1214,21 @@ final class BackgroundProcessStateTest extends UnitTestCase {
 		$key = ( new BackgroundStateProcess() )->generated_key_from_parent( 48 );
 		self::assertStringStartsWith( 'wp_state_process_batch_12_', $key );
 		self::assertLessThanOrEqual( 48, strlen( $key ) );
+	}
+
+	public function test_worker_budget_reads_status_once_and_sees_changes_immediately(): void {
+		$process = new BackgroundStateProcess();
+		$process->set_start_time_for_test( time() );
+		$this->wpdb->queries = array();
+		self::assertTrue( $process->should_continue() );
+		self::assertCount( 1, $this->wpdb->queries );
+
+		foreach ( array( Background_Process::STATUS_PAUSED, Background_Process::STATUS_CANCELLED ) as $status ) {
+			update_option( $process->status_key(), $status );
+			self::assertFalse( $process->should_continue() );
+			delete_option( $process->status_key() );
+			self::assertTrue( $process->should_continue() );
+		}
 	}
 
 	public function test_resource_limits_and_continue_state_respect_filters_and_status(): void {

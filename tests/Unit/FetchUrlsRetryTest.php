@@ -167,6 +167,25 @@ final class FetchUrlsRetryTest extends UnitTestCase {
 		parent::tearDown();
 	}
 
+	public function test_fetch_completes_pending_template_scan_without_an_extra_http_request(): void {
+		Options::instance()->set( 'archive_deploy_id', 'current' )->set( 'archive_pagination_scan', array(
+			'deploy_id' => 'current',
+			'pending'   => array( $this->database->row['url'] => true ),
+			'seeds'     => array(),
+		) )->save();
+		$this->respond( 200 );
+		add_filter( 'ss_remote_get_args', static function ( $args ) {
+			if ( isset( $args['filename'] ) ) {
+				file_put_contents( $args['filename'], WpEnv::$remote_response['body'] );
+			}
+			return $args;
+		} );
+		self::assertTrue( ( new FetchRetryTask( $this->database ) )->perform() );
+		self::assertCount( 1, WpEnv::$remote_requests );
+		self::assertStringContainsString( 'simply_static_page=1', WpEnv::$remote_requests[0]['url'] );
+		self::assertNull( Options::reinstance()->get( 'archive_pagination_scan' ) );
+	}
+
 	/** @dataProvider transient_statuses */
 	public function test_temporary_http_failure_is_retried_and_success_resets_attempts( int $status ): void {
 		$this->respond( $status );

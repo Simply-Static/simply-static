@@ -51,8 +51,6 @@ class Discover_Urls_Task extends Task {
 	 * @return boolean|WP_Error true if done, false if not done, WP_Error if error.
 	 */
 	public function perform() {
-		$this->save_status_message( __( 'Discovering URLs', 'simply-static' ) );
-
 		// Get the crawler manager
 		$crawlers = Crawlers::instance();
 
@@ -62,17 +60,16 @@ class Discover_Urls_Task extends Task {
 		// Get the archive start time
 		$archive_start_time = $this->options->get( 'archive_start_time' );
 
-		if ( empty( $active_crawlers ) ) {
-			$initial_count = Page::query()->where( 'last_checked_at < ? OR last_checked_at IS NULL', $archive_start_time )->count();
-			$this->options->set( $this->total_added_option, 0 );
-
-			return $this->complete_discovery( $archive_start_time, (int) $initial_count );
-		}
-
 		$crawler_index = (int) $this->options->get( $this->crawler_index_option );
 		$initial_count = $this->options->get( $this->initial_count_option );
 
-		if ( null === $initial_count ) {
+		if ( empty( $active_crawlers ) ) {
+			$this->save_status_message( __( 'Discovering URLs', 'simply-static' ) );
+			$this->options->set( $this->total_added_option, 0 );
+			$initial_count = null;
+		}
+
+		if ( null === $initial_count && 'export' === $this->options->get( 'generate_type' ) ) {
 			// Count URLs that will be processed in this export before running crawlers.
 			$initial_count = Page::query()->where( 'last_checked_at < ? OR last_checked_at IS NULL', $archive_start_time )->count();
 			$this->options->set( $this->initial_count_option, $initial_count );
@@ -170,13 +167,12 @@ class Discover_Urls_Task extends Task {
 		// Trigger an action after URL discovery
 		do_action( 'ss_after_discover_urls', $total_urls_added );
 
-		// Count URLs that will be processed in this export after running crawlers
-		$urls_for_current_export = Page::query()->where( 'last_checked_at < ? OR last_checked_at IS NULL', $archive_start_time )->count();
-		$new_urls_for_export = $urls_for_current_export - $initial_count;
-
 		// Only show the "Added X URLs via Crawler" message for full exports
 		$generate_type = $this->options->get( 'generate_type' );
 		if ( $generate_type === 'export' ) {
+			$urls_for_current_export = Page::query()->where( 'last_checked_at < ? OR last_checked_at IS NULL', $archive_start_time )->count();
+			$new_urls_for_export     = $urls_for_current_export - $initial_count;
+
 			// Save the final status message
 			$message = sprintf(
 				/* translators: %d: number of URLs added by crawlers. */

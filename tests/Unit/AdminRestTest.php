@@ -38,6 +38,7 @@ final class AdminRestTest extends UnitTestCase {
 			'zip_batch_state'                 => array( 'offset' => 2500, 'pending' => true ),
 			'zip_total_files'                 => 100000,
 			'zip_files'                       => array( '/srv/private-export/index.html' ),
+			'fetch_concurrency'               => 4,
 			'provider'                        => array(
 				'label'       => 'Public provider label',
 				'credentials' => array(
@@ -211,6 +212,19 @@ final class AdminRestTest extends UnitTestCase {
 		$this->saveSettings( array( 'search_results_heading' => '', 'search_excerpt_length' => '' ) );
 		self::assertSame( '', WpEnv::$options['simply-static']['search_results_heading'] );
 		self::assertSame( 20, WpEnv::$options['simply-static']['search_excerpt_length'] );
+	}
+
+	public function test_fetch_concurrency_accepts_only_one_to_four_requests(): void {
+		foreach ( array( 1, '2', 3, '4' ) as $limit ) {
+			$this->saveSettings( array( 'fetch_concurrency' => $limit ) );
+			self::assertSame( (int) $limit, WpEnv::$options['simply-static']['fetch_concurrency'] );
+		}
+		foreach ( array( 0, 5, '2.5', true, array( 2 ) ) as $invalid ) {
+			$request = new \WP_REST_Request( array( 'fetch_concurrency' => $invalid ) );
+			$response = json_decode( (string) $this->rest->save_settings( $request ), true );
+			self::assertSame( 400, $response['status'] );
+			self::assertSame( 4, WpEnv::$options['simply-static']['fetch_concurrency'] );
+		}
 	}
 
 	public function test_save_settings_normalizes_ftp_and_sftp_connection_controls(): void {

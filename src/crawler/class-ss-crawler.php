@@ -188,9 +188,11 @@ abstract class Crawler {
 		}
 
 		// Process URLs in batches to prevent timeouts
-		$batches = array_chunk( $urls, $batch_size );
-
-		foreach ( $batches as $batch ) {
+		$delay = max( 0, min( 1000000, (int) apply_filters( 'simply_static_crawler_batch_delay_microseconds', 0, $this ) ) );
+		foreach ( array_chunk( $urls, $batch_size ) as $batch_index => $batch ) {
+			if ( $batch_index > 0 && $delay > 0 ) {
+				usleep( $delay );
+			}
 			\Simply_Static\Util::debug_log( sprintf( 'Processing batch of %d URLs for %s crawler', count( $batch ), $this->name ) );
 
 			foreach ( $batch as $url ) {
@@ -241,12 +243,6 @@ abstract class Crawler {
 				if ( $static_page->save() ) {
 					$count++;
 				}
-			}
-
-			// Allow other processes to run
-			if ( count( $batches ) > 1 ) {
-				\Simply_Static\Util::debug_log( 'Yielding to allow other processes to run' );
-				usleep( 100000 ); // 0.1 seconds in microseconds
 			}
 		}
 
