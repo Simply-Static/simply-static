@@ -6,7 +6,7 @@ import { useEffect, useState } from '@wordpress/element';
 const { __ } = wp.i18n;
 
 const brandedIntegrations = new Set( [
-    'aio-seo', 'beaver-builder', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
+    'aio-seo', 'beaver-builder', 'borlabs-cookie', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
     'github', 'independent-analytics', 'koko-analytics', 'nsg-seo-generator', 'oxygen-builder',
     'rank-math', 'search-and-filter', 'seopress', 'shortpixel', 'termageddon-usercentrics', 'the-events-calendar', 'yoast',
     'contact-form-7', 'fluentform', 'forminator', 'gravityforms', 'kadence-forms', 'ninja-forms', 'sureforms', 'wpforms', 'ws-form',
@@ -60,7 +60,9 @@ function HeadlessBadge( { id } ) {
         { anchor && <Popover anchor={ anchor } placement="top" offset={ 0 } shift resize={ false }
             focusOnMount={ false } animate={ false } variant="unstyled" onClose={ hide }>
             <div id={ tooltipId } role="tooltip" className="ss-headless-tooltip">
-                { __( 'WordPress must stay online and reachable for this integration to work on your static site.', 'simply-static' ) }
+                { id === 'borlabs-cookie'
+                    ? __( 'Studio queues consent logs and statistics for up to seven days and imports them when WordPress runs again. Other hosts need a reachable WordPress REST API.', 'simply-static' )
+                    : __( 'WordPress must stay online and reachable for this integration to work on your static site.', 'simply-static' ) }
             </div>
         </Popover> }
     </span>;

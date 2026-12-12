@@ -11,6 +11,20 @@ const { SettingsContext } = require( '../context/SettingsContext' );
 const { searchWorkspace } = require( '../components/WorkspaceSearch' );
 const IntegrationsSettings = require( './IntegrationsSettings' ).default;
 
+it( 'offers Pro or Studio for Borlabs Cookie without a Free toggle', () => {
+    global.options = { plan: 'free', integrations: {
+        borlabs: { id: 'borlabs-cookie', name: 'Borlabs Cookie', pro: true, products: 'both', can_run: true, site_mode: 'headless' },
+    } };
+    render( <SettingsContext.Provider value={ { settings: { integrations: [] } } }>
+        <IntegrationsSettings />
+    </SettingsContext.Provider> );
+    const card = screen.getByText( 'Borlabs Cookie' ).closest( 'article' );
+    expect( within( card ).getAllByRole( 'link' ).map( link => link.textContent ) ).toEqual( [ 'Pro', 'Studio' ] );
+    expect( within( card ).getByText( 'or' ) ).toBeTruthy();
+    expect( within( card ).getByRole( 'button', { name: 'Headless' } ) ).toBeTruthy();
+    expect( within( card ).queryByRole( 'checkbox' ) ).toBeNull();
+} );
+
 it( 'lists searchable automatic builders and shows their status independently of saved toggles', () => {
     const builder = { id: 'beaver-builder', name: 'Beaver Builder', always_active: true, hidden: false, can_run: true, active: true };
     global.options = { plan: 'free', integrations: {
@@ -43,6 +57,7 @@ it( 'groups cards by category, flags only headless-only non-form integrations an
         yoast: { id: 'yoast', name: 'Yoast', category: 'static' },
         builder: { id: 'elementor', name: 'Elementor', category: 'static' },
         consent: { id: 'termageddon-usercentrics', name: 'Termageddon', category: 'static' },
+        borlabs: { id: 'borlabs-cookie', name: 'Borlabs Cookie', category: 'headless' },
         analytics: { id: 'koko-analytics', name: 'Koko Analytics', category: 'headless' },
         extension: { id: 'custom', name: 'Custom extension', category: 'third-party', site_mode: 'headless' },
     } };
@@ -51,7 +66,9 @@ it( 'groups cards by category, flags only headless-only non-form integrations an
     </SettingsContext.Provider>;
     const { rerender } = render( catalog( false ) );
     const headings = () => screen.getAllByRole( 'heading', { level: 3 } ).map( h => h.textContent );
-    expect( headings() ).toEqual( [ 'WPForms', 'SureForms', 'Elementor', 'Yoast', 'Koko Analytics', 'Termageddon', 'Custom extension' ] );
+    expect( headings() ).toEqual( [ 'WPForms', 'SureForms', 'Elementor', 'Yoast', 'Borlabs Cookie', 'Koko Analytics', 'Termageddon', 'Custom extension' ] );
+    expect( screen.getByText( 'Borlabs Cookie' ).closest( 'article' ).querySelector( 'img' ).getAttribute( 'src' ) )
+        .toBe( '/logos/borlabs-cookie.png' );
     for ( const label of [ 'Static', 'Headless' ] ) {
         expect( within( screen.getByRole( 'group', { name: 'Integration category' } ) ).queryByRole( 'button', { name: label } ) ).toBeNull();
         expect( screen.queryByRole( 'heading', { name: label } ) ).toBeNull();
@@ -59,7 +76,7 @@ it( 'groups cards by category, flags only headless-only non-form integrations an
     expect( screen.queryByRole( 'combobox' ) ).toBeNull();
     const flaggedNames = () => screen.queryAllByText( 'Headless', { exact: true } ).map( badge =>
         within( badge.closest( 'article' ) ).getByRole( 'heading' ).textContent );
-    expect( flaggedNames() ).toEqual( [ 'Koko Analytics', 'Custom extension' ] );
+    expect( flaggedNames() ).toEqual( [ 'Borlabs Cookie', 'Koko Analytics', 'Custom extension' ] );
     const badge = within( screen.getByText( 'Koko Analytics' ).closest( 'article' ) ).getByRole( 'button', { name: 'Headless' } );
     fireEvent.click( badge );
     const help = screen.getByRole( 'tooltip' );
@@ -87,7 +104,7 @@ it( 'groups cards by category, flags only headless-only non-form integrations an
     expect( screen.queryByText( 'Forms enabled' ) ).toBeNull();
     for ( const [ filter, expected ] of [
         [ 'SEO', [ 'Yoast' ] ], [ 'Page Builders', [ 'Elementor' ] ],
-        [ 'Analytics & Consent', [ 'Koko Analytics', 'Termageddon' ] ], [ 'Utilities', [ 'Custom extension' ] ],
+        [ 'Analytics & Consent', [ 'Borlabs Cookie', 'Koko Analytics', 'Termageddon' ] ], [ 'Utilities', [ 'Custom extension' ] ],
     ] ) {
         fireEvent.click( screen.getByRole( 'button', { name: filter } ) );
         expect( headings() ).toEqual( expected );

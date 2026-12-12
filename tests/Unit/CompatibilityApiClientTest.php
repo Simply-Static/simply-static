@@ -94,6 +94,7 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 			self::assertTrue( $integration->is_pro() );
 			self::assertFalse( $integration->can_run() );
 			$card = $integration->js_object();
+			self::assertSame( 'both', $card['products'] );
 			self::assertSame( 'sureforms' === $id ? 'both' : 'static', $card['site_mode'] );
 			self::assertNotEmpty( $card['description'] );
 		}
@@ -117,6 +118,22 @@ final class CompatibilityApiClientTest extends UnitTestCase {
 			self::assertNotEmpty( $card['description'] );
 			self::assertSame( 'both', $card['site_mode'] );
 		}
+	}
+
+	public function test_borlabs_is_a_headless_pro_or_studio_teaser(): void {
+		$this->requireSource( 'src/integrations/class-ss-integration.php' );
+		$this->requireSource( 'src/integrations/class-ss-pro-integration.php' );
+		$this->requireSource( 'src/integrations/pro/class-ss-borlabs-cookie-integration.php' );
+		$integration = new \Simply_Static\Borlabs_Cookie_Integration();
+		$integration->load();
+		self::assertFalse( $integration->can_run() );
+		self::assertTrue( $integration->is_pro() );
+		self::assertSame( 'both', $integration->js_object()['products'] );
+		self::assertSame( 'headless', $integration->js_object()['site_mode'] );
+		$check = apply_filters( 'ss_diagnostic_plugin_check_borlabs-cookie', null );
+		self::assertStringContainsString( 'Pro or Studio', $check['error'] );
+		$records = apply_filters( 'ss_compatible_plugins', array() );
+		self::assertFalse( $records[0]['wporg'] );
 	}
 
 	public function test_analytics_listings_include_the_pro_requirement_even_on_free(): void {

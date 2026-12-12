@@ -12,7 +12,9 @@ export default function ProductTags( { products, placement } ) {
     return <span className="ss-product-tags">
         { products !== 'studio' && <SettingsLink href={ PRO_URL } campaign="pro" placement={ placement }
             aria-label={ __( 'Included with Simply Static Pro', 'simply-static' ) }>{ __( 'Pro', 'simply-static' ) }</SettingsLink> }
-        { products === 'both' && <span aria-hidden="true">+</span> }
+        { products === 'both' && ( placement === 'borlabs-cookie'
+            ? <span>{ __( 'or', 'simply-static' ) }</span>
+            : <span aria-hidden="true">+</span> ) }
         { products !== 'pro' && <SettingsLink href={ STUDIO_URL } campaign="studio" placement={ placement }
             aria-label={ __( 'Included with Simply Static Studio', 'simply-static' ) }>{ __( 'Studio', 'simply-static' ) }</SettingsLink> }
     </span>;

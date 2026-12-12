@@ -72,22 +72,25 @@ class Plugin_Compatibility {
 	 * Register the catalog record and installed-plugin check for a Headless analytics provider.
 	 */
 	public static function register_headless_analytics( $slug, $name, $description, $is_enabled ) {
-		add_filter( 'ss_diagnostic_plugin_check_' . $slug, static function () use ( $name, $is_enabled ) {
+		$is_borlabs = 'borlabs-cookie' === $slug;
+		add_filter( 'ss_diagnostic_plugin_check_' . $slug, static function () use ( $name, $is_enabled, $is_borlabs ) {
 			return array(
 				'test'        => (bool) $is_enabled(),
 				'description' => sprintf( __( 'The %s integration is enabled for static pages.', 'simply-static' ), $name ),
-				'error'       => sprintf( __( '%s is compatible with Simply Static Pro. To track static pages, install a supported plugin version and enable its Headless integration.', 'simply-static' ), $name ),
+				'error'       => $is_borlabs
+					? __( 'Enable the Borlabs Cookie Headless integration in Pro or Studio. Studio queues consent logs and statistics while WordPress is offline.', 'simply-static' )
+					: sprintf( __( '%s is compatible with Simply Static Pro. To track static pages, install a supported plugin version and enable its Headless integration.', 'simply-static' ), $name ),
 			);
 		} );
-		add_filter( 'ss_compatible_plugins', static function ( $plugins ) use ( $slug, $name, $description ) {
+		add_filter( 'ss_compatible_plugins', static function ( $plugins ) use ( $slug, $name, $description, $is_borlabs ) {
 			$plugins = is_array( $plugins ) ? $plugins : array();
 			$record  = array(
 				'slug'                => $slug,
 				'name'                => $name,
 				'status'              => 'compatible_with_config',
 				'config_notes'        => $description,
-				'recommended_product' => 'pro',
-				'wporg'               => true,
+				'recommended_product' => $is_borlabs ? 'both' : 'pro',
+				'wporg'               => ! $is_borlabs,
 			);
 			foreach ( $plugins as $key => $plugin ) {
 				if ( ( $plugin['slug'] ?? '' ) === $slug ) {
