@@ -91,6 +91,7 @@ class Elementor_Integration extends Integration {
 
 		// Register Elementor Pro specific functionality if available and if smart_crawl is not enabled
 		if ( $this->is_elementor_pro_active() ) {
+			add_filter( 'simply_static_content_before_save', [ $this, 'add_static_taxonomy_filter' ] );
 			if ( ! $options->get( 'smart_crawl' ) ) {
 				add_action( 'ss_after_setup_task', [ $this, 'register_lottie_files' ] );
 			}
@@ -110,6 +111,21 @@ class Elementor_Integration extends Integration {
 		if ( class_exists( 'simply_static_pro\Single' ) ) {
 			add_filter( 'ssp_single_related_attachment_urls', [ $this, 'add_elementor_thumbnails' ], 10, 2 );
 		}
+	}
+
+	public function add_static_taxonomy_filter( $content ) {
+		if ( ! is_string( $content ) || false === strpos( $content, 'elementor-widget-taxonomy-filter' )
+			|| false === strpos( $content, 'elementor-widget-loop-grid' ) || false !== strpos( $content, 'ss-elementor-taxonomy-filter' ) ) {
+			return $content;
+		}
+
+		$end = strripos( $content, '</body>' );
+		if ( false === $end ) {
+			return $content;
+		}
+
+		$script = file_get_contents( __DIR__ . '/elementor/taxonomy-filter.js' );
+		return $script ? substr_replace( $content, '<script id="ss-elementor-taxonomy-filter">' . $script . '</script>', $end, 0 ) : $content;
 	}
 
 	/**

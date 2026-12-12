@@ -328,7 +328,7 @@ abstract class Integration {
             $category = 'core';
         } elseif ( 'sureforms' === $this->id ) {
             $category = 'forms';
-        } elseif ( in_array( $this->id, self::HEADLESS_ANALYTICS, true ) || in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'bricks' ), true ) ) {
+        } elseif ( in_array( $this->id, self::HEADLESS_ANALYTICS, true ) || in_array( $this->id, array( 'search-and-filter', 'search-filter-pro', 'jet-smart-filters', 'bricks' ), true ) ) {
             $category = 'headless';
         }
         $site_mode = 'headless' === $category ? 'headless' : 'static';

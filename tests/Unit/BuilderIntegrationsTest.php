@@ -359,6 +359,21 @@ namespace Simply_Static\Tests\Unit {
 			);
 		}
 
+		public function test_elementor_static_filter_only_runs_once_on_pages_with_both_widgets(): void {
+			$integration = new Testable_Elementor_Integration();
+			$filter      = '<div class="elementor-widget-taxonomy-filter"></div>';
+			$grid        = '<div class="elementor-widget-loop-grid"></div>';
+			foreach ( [ $filter, $grid ] as $widget ) {
+				$page = '<body>' . $widget . '</body>';
+				$this->assertSame( $page, $integration->add_static_taxonomy_filter( $page ) );
+			}
+			$page = '<body>' . $filter . $grid . '</body>';
+			$html = $integration->add_static_taxonomy_filter( $page );
+			$this->assertStringContainsString( '<script id="ss-elementor-taxonomy-filter">', $html );
+			$this->assertStringEndsWith( '</script></body>', $html );
+			$this->assertSame( $html, $integration->add_static_taxonomy_filter( $html ) );
+		}
+
 		public function test_elementor_json_extraction_ignores_invalid_and_incomplete_values(): void {
 			$integration = new Testable_Elementor_Integration();
 			$crawler     = new Testable_Elementor_Crawler();
