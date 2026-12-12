@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag:  3.9.4
+Stable tag:  3.9.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -276,6 +276,12 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.5 =
+* Sped up URL discovery and queue processing, especially on large exports.
+* Added a Concurrent Requests setting to fetch up to four pages at once during full exports on supported servers. The default remains one page at a time.
+* Added local filtering for single-select Elementor Pro Taxonomy Filters linked to one Loop Grid without pagination.
+* Listed Borlabs Cookie and JetSmartFilters on the Integrations screen and clarified when WordPress needs to stay online.
 
 = 3.9.4 =
 * Added controls for the search results heading and excerpt length when the installed Pro version supports them.
