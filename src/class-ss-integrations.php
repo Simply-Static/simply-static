@@ -41,6 +41,7 @@ class Integrations {
 			'termageddon-usercentrics' => Termageddon_Integration::class,
 			'complianz'         => Complianz_Integration::class,
 			'search-and-filter' => SearchAndFilter_Integration::class,
+			'jet-smart-filters' => JetSmartFilters_Integration::class,
 			'koko-analytics'        => Koko_Analytics_Integration::class,
 			'independent-analytics' => Independent_Analytics_Integration::class,
 			'burst-statistics'      => Burst_Statistics_Integration::class,
@@ -90,6 +91,7 @@ class Integrations {
 		require_once $path . 'pro/class-ss-termageddon-usercentrics-integration.php';
 		require_once $path . 'pro/class-ss-complianz-integration.php';
 		require_once $path . 'pro/class-ss-search-and-filter-integration.php';
+		require_once $path . 'pro/class-ss-jet-smart-filters-integration.php';
 		require_once $path . 'pro/class-ss-koko-analytics-integration.php';
 		require_once $path . 'pro/class-ss-independent-analytics-integration.php';
 		require_once $path . 'pro/class-ss-burst-statistics-integration.php';
