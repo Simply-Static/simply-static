@@ -196,6 +196,7 @@ class Upgrade_Handler {
 			'add_feeds'                     => false,
 			'add_rest_api'                  => false,
 			'smart_crawl'                   => true,
+			'fetch_concurrency'             => 1,
 			'wp_content_directory'          => 'wp-content',
 			'wp_includes_directory'         => 'wp-includes',
 			'wp_uploads_directory'          => 'uploads',

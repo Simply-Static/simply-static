@@ -179,12 +179,14 @@ class Transfer_Files_Locally_Task extends Task {
 
 		Util::debug_log( "Trying to transfer: " . $file_path );
 
-		if ( wp_mkdir_p( $path ) === false ) {
+		if ( ! is_dir( $path ) && wp_mkdir_p( $path ) === false ) {
 			Util::debug_log( "Cannot create directory: " . $path );
 			throw new \RuntimeException( 'Unable to create destination directory' );
 		}
 
-		chmod( $path, 0755 );
+		if ( 0755 !== ( fileperms( $path ) & 07777 ) ) {
+			chmod( $path, 0755 );
+		}
 		$origin_file_path      = Util::combine_path( $this->archive_dir, $file_path );
 		$destination_file_path = Util::combine_path( $this->destination_dir, $file_path );
 

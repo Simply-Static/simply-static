@@ -1575,7 +1575,7 @@ class Util {
 		// add timestamp and newline
 		$message = '[' . date( 'Y-m-d H:i:s' ) . '] ';
 
-		$trace = debug_backtrace();
+		$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 1 );
 		if ( isset( $trace[0]['file'] ) ) {
 			$file = basename( $trace[0]['file'] );
 			if ( isset( $trace[0]['line'] ) ) {
@@ -1591,8 +1591,40 @@ class Util {
 
 		$message .= $contents . "\n";
 
-		// log the message to the debug file instead of the usual error_log location
-		error_log( $message, 3, $debug_file );
+		self::append_debug_message( $debug_file, $message );
+	}
+
+	private static function append_debug_message( $path, $message ) {
+		static $stream, $destination, $identity;
+
+		if ( DIRECTORY_SEPARATOR !== '/' || false !== strpos( $path, '://' ) ) {
+			error_log( $message, 3, $path );
+			return;
+		}
+
+		if ( is_resource( $stream ) ) {
+			clearstatcache( false, $path );
+			$current = $destination === $path ? @stat( $path ) : false;
+			if ( ! $current || ! $identity || $current['ino'] !== $identity['ino'] || $current['dev'] !== $identity['dev'] ) {
+				fclose( $stream );
+			}
+		}
+
+		if ( ! is_resource( $stream ) ) {
+			$stream = @fopen( $path, 'ab' );
+			if ( ! $stream ) {
+				error_log( $message, 3, $path );
+				return;
+			}
+			$destination = $path;
+			$identity    = fstat( $stream );
+		}
+
+		$written = fwrite( $stream, $message );
+		if ( strlen( $message ) !== $written ) {
+			fclose( $stream );
+			error_log( substr( $message, (int) $written ), 3, $path );
+		}
 	}
 
 	/**
@@ -2207,18 +2239,37 @@ class Util {
 		$normalized_path = '/' . implode( '/', $segments );
 		$mappings        = array();
 
-		$add_mapping = static function ( $root, $base_url = null ) use ( &$mappings ) {
+		// More-specific URL mappings must be attempted before ABSPATH's catch-all.
+		if ( function_exists( 'wp_upload_dir' ) ) {
+			$uploads = wp_upload_dir();
+			if ( is_array( $uploads ) && ! empty( $uploads['basedir'] ) && ! empty( $uploads['baseurl'] ) ) {
+				$mappings[] = array( $uploads['basedir'], $uploads['baseurl'] );
+			}
+		}
+		if ( defined( 'WP_PLUGIN_DIR' ) && defined( 'WP_PLUGIN_URL' ) ) {
+			$mappings[] = array( WP_PLUGIN_DIR, WP_PLUGIN_URL );
+		}
+		if ( defined( 'WP_CONTENT_DIR' ) && defined( 'WP_CONTENT_URL' ) ) {
+			$mappings[] = array( WP_CONTENT_DIR, WP_CONTENT_URL );
+		}
+		if ( defined( 'ABSPATH' ) ) {
+			$mappings[] = array( ABSPATH, null );
+		}
+
+		$escaped_roots      = false;
+		$checked_candidates = array();
+		foreach ( $mappings as list( $root, $base_url ) ) {
 			if ( ! is_string( $root ) || '' === $root || ! is_dir( $root ) ) {
-				return;
+				continue;
 			}
 
 			$root_path = realpath( $root );
 			if ( false === $root_path ) {
-				return;
+				continue;
 			}
 			$root_path = rtrim( str_replace( '\\', '/', $root_path ), '/' );
 			if ( '' === $root_path || preg_match( '/^[a-z]:$/i', $root_path ) ) {
-				return;
+				continue;
 			}
 
 			$url_prefix = '/';
@@ -2231,7 +2282,7 @@ class Util {
 				}
 
 				if ( ! is_string( $url_prefix ) || false !== strpos( $url_prefix, '\\' ) ) {
-					return;
+					continue;
 				}
 
 				$url_prefix = '/' . trim( rawurldecode( $url_prefix ), '/' );
@@ -2240,33 +2291,7 @@ class Util {
 				}
 			}
 
-			$mappings[] = array(
-				'root'       => $root_path,
-				'url_prefix' => $url_prefix,
-			);
-		};
-
-		// More-specific URL mappings must be attempted before ABSPATH's catch-all.
-		if ( function_exists( 'wp_upload_dir' ) ) {
-			$uploads = wp_upload_dir();
-			if ( is_array( $uploads ) && ! empty( $uploads['basedir'] ) && ! empty( $uploads['baseurl'] ) ) {
-				$add_mapping( $uploads['basedir'], $uploads['baseurl'] );
-			}
-		}
-		if ( defined( 'WP_PLUGIN_DIR' ) && defined( 'WP_PLUGIN_URL' ) ) {
-			$add_mapping( WP_PLUGIN_DIR, WP_PLUGIN_URL );
-		}
-		if ( defined( 'WP_CONTENT_DIR' ) && defined( 'WP_CONTENT_URL' ) ) {
-			$add_mapping( WP_CONTENT_DIR, WP_CONTENT_URL );
-		}
-		if ( defined( 'ABSPATH' ) ) {
-			$add_mapping( ABSPATH );
-		}
-
-		$escaped_roots      = false;
-		$checked_candidates = array();
-		foreach ( $mappings as $mapping ) {
-			$prefix = $mapping['url_prefix'];
+			$prefix = $url_prefix;
 			if (
 				'/' !== $prefix
 				&& $normalized_path !== $prefix
@@ -2276,7 +2301,7 @@ class Util {
 			}
 
 			$relative_path = '/' === $prefix ? ltrim( $normalized_path, '/' ) : ltrim( substr( $normalized_path, strlen( $prefix ) ), '/' );
-			$candidate     = $mapping['root'] . ( '' === $relative_path ? '' : '/' . $relative_path );
+			$candidate     = $root_path . ( '' === $relative_path ? '' : '/' . $relative_path );
 			if ( isset( $checked_candidates[ $candidate ] ) ) {
 				continue;
 			}
@@ -2288,7 +2313,7 @@ class Util {
 			}
 
 			$real_candidate = str_replace( '\\', '/', $real_candidate );
-			if ( 0 !== strpos( $real_candidate, $mapping['root'] . '/' ) ) {
+			if ( 0 !== strpos( $real_candidate, $root_path . '/' ) ) {
 				$escaped_roots = true;
 				continue;
 			}
@@ -2397,16 +2422,15 @@ class Util {
 			}
 		}
 
-		$theme_style_name = self::get_hide_wp_option( $options, 'theme_style_name', '', 'style' );
-		$theme_style_name = preg_replace( '/\.css$/i', '', $theme_style_name );
-		if ( '' === $theme_style_name ) {
-			$theme_style_name = 'style';
-		}
-
 		$is_theme_asset = isset( $segments[0], $segments[1] )
 			&& ( $reverse ? 'wp-content' === $segments[0] && 'themes' === $segments[1] : $map['wp-content'] === $segments[0] && $map['themes'] === $segments[1] );
 
 		if ( $is_theme_asset && ! empty( $segments ) ) {
+			$theme_style_name = self::get_hide_wp_option( $options, 'theme_style_name', '', 'style' );
+			$theme_style_name = preg_replace( '/\.css$/i', '', $theme_style_name );
+			if ( '' === $theme_style_name ) {
+				$theme_style_name = 'style';
+			}
 			$last_index = count( $segments ) - 1;
 			$from       = $reverse ? $theme_style_name . '.css' : 'style.css';
 			$to         = $reverse ? 'style.css' : $theme_style_name . '.css';

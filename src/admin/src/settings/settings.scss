@@ -252,18 +252,6 @@
     }
 
     /* Smart Crawl */
-    .crawler-descriptions {
-      margin: 20px 0;
-    }
-
-    .crawler-description {
-      margin: 5px 0;
-    }
-
-    .crawler-name {
-      max-width: 20%;
-    }
-
     .horizontal-token-field {
       .components-flex-item {
         width: auto;
@@ -589,11 +577,6 @@
 
   /* Diagnostics notice */
   .diagnostics-notice {
-    max-width: 100% !important;
-  }
-
-  /* Crawler descriptions */
-  .crawler-name {
     max-width: 100% !important;
   }
 

@@ -27,6 +27,7 @@ final class PageSchemaWpdb {
 	public $last_error = '';
 	public $queries = array();
 	public $definitions = array();
+	public $missing_index = '';
 
 	public function get_blog_prefix(): string {
 		return 1 === get_current_blog_id() ? $this->prefix : $this->prefix . get_current_blog_id() . '_';
@@ -64,6 +65,13 @@ final class PageSchemaWpdb {
 
 	public function get_results( string $query, $output = null ): array {
 		$this->queries[] = $query;
+		foreach ( array( 'file_path' => 191, 'fetch_attempts' => null ) as $name => $prefix ) {
+			if ( false !== strpos( $query, "Key_name = '{$name}'" ) ) {
+				return $this->missing_index === $name || empty( $this->definitions ) ? array() : array(
+					array( 'Column_name' => $name, 'Sub_part' => $prefix, 'Non_unique' => '1' ),
+				);
+			}
+		}
 		return $this->exists ? array(
 			array( 'Column_name' => 'url', 'Sub_part' => $this->index_prefix, 'Non_unique' => '1' ),
 		) : array();
@@ -143,7 +151,24 @@ final class PageSchemaUpgradeTest extends UnitTestCase {
 		self::assertStringContainsString( '`url` TEXT NOT NULL', $this->wpdb->definitions[0] );
 		self::assertStringContainsString( '`file_path` TEXT NULL', $this->wpdb->definitions[0] );
 		self::assertStringContainsString( 'KEY url (url(191))', $this->wpdb->definitions[0] );
+		self::assertStringContainsString( 'KEY file_path (file_path(191))', $this->wpdb->definitions[0] );
+		self::assertStringContainsString( 'KEY fetch_attempts (fetch_attempts)', $this->wpdb->definitions[0] );
 		self::assertSame( Page::SCHEMA_VERSION, get_option( Page::SCHEMA_VERSION_OPTION ) );
+	}
+
+	public function test_version_one_upgrade_retries_missing_indexes_without_rewriting_text_columns(): void {
+		update_option( Page::SCHEMA_VERSION_OPTION, '1' );
+		$this->wpdb->column_type = 'text';
+		$this->wpdb->file_path_type = 'text';
+		$this->wpdb->index_prefix = 191;
+		foreach ( array( 'file_path', 'fetch_attempts' ) as $name ) {
+			$this->wpdb->missing_index = $name;
+			self::assertFalse( Page::maybe_upgrade_schema() );
+			self::assertFalse( get_option( Page::SCHEMA_VERSION_OPTION ) );
+		}
+		$this->wpdb->missing_index = '';
+		self::assertTrue( Page::maybe_upgrade_schema() );
+		self::assertStringNotContainsString( 'MODIFY', implode( "\n", $this->wpdb->queries ) );
 	}
 
 	/** @dataProvider legacyColumnProvider */

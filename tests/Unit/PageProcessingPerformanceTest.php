@@ -65,6 +65,7 @@ final class BatchClaimTask extends Task {
 	use \Simply_Static\canProcessPages;
 
 	public $total_reads = 0;
+	public $limit = 50;
 	public $attempts_observed = array();
 	public $failures_remaining = 0;
 	private $database;
@@ -83,6 +84,9 @@ final class BatchClaimTask extends Task {
 		foreach ( $this->database->rows as $row ) {
 			if ( ( null === $row['last_transferred_at'] || $row['last_transferred_at'] < $this->get_start_time() ) && $row['fetch_attempts'] < 3 ) {
 				$pages[] = Page::initialize( $row );
+				if ( count( $pages ) === $this->limit ) {
+					break;
+				}
 			}
 		}
 		return $pages;
@@ -128,6 +132,7 @@ final class PageProcessingPerformanceTest extends UnitTestCase {
 	}
 
 	protected function tearDown() : void {
+		BatchClaimTask::delete_total_pages();
 		$GLOBALS['wpdb'] = $this->previous_wpdb;
 		parent::tearDown();
 	}
@@ -156,6 +161,36 @@ final class PageProcessingPerformanceTest extends UnitTestCase {
 		self::assertSame( 1, $task->total_reads );
 		self::assertSame( array_fill( 0, 50, 1 ), $task->attempts_observed );
 		self::assertSame( array_fill( 0, 50, 0 ), array_values( array_column( $this->database->rows, 'fetch_attempts' ) ) );
+	}
+
+	public function test_large_queue_defers_recounts_but_rechecks_growth_and_completion() : void {
+		for ( $id = 1; $id <= 1000; $id++ ) {
+			$this->add_page( $id );
+		}
+		$first = new BatchClaimTask( $this->database );
+		self::assertFalse( $first->perform() );
+		self::assertSame( 1, $first->total_reads );
+		$next = new BatchClaimTask( $this->database );
+		self::assertFalse( $next->perform() );
+		self::assertSame( 0, $next->total_reads );
+		$this->add_page( 1001 );
+		$next->limit = 900;
+		self::assertFalse( $next->perform() );
+		self::assertSame( 1, $next->total_reads );
+		self::assertTrue( $next->perform() );
+		self::assertSame( 1001, $next->get_processed_pages() );
+	}
+
+	public function test_large_queue_recounts_immediately_on_failure() : void {
+		for ( $id = 1; $id <= 1000; $id++ ) {
+			$this->add_page( $id );
+		}
+		$task = new BatchClaimTask( $this->database );
+		self::assertFalse( $task->perform() );
+		$task->failures_remaining = 1;
+		self::assertFalse( $task->perform() );
+		self::assertSame( 2, $task->total_reads );
+		self::assertSame( 99, $task->get_processed_pages() );
 	}
 
 	public function test_failure_retains_the_persisted_attempt_and_success_can_reset_it() : void {

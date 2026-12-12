@@ -461,7 +461,13 @@ class Admin_Settings {
 		$all_settings = $this->get_settings();
 		$current_settings = $all_settings;
 		$temp_dir = '';
+		$fetch_pool = array();
 		if ( $can_manage_settings ) {
+			require_once dirname( __DIR__, 2 ) . '/tasks/class-ss-fetch-pool.php';
+			$fetch_pool = array(
+				'unavailable' => Fetch_Pool::unavailable_reason(),
+				'filtered'    => has_filter( 'simply_static_fetch_concurrency' ) || defined( 'SIMPLY_STATIC_FETCH_CONCURRENCY' ),
+			);
 			// Check if the configured directory exists, creating it if necessary.
 			$temp_dir = Util::get_temp_dir();
 		} else {
@@ -520,6 +526,7 @@ class Admin_Settings {
                         'initial'          => $initial,
                         'home'             => home_url(),
                         'link_formats'     => Options::get_link_format_options(),
+                        'fetch_pool'       => $fetch_pool,
                         'static_site_url'  => apply_filters( 'ss_enable_view_static_site_link', true ) ? esc_url_raw( Util::get_static_site_url(), array( 'http', 'https' ) ) : '',
                         'can_generate'     => current_user_can( apply_filters( 'ss_user_capability', 'publish_pages', 'generate' ) ),
 						'home_path'        => $can_manage_settings ? get_home_path() : '',

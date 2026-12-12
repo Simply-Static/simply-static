@@ -542,6 +542,7 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
 }
 .plugin-settings-container .ss-screen-content {
   .components-base-control__label, .components-input-base-control__label { text-transform: none; font-size: 13px; letter-spacing: normal; }
+  .components-range-control .components-base-control__label { text-transform: uppercase; font-size: 11px; }
   :where(.components-text-control__input, .components-textarea-control__input) { border-radius: 7px; }
   .components-input-control__backdrop { border-radius: 7px !important; }
 }

@@ -199,6 +199,17 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertStringContainsString( "url('https://static.example.test/single.png')", $extractor->get_body() );
 	}
 
+	public function test_html_restores_distinct_svg_data_uris_with_multi_digit_indexes(): void {
+		$rules = array();
+		foreach ( range( 0, 14 ) as $index ) {
+			$rules[] = '.icon' . $index . '{background:url("data:image/svg+xml,<svg><title>icon-' . $index . '</title></svg>")}';
+		}
+		$extractor = $this->extractor( 'html', '<html><head><style>' . implode( $rules ) . '</style></head><body></body></html>' );
+		$extractor->extract_and_update_urls();
+
+		self::assertStringContainsString( implode( $rules ), $extractor->get_body() );
+	}
+
 	public function test_css_svg_data_uri_preserves_namespace_url(): void {
 		$css = '.search{background-image:url("data:image/svg+xml,<svg xmlns=\\"http://www.w3.org/2000/svg\\" '
 			. 'width=\\"24\\" height=\\"24\\" fill=\\"none\\" stroke=\\"rgb(136, 145, 164)\\">'

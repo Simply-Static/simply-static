@@ -982,7 +982,7 @@ class Url_Extractor {
 	 */
 	private function preserve_attributes( $content ) {
 
-		if ( ! $this->can_preserve_attributes() ) {
+		if ( ! $this->can_preserve_attributes() || false === strpos( $content, '&' ) ) {
 			return $content;
 		}
 
@@ -1018,7 +1018,7 @@ class Url_Extractor {
 	 */
 	private function restore_attributes( $content ) {
 
-		if ( ! $this->can_preserve_attributes() ) {
+		if ( ! $this->can_preserve_attributes() || false === strpos( $content, '_PLACEHOLDER' ) ) {
 			return $content;
 		}
 
@@ -1053,6 +1053,9 @@ class Url_Extractor {
 	 */
 	private function preserve_svg_data_uris( $content ) {
 		$this->svg_data_uris = [];
+		if ( false === stripos( $content, 'data:image/svg+xml' ) ) {
+			return $content;
+		}
 
 		// Match style attributes whose value contains an SVG data URI with raw markup.
 		// We match style="..." or style='...' and check for data:image/svg+xml with <svg inside.
@@ -1134,12 +1137,11 @@ class Url_Extractor {
 			return $content;
 		}
 
-		foreach ( $this->svg_data_uris as $index => $original ) {
-			$placeholder = 'SS_SVG_DATA_URI_PLACEHOLDER_' . $index;
-			$content     = str_replace( $placeholder, $original, $content );
-		}
+		$restored = preg_replace_callback( '/SS_SVG_DATA_URI_PLACEHOLDER_(\d+)/', function ( $matches ) {
+			return $this->svg_data_uris[ $matches[1] ] ?? $matches[0];
+		}, $content );
 
-		return $content;
+		return $restored ?? $content;
 	}
 
 	/**
@@ -3233,7 +3235,7 @@ REGEX;
 	 * @return string
 	 */
 	private function normalize_retired_source_url( $url ) {
-		if ( ! is_string( $url ) || '' === $url || '' === $this->active_source_origin ) {
+		if ( empty( $this->active_source_origins ) || ! is_string( $url ) || '' === $url || '' === $this->active_source_origin ) {
 			return $url;
 		}
 

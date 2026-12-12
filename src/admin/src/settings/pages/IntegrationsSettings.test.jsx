@@ -11,6 +11,17 @@ const { SettingsContext } = require( '../context/SettingsContext' );
 const { searchWorkspace } = require( '../components/WorkspaceSearch' );
 const IntegrationsSettings = require( './IntegrationsSettings' ).default;
 
+it( 'shows the JetSmartFilters logo even when the plugin is missing', () => {
+    global.options = { plan: 'pro', integration_logos_url: '/logos', integrations: {
+        jet: { id: 'jet-smart-filters', name: 'JetSmartFilters', can_run: false, category: 'headless' },
+    } };
+    render( <SettingsContext.Provider value={ { settings: { integrations: [] } } }>
+        <IntegrationsSettings />
+    </SettingsContext.Provider> );
+    const card = screen.getByText( 'JetSmartFilters' ).closest( 'article' );
+    expect( card.querySelector( 'img' ).getAttribute( 'src' ) ).toBe( '/logos/jet-smart-filters.png' );
+} );
+
 it( 'offers Pro or Studio for Borlabs Cookie without a Free toggle', () => {
     global.options = { plan: 'free', integrations: {
         borlabs: { id: 'borlabs-cookie', name: 'Borlabs Cookie', pro: true, products: 'both', can_run: true, site_mode: 'headless' },

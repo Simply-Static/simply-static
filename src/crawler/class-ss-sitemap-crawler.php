@@ -167,6 +167,11 @@ class Sitemap_Crawler extends Crawler {
 			)
 		);
 
+		$providers = $this->get_provider_sitemaps();
+		if ( $providers && end( $common_sitemaps ) === reset( $providers ) ) {
+			array_pop( $common_sitemaps );
+		}
+
 		foreach ( $common_sitemaps as $sitemap_url ) {
 			if ( $this->now() >= $deadline ) {
 				break;
@@ -190,26 +195,32 @@ class Sitemap_Crawler extends Crawler {
 			}
 		}
 
-		// Plugin-specific URLs do not need another HEAD request. Their dependency
-		// is sufficient evidence that the endpoint may exist; the bounded GET below
-		// still handles missing or invalid responses safely.
-		if ( defined( 'WPSEO_VERSION' ) || class_exists( 'RankMath' ) ) {
-			$this->add_unique_local_url( $sitemap_urls, home_url( '/sitemap_index.xml' ) );
-		}
-
-		if ( class_exists( 'AIOSEO' ) ) {
-			$this->add_unique_local_url( $sitemap_urls, home_url( '/sitemap.xml' ) );
-		}
-
-		if ( defined( 'SEOPRESS_VERSION' ) ) {
-			$this->add_unique_local_url( $sitemap_urls, home_url( '/sitemaps.xml' ) );
-		}
-
-		if ( function_exists( 'wp_sitemaps_get_server' ) ) {
-			$this->add_unique_local_url( $sitemap_urls, home_url( '/wp-sitemap.xml' ) );
+		foreach ( $providers as $sitemap_url ) {
+			$this->add_unique_local_url( $sitemap_urls, $sitemap_url );
 		}
 
 		return array_values( $sitemap_urls );
+	}
+
+	protected function get_provider_sitemaps() : array {
+		$sitemap_urls = array();
+		if ( defined( 'WPSEO_VERSION' ) || class_exists( 'RankMath' ) ) {
+			$sitemap_urls[] = home_url( '/sitemap_index.xml' );
+		}
+
+		if ( class_exists( 'AIOSEO' ) ) {
+			$sitemap_urls[] = home_url( '/sitemap.xml' );
+		}
+
+		if ( defined( 'SEOPRESS_VERSION' ) ) {
+			$sitemap_urls[] = home_url( '/sitemaps.xml' );
+		}
+
+		if ( function_exists( 'wp_sitemaps_get_server' ) ) {
+			$sitemap_urls[] = home_url( '/wp-sitemap.xml' );
+		}
+
+		return $sitemap_urls;
 	}
 
 	/**

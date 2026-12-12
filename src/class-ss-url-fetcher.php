@@ -38,6 +38,8 @@ class Url_Fetcher {
 	 */
 	protected $archive_dir = null;
 
+	private $mime_detector;
+
 	/**
 	 * Disable usage of "new"
 	 * @return void
@@ -142,10 +144,9 @@ class Url_Fetcher {
 						'response' => array(
 							'code' => 200
 						),
-						'headers'  => array(
-							'content-type' => $this->detect_mime_type( $local_file, $original_url )
-						)
+						'headers'  => array(),
 					);
+					$mime_source = $local_file;
 				} else {
 					// If copy fails, fall back to remote_get
 					Util::debug_log( "Failed to copy local file, falling back to remote_get" );
@@ -200,6 +201,7 @@ class Url_Fetcher {
 					$alt_resp = is_wp_error( $alt_args ) ? $alt_args : wp_remote_get( $alt_url, $alt_args );
 					// Keep recovery errors/statuses even when there is no response body.
 					$response = $alt_resp;
+					$mime_source = $temp_filename;
 					if ( ! is_wp_error( $alt_resp ) ) {
 						$body = wp_remote_retrieve_body( $alt_resp );
 						if ( strlen( $body ) > 0 ) {
@@ -240,7 +242,7 @@ class Url_Fetcher {
 				// Use the content type from the response headers
 				$static_page->content_type = isset( $response['headers']['content-type'] )
 					? $response['headers']['content-type']
-					: $this->detect_mime_type( $temp_filename, $original_url );
+					: $this->detect_mime_type( $mime_source ?? $temp_filename, $original_url );
 			}
 
 			$static_page->redirect_url = isset( $response['headers']['location'] ) ? $response['headers']['location'] : null;
@@ -374,11 +376,12 @@ class Url_Fetcher {
 	protected function detect_mime_type( $file_path, $url ) {
 		// 1) Try PHP's fileinfo if available
 		if ( function_exists( '\\finfo_open' ) && function_exists( '\\finfo_file' ) && is_readable( $file_path ) ) {
-			$fi = \finfo_open( FILEINFO_MIME_TYPE );
+			if ( ! $this->mime_detector ) {
+				$this->mime_detector = \finfo_open( FILEINFO_MIME_TYPE );
+			}
 
-			if ( $fi ) {
-				$type = \finfo_file( $fi, $file_path );
-				\finfo_close( $fi );
+			if ( $this->mime_detector ) {
+				$type = \finfo_file( $this->mime_detector, $file_path );
 				if ( is_string( $type ) && $type !== '' ) {
 					return $type;
 				}
@@ -489,9 +492,11 @@ class Url_Fetcher {
 	 */
 	private function build_relative_filename_for_static_page( $static_page ) {
 		$url_parts = parse_url( $static_page->url );
-		$feed_path = Util::get_static_feed_path( $static_page->url );
-		if ( null !== $feed_path && $static_page->is_type( 'xml' ) ) {
-			return $feed_path;
+		if ( $static_page->is_type( 'xml' ) ) {
+			$feed_path = Util::get_static_feed_path( $static_page->url );
+			if ( null !== $feed_path ) {
+				return $feed_path;
+			}
 		}
 
 		// a domain with no trailing slash has no path, so we're giving it one
@@ -626,7 +631,8 @@ class Url_Fetcher {
 
 		$path_info         = Util::url_path_info( $relative_filename );
 		$relative_file_dir = $path_info['dirname'];
-		$create_dir        = wp_mkdir_p( $this->archive_dir . $relative_file_dir );
+		$directory         = $this->archive_dir . $relative_file_dir;
+		$create_dir        = is_dir( $directory ) || wp_mkdir_p( $directory );
 
 		if ( $create_dir === false ) {
 			Util::debug_log( "Unable to create temporary directory: " . $this->archive_dir . $relative_file_dir );

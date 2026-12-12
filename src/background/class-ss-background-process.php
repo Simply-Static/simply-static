@@ -131,6 +131,8 @@ abstract class Background_Process extends Async_Request {
 	 */
 	protected $process_lock_value = null;
 
+	private $next_page_lock_refresh = 0;
+
 	/**
 	 * Whether this PHP process has already attempted to release its lock.
 	 *
@@ -486,7 +488,7 @@ abstract class Background_Process extends Async_Request {
 	}
 
 	/**
-	 * Close the client connection before running a long inline worker.
+	 * Close the client connection before running a long worker.
 	 *
 	 * The method is intentionally isolated so hosts without a supported server
 	 * API keep the existing behavior and test processes can override it without
@@ -796,11 +798,13 @@ abstract class Background_Process extends Async_Request {
 		check_ajax_referer( $this->identifier, 'nonce' );
 
 		if ( ! empty( $_REQUEST['simply_static_probe'] ) ) {
+			Util::debug_log( 'Worker received a loopback probe, not a processing request.' );
 			return $this->maybe_wp_die();
 		}
 
 		// Background process already running.
 		if ( $this->is_processing() ) {
+			Util::debug_log( 'Worker skipped: process lock already held.' );
 			return $this->maybe_wp_die();
 		}
 
@@ -822,9 +826,11 @@ abstract class Background_Process extends Async_Request {
 
 		// No data to process.
 		if ( $this->is_queue_empty() ) {
+			Util::debug_log( 'Worker skipped: queue is empty.' );
 			return $this->maybe_wp_die();
 		}
 
+		$this->finish_http_response_for_inline_processing();
 		$this->handle();
 
 		return $this->maybe_wp_die();
@@ -928,7 +934,9 @@ abstract class Background_Process extends Async_Request {
 		$microtime                   = microtime();
 		$this->process_lock_value    = $microtime . ':' . uniqid( '', true );
 		$this->process_lock_released = false;
+		$refresh_at                  = microtime( true ) + min( 5, (int) $lock_duration / 4 );
 		$locked                      = set_site_transient( $this->get_lock_key(), $this->process_lock_value, $lock_duration );
+		$this->next_page_lock_refresh = $locked && $lock_duration >= 4 ? $refresh_at : 0;
 
 		/**
 		 * Action to note whether the background process managed to create its lock.
@@ -954,6 +962,14 @@ abstract class Background_Process extends Async_Request {
 		}
 
 		return (bool) $locked;
+	}
+
+	public function refresh_page_lock() {
+		if ( microtime( true ) < $this->next_page_lock_refresh && $this->has_exclusive_process_lock() && ! has_action( $this->identifier . '_process_locked' ) ) {
+			return true;
+		}
+
+		return $this->lock_process( false );
 	}
 
 	/**
@@ -1292,6 +1308,7 @@ abstract class Background_Process extends Async_Request {
 	 */
 	protected function handle() {
 		if ( false === $this->lock_process() ) {
+			Util::debug_log( 'Worker skipped: could not acquire process lock.' );
 			return $this->maybe_wp_die();
 		}
 		$this->worker_window_started = true;
@@ -1729,7 +1746,7 @@ abstract class Background_Process extends Async_Request {
 		 */
 		return apply_filters(
 			$this->identifier . '_should_continue',
-			! ( $this->time_exceeded() || $this->memory_exceeded() || $this->is_paused() || $this->is_cancelled() ),
+			! ( $this->time_exceeded() || $this->memory_exceeded() || in_array( $this->get_status(), array( self::STATUS_PAUSED, self::STATUS_CANCELLED ), true ) ),
 			$this->get_chain_id()
 		);
 	}

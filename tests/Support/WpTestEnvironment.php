@@ -129,7 +129,7 @@ final class WpTestEnvironment {
 
 	public static function reset(): void {
 		// Most unit tests model an installed plugin; migration tests remove this.
-		self::$options          = array( 'simply_static_pages_schema_version' => '1' );
+		self::$options          = array( 'simply_static_pages_schema_version' => '2' );
 		self::$site_options     = array();
 		self::$transients       = array();
 		self::$site_transients  = array();

@@ -4,6 +4,8 @@ namespace Simply_Static;
 
 trait canProcessPages {
 
+	private static $progress_window = null;
+
 	/**
 	 * Start Time of the Task to process pages.
 	 *
@@ -153,6 +155,7 @@ trait canProcessPages {
 		Util::debug_log( 'Pages in processing batch: ' . $pages_to_process_count );
 
 		if ( $pages_to_process_count === 0 ) {
+			self::$progress_window = null;
 			$total_pages     = $this->get_total_pages();
 			$processed_pages = $this->get_processed_pages();
 			$message         = $this->processed_pages_message( $processed_pages, $total_pages );
@@ -191,15 +194,63 @@ trait canProcessPages {
 		$batch_start          = time();
 		$max_batch_time       = (int) apply_filters( 'simply_static_max_batch_time', $this->max_batch_time );
 		$had_processing_error = false;
+		$completed_in_batch   = 0;
+		$yield_batch          = false;
+		$pool                 = $this->fetch_pool ?? null;
+		$process_claimed      = function ( $static_page ) use ( &$had_processing_error, &$completed_in_batch, &$yield_batch ) {
+			try {
+				$this->process_page( $static_page );
 
- 	while ( $static_page = array_shift( $pages_to_process ) ) {
+				// Retry attempts belong to the current processing stage. Once a
+				// stage succeeds, clear the counter so a later Core or Pro stage
+				// receives its own full retry allowance for the same page.
+				$static_page->fetch_attempts = 0;
+				$static_page->{$this->processing_column} = Util::formatted_datetime();
+				$static_page->save();
+				$completed_in_batch++;
+
+				// Refresh the background-process lock after each page so it
+				// does not expire during long batches, which would cause the
+				// cron healthcheck to spawn a concurrent worker.
+				$this->maybe_refresh_process_lock();
+			} catch ( \Throwable $error ) {
+				global $wpdb;
+				$table_name = Page::table_name();
+				$had_processing_error = true;
+				if ( $error instanceof Skip_Further_Processing_Exception ) {
+					Util::debug_log( 'Encountered Processing Error. We are skipping further until next iteration. Error: ' . $error->getMessage() );
+					$yield_batch = true;
+				} else {
+					Util::debug_log( 'Page URL: ' . $static_page->url . ' not being processed. Error: ' . $error->getMessage() );
+				}
+				$wpdb->query( $wpdb->prepare(
+					"UPDATE {$table_name} SET {$this->processing_column} = NULL WHERE id = %d",
+					$static_page->id
+				) );
+				$static_page->{$this->processing_column} = null;
+				$static_page->set_error_message( $error->getMessage() );
+				$static_page->save();
+				if ( $error instanceof Skip_Further_Processing_Exception ) {
+					$this->maybe_yield_process();
+				}
+			}
+		};
+
+		foreach ( $pages_to_process as $static_page ) {
+			$parallel = $pool && $pool->accepts( $static_page );
+			if ( $pool && ! $parallel ) {
+				$pool->flush();
+				if ( $yield_batch ) {
+					break;
+				}
+			}
 			// Yield if we are approaching the time limit.
 			if ( ( time() - $batch_start ) >= $max_batch_time ) {
 				Util::debug_log( 'Batch time limit (' . $max_batch_time . 's) reached; yielding to allow re-dispatch.' );
 				break;
 			}
 
-			if ( method_exists( $this, 'check_if_running' ) ) {
+			if ( ( ! $pool || ! $pool->has_pending() ) && method_exists( $this, 'check_if_running' ) ) {
 				$this->check_if_running();
 			}
 
@@ -238,59 +289,17 @@ trait canProcessPages {
 				continue;
 			}
 
-			try {
-				$this->process_page( $static_page );
-
-				// Retry attempts belong to the current processing stage. Once a
-				// stage succeeds, clear the counter so a later Core or Pro stage
-				// receives its own full retry allowance for the same page.
-				$static_page->fetch_attempts = 0;
-				$static_page->{$this->processing_column} = Util::formatted_datetime();
-				$static_page->save();
-
-				// Refresh the background-process lock after each page so it
-				// does not expire during long batches, which would cause the
-				// cron healthcheck to spawn a concurrent worker.
-				$this->maybe_refresh_process_lock();
-			} catch ( Skip_Further_Processing_Exception $e ) {
-				$had_processing_error = true;
-				Util::debug_log( 'Encountered Processing Error. We are skipping further until next iteration. Error: ' . $e->getMessage() );
-				// Reset the claim so the page can be retried on next iteration.
-				$wpdb->query( $wpdb->prepare(
-					"UPDATE {$table_name} SET {$this->processing_column} = NULL WHERE id = %d",
-					$static_page->id
-				) );
-				// Keep the in-memory record in sync so save() cannot restore the claim.
-				$static_page->{$this->processing_column} = null;
-				$static_page->set_error_message( $e->getMessage() );
-				$static_page->save();
-				$this->maybe_yield_process();
-				break;
-			} catch ( \Exception $e ) {
-				$had_processing_error = true;
-				Util::debug_log( 'Page URL: ' . $static_page->url . ' not being processed. Error: ' . $e->getMessage() );
-				// Reset the claim so the page can be retried on next iteration.
-				$wpdb->query( $wpdb->prepare(
-					"UPDATE {$table_name} SET {$this->processing_column} = NULL WHERE id = %d",
-					$static_page->id
-				) );
-				// Keep the in-memory record in sync so save() cannot restore the claim.
-				$static_page->{$this->processing_column} = null;
-				$static_page->set_error_message( $e->getMessage() );
-				$static_page->save();
-			} catch ( \Throwable $e ) {
-				$had_processing_error = true;
-				Util::debug_log( 'Page URL: ' . $static_page->url . ' not being processed. Error: ' . $e->getMessage() );
-				// Reset the claim so the page can be retried on next iteration.
-				$wpdb->query( $wpdb->prepare(
-					"UPDATE {$table_name} SET {$this->processing_column} = NULL WHERE id = %d",
-					$static_page->id
-				) );
-				// Keep the in-memory record in sync so save() cannot restore the claim.
-				$static_page->{$this->processing_column} = null;
-				$static_page->set_error_message( $e->getMessage() );
-				$static_page->save();
+			if ( $parallel ) {
+				$pool->submit( $static_page, $process_claimed );
+			} else {
+				$process_claimed( $static_page );
 			}
+			if ( $yield_batch ) {
+				break;
+			}
+		}
+		if ( $pool ) {
+			$pool->flush();
 		}
 
 		// A per-page exception handler may have recovered from an unrelated
@@ -301,8 +310,25 @@ trait canProcessPages {
 			return $page_write_error;
 		}
 
+		$scope = array( static::class, static::$task_name, get_current_blog_id(), $this->processing_column, $this->get_start_time() );
+		$can_defer = $completed_in_batch === $pages_to_process_count && 'export' === $this->get_generate_type()
+			&& ! get_option( 'simply-static-use-single' ) && ! get_option( 'simply-static-use-build' );
+		if ( $can_defer && self::$progress_window && self::$progress_window['scope'] === $scope
+			&& microtime( true ) < self::$progress_window['until'] && self::$progress_window['remaining'] > $completed_in_batch ) {
+			self::$progress_window['remaining'] -= $completed_in_batch;
+			return false;
+		}
+
+		self::$progress_window = null;
 		$total_pages     = $this->get_total_pages();
 		$processed_pages = $this->get_processed_pages();
+		if ( $can_defer && $total_pages >= 1000 && $processed_pages < $total_pages ) {
+			self::$progress_window = array(
+				'scope'     => $scope,
+				'until'     => microtime( true ) + 1,
+				'remaining' => $total_pages - $processed_pages,
+			);
+		}
 		$message         = $this->processed_pages_message( $processed_pages, $total_pages );
 		$this->save_status_message( $message );
 		Util::debug_log( "Total pages: " . $total_pages . '; Pages remaining: ' . ( $total_pages - $processed_pages ) );
@@ -472,28 +498,21 @@ trait canProcessPages {
 		$option_name = 'simply_static_' . static::$task_name . '_total_pages';
 		$count       = get_option( $option_name );
 
-		if ( false === $count ) {
-			$count = $this->get_total_pages_sql();
-			update_option( $option_name, $count );
-		} else {
-			$count = (int) $count;
-		}
-
+		$current_total = $this->get_total_pages_sql();
 		if ( 'update' === $this->get_generate_type() ) {
-			$current_total = $this->get_processed_pages() + $this->get_total_pages_sql();
-		} else {
-			$current_total = $this->get_total_pages_sql();
+			$current_total += $this->get_processed_pages();
 		}
 
-		if ( $current_total > $count ) {
-			$count = $current_total;
-			update_option( $option_name, $count );
+		if ( false === $count || $current_total > (int) $count ) {
+			update_option( $option_name, $current_total );
+			return $current_total;
 		}
 
-		return $count;
+		return (int) $count;
 	}
 
 	public static function delete_total_pages() {
+		self::$progress_window = null;
 		delete_option( 'simply_static_' . static::$task_name . '_total_pages' );
 	}
 
@@ -603,7 +622,9 @@ trait canProcessPages {
 	protected function maybe_refresh_process_lock() {
 		try {
 			$job = Plugin::instance()->get_archive_creation_job();
-			if ( $job && method_exists( $job, 'lock_process' ) ) {
+			if ( $job && method_exists( $job, 'refresh_page_lock' ) ) {
+				$job->refresh_page_lock();
+			} elseif ( $job && method_exists( $job, 'lock_process' ) ) {
 				$job->lock_process( false );
 			}
 		} catch ( \Exception $e ) {

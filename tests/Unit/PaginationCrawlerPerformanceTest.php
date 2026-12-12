@@ -51,6 +51,7 @@ namespace Simply_Static\Tests\Unit {
 
 	use ReflectionMethod;
 	use Simply_Static\Crawler\Pagination_Crawler;
+	use Simply_Static\Options;
 	use Simply_Static\Tests\Support\UnitTestCase;
 	use Simply_Static\Tests\Support\WpTestEnvironment as WpEnv;
 
@@ -126,6 +127,81 @@ namespace Simply_Static\Tests\Unit {
 				$GLOBALS['wpdb'] = $this->previous_wpdb;
 			}
 			parent::tearDown();
+		}
+
+		private function template_export(): Pagination_Crawler {
+			$GLOBALS['simply_static_pagination_posts'] = array(
+				(object) array( 'ID' => 1, 'post_content' => 'First' ),
+				(object) array( 'ID' => 2, 'post_content' => 'Second' ),
+			);
+			WpEnv::$options['simply-static'] = array(
+				'post_types'        => array( 'page' ),
+				'generate_type'     => 'export',
+				'archive_deploy_id' => 'current',
+				'archive_task_list' => array( 'discover_urls', 'fetch_urls' ),
+			);
+			Options::reinstance();
+			WpEnv::$remote_response = array( 'response' => array( 'code' => 200 ), 'body' => '<p>Normal page</p>' );
+			return new class extends Pagination_Crawler {
+				public $queued = array();
+
+				protected function enqueue_urls( array $urls ) : int {
+					$this->queued = array_merge( $this->queued, $urls );
+					return count( $urls );
+				}
+			};
+		}
+
+		public function test_fetch_reuses_unpaginated_html_and_recurses_for_paginated_templates_after_restart(): void {
+			$crawler = $this->template_export();
+			self::assertSame( 0, $crawler->add_urls_to_queue() );
+			self::assertSame( array(), WpEnv::$remote_requests );
+			$file = tempnam( sys_get_temp_dir(), 'pagination' );
+			try {
+				file_put_contents( $file, '<a href="/other/2/">Other page</a>' );
+				$crawler->inspect_template( 'https://example.test/post-1/', $file );
+				Options::instance()->save();
+				Options::reinstance();
+				WpEnv::$remote_response['body'] = '<a href="/post-2/page/2/">Next</a><a href="https://example.test/post-2/3/">Last</a>';
+				file_put_contents( $file, WpEnv::$remote_response['body'] );
+				$crawler->inspect_template( 'https://example.test/post-2/', $file );
+				self::assertSame( 2, $crawler->finish_template_scan() );
+				self::assertSame( array( 'https://example.test/post-2/3/', 'https://example.test/post-2/page/2/' ), $crawler->queued );
+				self::assertCount( 3, WpEnv::$remote_requests );
+				self::assertSame( 0, $crawler->finish_template_scan() );
+				self::assertNull( Options::reinstance()->get( 'archive_pagination_scan' ) );
+			} finally {
+				unlink( $file );
+			}
+		}
+
+		public function test_unfetched_and_oversized_pages_fall_back_to_normal_requests(): void {
+			$crawler = $this->template_export();
+			add_filter( 'simply_static_pagination_max_response_bytes', static function () { return 1024; } );
+			$crawler->add_urls_to_queue();
+			$crawler->inspect_template( 'https://example.test/post-1/', __FILE__ );
+			self::assertSame( 0, $crawler->finish_template_scan() );
+			self::assertCount( 2, WpEnv::$remote_requests );
+		}
+
+		public function test_pagination_filters_still_receive_template_links_during_discovery(): void {
+			$crawler = $this->template_export();
+			WpEnv::$remote_response['body'] = '<a href="/post-1/2/">Next</a>';
+			add_filter( 'simply_static_pagination_urls', static function ( $urls ) {
+				self::assertSame( array( 'https://example.test/post-1/2/' ), $urls );
+				return array();
+			} );
+			self::assertSame( 0, $crawler->add_urls_to_queue() );
+			self::assertCount( 3, WpEnv::$remote_requests );
+			self::assertNull( Options::instance()->get( 'archive_pagination_scan' ) );
+		}
+
+		public function test_pending_templates_do_not_carry_over_to_a_different_export(): void {
+			$crawler = $this->template_export();
+			$crawler->add_urls_to_queue();
+			Options::instance()->set( 'archive_deploy_id', 'next' );
+			self::assertSame( 0, $crawler->finish_template_scan() );
+			self::assertSame( array(), WpEnv::$remote_requests );
 		}
 
 		public function test_nextpage_candidate_query_is_batched_and_hard_limited(): void {

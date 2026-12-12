@@ -71,6 +71,7 @@ final class MaintenanceImportTest extends UnitTestCase {
 			'delivery_method'             => 'sftp',
 			'origin_url'                  => 'https://destination.example.test',
 			'local_dir'                   => '/srv/destination',
+			'fetch_concurrency'           => 1,
 			'sftp_pass'                   => 'destination-password',
 			'archive_deploy_id'           => 'active-deploy-id',
 			'version'                     => '3.4.5',
@@ -88,6 +89,7 @@ final class MaintenanceImportTest extends UnitTestCase {
 						'delivery_method'        => 'zip',
 						'origin_url'             => 'https://attacker.example.test',
 						'local_dir'              => '/attacker/replacement',
+						'fetch_concurrency'      => 4,
 						'sftp_pass'              => 'attacker-password',
 						'archive_deploy_id'      => 'attacker-runtime',
 						'version'                => '0.0.0',
@@ -106,6 +108,7 @@ final class MaintenanceImportTest extends UnitTestCase {
 		self::assertSame( 'zip', $saved['delivery_method'] );
 		self::assertSame( 'https://destination.example.test', $saved['origin_url'] );
 		self::assertSame( '/srv/destination', $saved['local_dir'] );
+		self::assertSame( 1, $saved['fetch_concurrency'] );
 		self::assertSame( 'destination-password', $saved['sftp_pass'] );
 		self::assertSame( 'active-deploy-id', $saved['archive_deploy_id'] );
 		self::assertSame( '3.4.5', $saved['version'] );

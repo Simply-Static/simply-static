@@ -2,6 +2,9 @@
 
 namespace Simply_Static\Crawler;
 
+use Simply_Static\Options;
+use Simply_Static\Util;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -34,6 +37,27 @@ class Pagination_Crawler extends Crawler {
 	 * @return array List of pagination URLs
 	 */
 	public function detect() : array {
+		return $this->collect_urls( false );
+	}
+
+	public function add_urls_to_queue() : int {
+		$options  = Options::instance();
+		$tasks    = (array) $options->get( 'archive_task_list' );
+		$discover = array_search( 'discover_urls', $tasks, true );
+		$fetch    = array_search( 'fetch_urls', $tasks, true );
+		if ( 'export' !== $options->get( 'generate_type' ) || ! $options->get( 'archive_deploy_id' ) || $options->get( 'archive_end_time' )
+			|| get_option( 'simply-static-use-single' ) || get_option( 'simply-static-use-build' ) || get_option( 'simply-static-404-only' )
+			|| false === $discover || false === $fetch || $fetch <= $discover
+			|| has_filter( 'simply_static_pagination_urls' ) || has_filter( 'simply_static_pages_to_scan_for_pagination' )
+			|| has_filter( 'ss_remote_get_args' ) || has_action( 'ss_after_discover_urls' )
+			|| ! apply_filters( 'simply_static_scan_pagination_during_fetch', true ) ) {
+			return parent::add_urls_to_queue();
+		}
+
+		return $this->enqueue_urls( $this->collect_urls( true ) );
+	}
+
+	private function collect_urls( bool $defer_templates ) : array {
 		$pagination_urls = [];
 
 		// Get pagination for archives
@@ -43,10 +67,15 @@ class Pagination_Crawler extends Crawler {
 		$pagination_urls = array_merge( $pagination_urls, $this->get_post_pagination() );
 
 		// Get pagination for custom page templates (pages with custom WP_Query pagination)
-		$pagination_urls = array_merge( $pagination_urls, $this->get_page_template_pagination() );
+		$templates       = $this->get_page_template_pagination( $defer_templates ? $pagination_urls : null );
+		$pagination_urls = array_merge( $pagination_urls, $templates );
 
 		$pagination_urls = apply_filters( 'simply_static_pagination_urls', $pagination_urls );
-		$pagination_urls = is_array( $pagination_urls ) ? array_values( array_unique( $pagination_urls ) ) : [];
+		return $this->limit_urls( is_array( $pagination_urls ) ? $pagination_urls : [] );
+	}
+
+	private function limit_urls( array $pagination_urls ) : array {
+		$pagination_urls = array_values( array_unique( $pagination_urls ) );
 		$max_urls        = $this->get_max_generated_urls();
 		if ( count( $pagination_urls ) > $max_urls ) {
 			$this->report_truncation( 'final_urls', $max_urls, count( $pagination_urls ) );
@@ -421,10 +450,8 @@ class Pagination_Crawler extends Crawler {
 	 *
 	 * @return array List of pagination URLs found in page templates
 	 */
-	private function get_page_template_pagination() : array {
-		$urls               = [];
-		$max_generated_urls = $this->get_max_generated_urls();
-		$public_statuses    = \Simply_Static\Util::get_public_post_statuses();
+	private function get_page_template_pagination( ?array $seeds = null ) : array {
+		$public_statuses = Util::get_public_post_statuses();
 
 		// Get selected post types from settings
 		$options             = get_option( 'simply-static' );
@@ -435,7 +462,7 @@ class Pagination_Crawler extends Crawler {
 
 		// Only process pages if 'page' is in the selected post types (or if no post types are selected)
 		if ( $has_post_type_selection && ! in_array( 'page', $selected_post_types ) ) {
-			return $urls;
+			return [];
 		}
 
 		$batch_size        = max( 10, min( 1000, (int) apply_filters( 'simply_static_pagination_page_query_batch_size', 100 ) ) );
@@ -476,22 +503,88 @@ class Pagination_Crawler extends Crawler {
 		$pages = apply_filters( 'simply_static_pages_to_scan_for_pagination', $pages );
 		$pages = is_array( $pages ) ? array_slice( $pages, 0, $max_pages_to_scan ) : [];
 
-		// Get the site URL for comparison
-		$site_url = trailingslashit( home_url() );
+		$candidates = [];
+		foreach ( $pages as $page ) {
+			$url = get_permalink( $page->ID );
+			if ( $url ) {
+				$candidates[ $url ] = true;
+			}
+		}
+
+		if ( null !== $seeds && $candidates && count( $candidates ) <= 100 && count( $seeds ) <= 100 ) {
+			$options = Options::instance();
+			$state   = [
+				'deploy_id' => $options->get( 'archive_deploy_id' ),
+				'pending'   => $candidates,
+				'seeds'     => $seeds,
+			];
+			if ( strlen( serialize( $state ) ) <= 65536 ) {
+				$options->set( 'archive_pagination_scan', $state );
+				if ( $options->save() ) {
+					Util::debug_log( sprintf( 'Pagination Crawler: deferred %d template scans to fetch', count( $candidates ) ) );
+					return [];
+				}
+				$options->destroy( 'archive_pagination_scan' );
+			}
+		}
+
+		return $this->scan_templates( array_keys( $candidates ) );
+	}
+
+	public function inspect_template( string $url, string $file ) : void {
+		$options = Options::instance();
+		$state   = $options->get( 'archive_pagination_scan' );
+		if ( empty( $state['pending'][ $url ] ) || $state['deploy_id'] !== $options->get( 'archive_deploy_id' ) || ! is_readable( $file ) ) {
+			return;
+		}
+
+		$limit = self::max_response_bytes();
+		$body  = file_get_contents( $file, false, null, 0, $limit + 1 );
+		if ( ! is_string( $body ) || '' === $body || strlen( $body ) > $limit ) {
+			return;
+		}
+		foreach ( self::pagination_patterns( $url ) as $pattern ) {
+			if ( 0 !== preg_match( $pattern, $body ) ) {
+				return;
+			}
+		}
+
+		unset( $state['pending'][ $url ] );
+		$options->set( 'archive_pagination_scan', $state );
+		Util::debug_log( 'Pagination Crawler: reused fetched HTML for ' . wp_parse_url( $url, PHP_URL_PATH ) );
+	}
+
+	public function finish_template_scan() : int {
+		$options = Options::instance();
+		$state   = $options->get( 'archive_pagination_scan' );
+		if ( empty( $state['deploy_id'] ) || $state['deploy_id'] !== $options->get( 'archive_deploy_id' ) ) {
+			return 0;
+		}
+
+		$added = 0;
+		if ( $state['pending'] ) {
+			$templates = $this->scan_templates( array_keys( $state['pending'] ) );
+			$urls      = $this->limit_urls( array_merge( $state['seeds'], $templates ) );
+			$added     = $this->enqueue_urls( array_diff( $urls, $state['seeds'] ) );
+		}
+		$options->destroy( 'archive_pagination_scan' );
+		$options->save();
+		return $added;
+	}
+
+	private function scan_templates( array $pages ) : array {
+		$urls               = [];
+		$max_generated_urls = $this->get_max_generated_urls();
+		$site_url           = trailingslashit( home_url() );
 
 		\Simply_Static\Util::debug_log( sprintf( 'Pagination Crawler: Scanning %d pages for custom pagination links', count( $pages ) ) );
 
 		$global_scan_seconds = max( 1, min( 300, (int) apply_filters( 'simply_static_pagination_total_scan_seconds', 30 ) ) );
 		$scan_deadline       = microtime( true ) + $global_scan_seconds;
-		foreach ( $pages as $page ) {
+		foreach ( $pages as $page_url ) {
 			if ( microtime( true ) >= $scan_deadline ) {
 				$this->report_truncation( 'page_template_deadline', $global_scan_seconds, count( $pages ) );
 				break;
-			}
-			$page_url = get_permalink( $page->ID );
-
-			if ( ! $page_url ) {
-				continue;
 			}
 
 			// Extract pagination URLs from this page and its pagination pages
@@ -527,33 +620,18 @@ class Pagination_Crawler extends Crawler {
 	 * @return array List of pagination URLs found.
 	 */
 	private function extract_pagination_urls_from_page( string $base_page_url, string $site_url, $scan_deadline = null ) : array {
-		$all_pagination_urls = [];
-		$discovered_urls     = [];
-		$scanned_urls        = [];
-		$queued_urls         = [ $base_page_url => true ];
-		$urls_to_scan        = [ $base_page_url ];
-
 		if ( ! \Simply_Static\Util::is_local_origin_url( $base_page_url ) || ! \Simply_Static\Util::is_local_origin_url( $site_url ) ) {
-			return $all_pagination_urls;
+			return [];
 		}
 
-		// Get the base page path for pattern matching
-		$base_page_path = wp_parse_url( $base_page_url, PHP_URL_PATH );
-		$base_page_path = $base_page_path ? rtrim( $base_page_path, '/' ) : '';
-
-		// Pattern to match pagination links for this specific page.
-		// WordPress archives commonly use /page/N/, while page-builder widgets
-		// and custom WP_Query instances may use the shorter /N/ format.
-		$patterns = [
-			// Absolute URL: https://example.com/articles/page/2/ or /articles/2/.
-			'#href=["\'](' . preg_quote( rtrim( $base_page_url, '/' ), '#' ) . '/(?:page/)?(\d+)/?)["\']#i',
-			// Relative path: /articles/page/2/ or /articles/2/.
-			'#href=["\'](' . preg_quote( $base_page_path, '#' ) . '/(?:page/)?(\d+)/?)["\']#i',
-		];
-
+		$patterns            = self::pagination_patterns( $base_page_url );
+		$all_pagination_urls = [];
+		$discovered_urls     = [];
+		$urls_to_scan        = [ $base_page_url ];
+		$next_url            = 0;
 		// Limit the number of pages to scan to prevent infinite loops
 		$max_pages_to_scan = max( 1, min( 1000, (int) apply_filters( 'simply_static_max_pagination_pages_to_scan', 100 ) ) );
-		$max_body_bytes    = max( 1024, min( 10 * 1024 * 1024, (int) apply_filters( 'simply_static_pagination_max_response_bytes', 2 * 1024 * 1024 ) ) );
+		$max_body_bytes    = self::max_response_bytes();
 		$max_run_seconds   = max( 1, min( 300, (int) apply_filters( 'simply_static_pagination_max_scan_seconds', 30 ) ) );
 		$request_timeout   = max( 1, min( 30, (int) apply_filters( 'simply_static_pagination_request_timeout', 10 ) ) );
 		$max_generated_urls = $this->get_max_generated_urls();
@@ -564,20 +642,16 @@ class Pagination_Crawler extends Crawler {
 		$pages_scanned     = 0;
 
 		while (
-			! empty( $urls_to_scan )
+			isset( $urls_to_scan[ $next_url ] )
 			&& $pages_scanned < $max_pages_to_scan
 			&& count( $all_pagination_urls ) < $max_generated_urls
 			&& microtime( true ) < $deadline
 		) {
-			$current_url = array_shift( $urls_to_scan );
-			unset( $queued_urls[ $current_url ] );
-
-			// Skip if already scanned
-			if ( isset( $scanned_urls[ $current_url ] ) || ! \Simply_Static\Util::is_local_origin_url( $current_url ) ) {
+			$current_url = $urls_to_scan[ $next_url++ ];
+			if ( ! \Simply_Static\Util::is_local_origin_url( $current_url ) ) {
 				continue;
 			}
 
-			$scanned_urls[ $current_url ] = true;
 			$pages_scanned++;
 
 			// Fetch the page content
@@ -592,7 +666,9 @@ class Pagination_Crawler extends Crawler {
 				$args['headers'] = [ 'Authorization' => $authorization ];
 			}
 
-			$response = wp_remote_get( $current_url, apply_filters( 'ss_remote_get_args', $args ) );
+			$request_started = microtime( true );
+			$response        = wp_remote_get( $current_url, apply_filters( 'ss_remote_get_args', $args ) );
+			\Simply_Static\Util::debug_log( sprintf( 'Pagination Crawler: request %d took %.2f ms for %s', $pages_scanned, ( microtime( true ) - $request_started ) * 1000, wp_parse_url( $current_url, PHP_URL_PATH ) ) );
 
 			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 				$error_message = is_wp_error( $response )
@@ -632,8 +708,7 @@ class Pagination_Crawler extends Crawler {
 							$all_pagination_urls[] = $pagination_url;
 
 							// Add to scan queue if not already scanned
-							if ( ! isset( $scanned_urls[ $pagination_url ] ) && ! isset( $queued_urls[ $pagination_url ] ) ) {
-								$queued_urls[ $pagination_url ] = true;
+							if ( $pagination_url !== $base_page_url ) {
 								$urls_to_scan[] = $pagination_url;
 							}
 						}
@@ -643,6 +718,18 @@ class Pagination_Crawler extends Crawler {
 		}
 
 		return $all_pagination_urls;
+	}
+
+	private static function pagination_patterns( string $base_page_url ) : array {
+		$base_page_path = rtrim( (string) wp_parse_url( $base_page_url, PHP_URL_PATH ), '/' );
+		return [
+			'#href=["\'](' . preg_quote( rtrim( $base_page_url, '/' ), '#' ) . '/(?:page/)?(\d+)/?)["\']#i',
+			'#href=["\'](' . preg_quote( $base_page_path, '#' ) . '/(?:page/)?(\d+)/?)["\']#i',
+		];
+	}
+
+	private static function max_response_bytes() : int {
+		return max( 1024, min( 10 * 1024 * 1024, (int) apply_filters( 'simply_static_pagination_max_response_bytes', 2 * 1024 * 1024 ) ) );
 	}
 
 	/** @return int Maximum pagination URLs contributed by this crawler. */

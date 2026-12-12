@@ -410,7 +410,9 @@ class Archive_Creation_Job extends Background_Process {
 			}
 
 			Util::debug_log( 'Performing task: ' . $task_name );
-			$is_done = $task->perform();
+			$started_at = microtime( true );
+			$is_done    = $task->perform();
+			Util::debug_log( sprintf( 'Task batch: %s took %.2f ms', $task_name, ( microtime( true ) - $started_at ) * 1000 ) );
 			if ( 'cancel' !== $task_name ) {
 				$page_write_error = $this->get_page_write_error();
 				if ( $page_write_error ) {

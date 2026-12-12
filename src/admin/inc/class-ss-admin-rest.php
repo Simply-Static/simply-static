@@ -1051,6 +1051,7 @@ class Admin_Rest {
     private function get_export_excluded_options() {
 		$defaults = array(
 			'origin_url',
+			'fetch_concurrency',
             'temp_files_dir',
             'local_dir',
             'http_basic_auth_username',
@@ -1278,6 +1279,11 @@ class Admin_Rest {
                 $options[ $key ] = $sanitized;
             } elseif ( in_array( $key, $boolean_fields, true ) ) {
                 $options[ $key ] = filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+			} elseif ( 'fetch_concurrency' === $key ) {
+				if ( ! in_array( $value, array( 1, 2, 3, 4, '1', '2', '3', '4' ), true ) ) {
+					return wp_json_encode( array( 'status' => 400, 'message' => __( 'Choose between 1 and 4 concurrent requests.', 'simply-static' ) ) );
+				}
+				$options[ $key ] = (int) $value;
 			} elseif ( 'search_results_heading' === $key ) {
 				$options[ $key ] = sanitize_text_field( $value );
 			} elseif ( 'search_excerpt_length' === $key ) {

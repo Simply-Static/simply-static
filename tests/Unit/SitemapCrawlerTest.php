@@ -52,6 +52,35 @@ namespace Simply_Static\Tests\Unit {
 			parent::tearDown();
 		}
 
+		public function test_provider_at_common_list_boundary_needs_only_one_get(): void {
+			$crawler = new class extends Sitemap_Crawler {
+				protected function get_provider_sitemaps() : array {
+					return array( 'https://example.test/sitemap.xml' );
+				}
+			};
+			$this->setXmlResponse( $this->urlSet( array( 'https://example.test/page/' ) ) );
+			self::assertSame( array( 'https://example.test/page/' ), $crawler->detect() );
+			self::assertSame( array(), $this->requestUrls( 'HEAD' ) );
+			self::assertSame( array( 'https://example.test/sitemap.xml' ), $this->requestUrls( 'GET' ) );
+		}
+
+		public function test_custom_common_order_is_preserved_under_document_cap(): void {
+			add_filter( 'simply_static_sitemap_common_urls', static function () {
+				return array( 'https://example.test/sitemap.xml', 'https://example.test/other.xml' );
+			} );
+			add_filter( 'simply_static_sitemap_max_documents', static function () {
+				return 1;
+			} );
+			$crawler = new class extends Sitemap_Crawler {
+				protected function get_provider_sitemaps() : array {
+					return array( 'https://example.test/sitemap.xml' );
+				}
+			};
+			$this->setXmlResponse( $this->urlSet( array( 'https://example.test/page/' ) ) );
+			$crawler->detect();
+			self::assertSame( array( 'https://example.test/sitemap.xml' ), $this->requestUrls( 'GET' ) );
+		}
+
 		public function test_it_rejects_non_local_sitemap_documents_before_any_request(): void {
 			$this->useOnlyCommonSitemap( 'https://attacker.test/sitemap.xml' );
 			$this->setXmlResponse( $this->urlSet( array( 'https://example.test/page/' ) ) );

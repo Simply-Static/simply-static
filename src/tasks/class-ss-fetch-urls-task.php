@@ -33,6 +33,12 @@ class Fetch_Urls_Task extends Task {
 	 */
 	public string $archive_start_time;
 
+	private $batch_timings;
+
+	private $pagination_crawler;
+	private $settled_child_has_post = array();
+	private $fetch_pool;
+
 	/**
 	 * Constructor
 	 */
@@ -152,7 +158,13 @@ class Fetch_Urls_Task extends Task {
 			 */
 			$timeout  = (float) apply_filters( 'simply_static_fetch_timeout', Url_Fetcher::TIMEOUT, $static_page );
 			$deadline = microtime( true ) + max( 0, $timeout );
+			if ( $this->batch_timings ) {
+				$started = microtime( true );
+			}
 			$success  = Url_Fetcher::instance()->fetch( $static_page, true, $deadline );
+			if ( $this->batch_timings ) {
+				$this->batch_timings['fetch'] += microtime( true ) - $started;
+			}
 		}
 
 		if ( ! $success ) {
@@ -162,7 +174,13 @@ class Fetch_Urls_Task extends Task {
 
 		// Not found? It's maybe a redirection page. Let's try it without our param.
 		if ( $static_page->http_status_code === 404 ) {
+			if ( $this->batch_timings ) {
+				$started = microtime( true );
+			}
 			$success = Url_Fetcher::instance()->fetch( $static_page, false, $deadline );
+			if ( $this->batch_timings ) {
+				$this->batch_timings['fetch'] += microtime( true ) - $started;
+			}
 
 			if ( ! $success ) {
 				$static_page->file_path = null;
@@ -258,7 +276,41 @@ class Fetch_Urls_Task extends Task {
 	 * @throws \Exception
 	 */
 	public function perform() {
-		$done = $this->process_pages();
+		$this->settled_child_has_post = array();
+		$scan = $this->options->get( 'archive_pagination_scan' );
+		$this->pagination_crawler = null;
+		if ( ! empty( $scan['deploy_id'] ) && $scan['deploy_id'] === $this->options->get( 'archive_deploy_id' ) ) {
+			require_once dirname( __DIR__ ) . '/crawler/class-ss-crawler.php';
+			require_once dirname( __DIR__ ) . '/crawler/class-ss-pagination-crawler.php';
+			$this->pagination_crawler = new Crawler\Pagination_Crawler();
+		}
+		unset( $scan );
+		if ( $this->options->get( 'debugging_mode' ) ) {
+			$this->batch_timings = array_fill_keys( array( 'fetch', 'extract', 'queue', 'hash' ), 0.0 );
+		}
+		$limit = (int) apply_filters( 'simply_static_fetch_concurrency', (int) ( $this->options->get( 'fetch_concurrency' ) ?? 1 ) );
+		if ( $limit > 1 && 'export' === $this->options->get( 'generate_type' ) && ! get_option( 'simply-static-use-single' ) && ! get_option( 'simply-static-use-build' ) ) {
+			require_once __DIR__ . '/class-ss-fetch-pool.php';
+			$this->fetch_pool = Fetch_Pool::create( $limit, $this->options->get( 'archive_deploy_id' ) );
+		}
+		try {
+			$done = $this->process_pages();
+		} finally {
+			if ( $this->fetch_pool ) {
+				if ( $this->batch_timings ) {
+					$this->batch_timings['fetch'] -= $this->fetch_pool->overlap();
+				}
+				$this->fetch_pool = null;
+			}
+		}
+		if ( $this->batch_timings ) {
+			$summary = array();
+			foreach ( $this->batch_timings as $stage => $seconds ) {
+				$summary[] = sprintf( '%s %.2f ms', $stage, $seconds * 1000 );
+			}
+			Util::debug_log( 'Fetch breakdown: ' . implode( ', ', $summary ) );
+			$this->batch_timings = null;
+		}
 		if ( is_wp_error( $done ) ) {
 			return $done;
 		}
@@ -269,6 +321,12 @@ class Fetch_Urls_Task extends Task {
 
 			if ( count( $remaining_pages ) > 0 ) {
 				$done = false;
+			}
+		}
+
+		if ( $done && $this->pagination_crawler ) {
+			if ( ! $this->can_continue_processing() || $this->pagination_crawler->finish_template_scan() > 0 ) {
+				return false;
 			}
 		}
 
@@ -431,19 +489,35 @@ class Fetch_Urls_Task extends Task {
 
 		$urls = array();
 
+		if ( $this->pagination_crawler && $static_page->is_type( 'html' ) && Page_Handler::class === $static_page->get_handler_class() ) {
+			$this->pagination_crawler->inspect_template( $static_page->url, $this->archive_dir . $static_page->file_path );
+		}
+
 		if ( ( $save_file || $follow_urls ) && $this->can_extract_urls_from_static_page( $static_page ) ) {
 			Util::debug_log( "Extracting URLs and replacing URLs in the static file" );
 			// Fetch all URLs from the page and add them to the queue...
+			if ( $this->batch_timings ) {
+				$started = microtime( true );
+			}
 			$extractor = new Url_Extractor( $static_page );
 			$urls      = $extractor->extract_and_update_urls();
+			if ( $this->batch_timings ) {
+				$this->batch_timings['extract'] += microtime( true ) - $started;
+			}
 		} elseif ( $save_file || $follow_urls ) {
 			Util::debug_log( "Skipping URL extraction for non-text file: " . $static_page->content_type );
 		}
 
 		if ( $follow_urls ) {
 			Util::debug_log( "Adding " . sizeof( $urls ) . " URLs to the queue" );
+			if ( $this->batch_timings ) {
+				$started = microtime( true );
+			}
 			foreach ( $urls as $url ) {
 				$this->set_url_found_on( $static_page, $url );
+			}
+			if ( $this->batch_timings ) {
+				$this->batch_timings['queue'] += microtime( true ) - $started;
 			}
 		} else {
 			Util::debug_log( "Not following URLs from this page" );
@@ -454,6 +528,9 @@ class Fetch_Urls_Task extends Task {
 		if ( $save_file ) {
 			Util::debug_log( "We're saving this URL; keeping the static file" );
 
+			if ( $this->batch_timings ) {
+				$started = microtime( true );
+			}
 			try {
 				$sha1 = sha1_file( $file, true );
 				if ( false === $sha1 ) {
@@ -461,6 +538,9 @@ class Fetch_Urls_Task extends Task {
 				}
 			} catch ( \Exception $e ) {
 				$sha1 = '';
+			}
+			if ( $this->batch_timings ) {
+				$this->batch_timings['hash'] += microtime( true ) - $started;
 			}
 
 			// if the content is identical, move on to the next file
@@ -822,6 +902,18 @@ class Fetch_Urls_Task extends Task {
 	 * @return void
 	 */
 	public function set_url_found_on( $static_page, $child_url ) {
+		$cache_key = null;
+		if ( 'export' === $this->options->get( 'generate_type' ) && $this->archive_start_time && strlen( $child_url ) <= 2048
+			&& ! get_option( 'simply-static-use-single' ) && ! get_option( 'simply-static-use-build' ) ) {
+			$cache_key = get_current_blog_id() . ':' . $child_url;
+			if ( isset( $this->settled_child_has_post[ $cache_key ] ) ) {
+				if ( $this->settled_child_has_post[ $cache_key ] || ! $static_page->post_id ) {
+					return;
+				}
+				unset( $this->settled_child_has_post[ $cache_key ] );
+			}
+		}
+
 		// Skip adding the selected custom 404 page as a regular page
 		$exclude_url = '';
 		if ( $this->options->get( 'generate_404' ) && (int) $this->options->get( 'custom_404_page' ) ) {
@@ -853,6 +945,7 @@ class Fetch_Urls_Task extends Task {
 
 		$child_static_page = Page::query()->find_or_create_by( 'url', $child_url );
 		$path_migration    = $this->maybe_requeue_asset_for_path_migration( $child_static_page );
+		$saved             = (bool) $child_static_page->id;
 
 		// During single exports, ensure discovered assets inherit the parent's
 		// post_id so they pass the post_id filter in get_pages_to_process_sql().
@@ -861,25 +954,28 @@ class Fetch_Urls_Task extends Task {
 		// (setting found_on_id and updated_at) without assigning a post_id.
 		if ( ! $child_static_page->post_id && $static_page->post_id ) {
 			$child_static_page->post_id = $static_page->post_id;
-			$child_static_page->save();
+			$saved = $child_static_page->save() && $saved;
 		}
 
 		if ( $child_static_page->found_on_id === null || $child_static_page->updated_at < $this->archive_start_time ) {
 			$child_static_page->found_on_id = $static_page->id;
-			if ( ! $child_static_page->post_id ) {
-				$id = url_to_postid( $child_url );
-				if ( $id ) {
-					$child_static_page->post_id = $id;
-				}
+			if ( ! $child_static_page->post_id && $resolved_post_id ) {
+				$child_static_page->post_id = $resolved_post_id;
 			}
 
 			$child_static_page->handler = apply_filters( 'simply_static_handler_class_on_url_found', $static_page->get_handler_class(), $child_url, $static_page );
 
 			do_action( 'simply_static_child_page_found_on_url_before_save', $child_static_page, $static_page );
 
-			$child_static_page->save();
+			$saved = $child_static_page->save() && $saved;
 		} elseif ( $path_migration ) {
 			$child_static_page->save();
+		}
+
+		if ( null !== $cache_key && $saved && count( $this->settled_child_has_post ) < 1024
+			&& $child_static_page->url === $child_url && (int) $child_static_page->site_id === get_current_blog_id()
+			&& null !== $child_static_page->found_on_id && $child_static_page->updated_at >= $this->archive_start_time ) {
+			$this->settled_child_has_post[ $cache_key ] = (bool) $child_static_page->post_id;
 		}
 	}
 

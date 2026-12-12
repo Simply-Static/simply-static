@@ -28,6 +28,7 @@ require_once dirname( __DIR__, 2 ) . '/src/background/class-ss-background-proces
 
 final class DiscoveryBudgetWpdb {
 	public $options = 'wp_options';
+	public $page_counts = 0;
 
 	public function get_blog_prefix(): string {
 		return 'wp_';
@@ -40,6 +41,9 @@ final class DiscoveryBudgetWpdb {
 	}
 
 	public function get_var( string $query ) {
+		if ( false !== stripos( $query, 'COUNT(' ) ) {
+			++$this->page_counts;
+		}
 		if ( preg_match( "/option_name = '([^']+)'/", $query, $match ) ) {
 			return isset( WpEnv::$options[ $match[1] ] ) ? serialize( WpEnv::$options[ $match[1] ] ) : null;
 		}
@@ -152,12 +156,23 @@ final class DiscoveryWorkerBudgetTest extends UnitTestCase {
 		return $worker;
 	}
 
+	public function test_update_skips_full_export_reporting_counts(): void {
+		Options::instance()->set( 'generate_type', 'update' )->save();
+		$crawler = new DiscoveryBudgetCrawler( 2 );
+		$worker = $this->worker( array( $crawler ) );
+		$worker->run();
+		self::assertSame( 2, $crawler->calls );
+		self::assertSame( 0, $GLOBALS['wpdb']->page_counts );
+		self::assertFalse( $worker->queued );
+	}
+
 	public function test_checkpointed_batches_share_one_twenty_second_budget_without_resetting_it(): void {
 		$crawler = new DiscoveryBudgetCrawler( 10 );
 		$worker = $this->worker( array( $crawler ) );
 		$worker->run();
 
 		self::assertSame( 3, $crawler->calls );
+		self::assertSame( 1, $GLOBALS['wpdb']->page_counts );
 		self::assertSame( 1, $worker->window_starts );
 		self::assertSame( 1, $worker->dispatches );
 		self::assertTrue( $worker->queued );
