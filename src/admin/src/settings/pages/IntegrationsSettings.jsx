@@ -16,7 +16,7 @@ const categories = [
 ];
 const pageBuilders = new Set( [ 'beaver-builder', 'bricks-builder', 'bricks', 'divi', 'elementor', 'oxygen-builder' ] );
 const seo = new Set( [ 'aio-seo', 'nsg-seo-generator', 'rank-math', 'seopress', 'yoast' ] );
-const analyticsAndConsent = new Set( [ 'burst-statistics', 'complianz', 'cookieyes', 'independent-analytics', 'koko-analytics', 'termageddon-usercentrics' ] );
+const analyticsAndConsent = new Set( [ 'borlabs-cookie', 'burst-statistics', 'complianz', 'cookieyes', 'independent-analytics', 'koko-analytics', 'termageddon-usercentrics' ] );
 
 function sectionFor( item, groups ) {
     if ( pageBuilders.has( item.id ) ) return 'page-builders';

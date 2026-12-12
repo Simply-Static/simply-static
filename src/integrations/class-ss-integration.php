@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 abstract class Integration {
 
-	private const HEADLESS_ANALYTICS = array( 'koko-analytics', 'independent-analytics', 'burst-statistics' );
+	private const HEADLESS_ANALYTICS = array( 'koko-analytics', 'independent-analytics', 'burst-statistics', 'borlabs-cookie' );
 
 	/**
 	 * Integration Name.
