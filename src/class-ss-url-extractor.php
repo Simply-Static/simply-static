@@ -2230,12 +2230,6 @@ class Url_Extractor {
 		$html5_void_elements = array( 'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr' );
 		$html = preg_replace( '#</(' . implode( '|', $html5_void_elements ) . ')>#i', '', $html );
 
-		$html = $this->restore_html_placeholders( $html, $conditional_comments, $html_comments );
-
-		// Decode HTML entities across the final HTML using the site's charset so non-Latin text (e.g., Japanese/Arabic)
-		// is preserved as real characters instead of numeric entities. To avoid breaking complex attribute values
-		// (e.g., Elementor's data-settings JSON that may contain encoded SVG like &lt;svg&gt;), we protect attributes
-		// by replacing key entities with placeholders before decoding, then restore them afterwards.
 		$charset = is_string( $charset ) && '' !== $charset ? $charset : \get_bloginfo( 'charset' );
 
 		if ( empty( $charset ) ) {
@@ -2244,13 +2238,18 @@ class Url_Extractor {
 		$should_decode_final = apply_filters( 'simply_static_decode_final_html', true, $this );
 
 		if ( $should_decode_final ) {
-			// Protect attribute content that must remain entity-encoded during the global decode
-			$html = $this->preserve_attributes( $html );
-			$html = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
-			// Restore the protected attribute content back to entities to keep markup valid
-			$html = $this->restore_attributes( $html );
+			$html = preg_replace_callback(
+				'/&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/',
+				static function ( $match ) use ( $charset ) {
+					$decoded = html_entity_decode( $match[0], ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
+
+					return preg_match( '/^[\x80-\xff]+$/D', $decoded ) ? $decoded : $match[0];
+				},
+				$html
+			) ?? $html;
 		}
 
+		$html = $this->restore_html_placeholders( $html, $conditional_comments, $html_comments );
 		$html = apply_filters( 'ss_html_after_restored_attributes', $html, $this );
 
 		// Use regex to double-check <style> attributes for things like @font-face URLs.
@@ -2608,17 +2607,7 @@ REGEX;
 	}
 
 	private function extract_and_replace_urls_in_script( $text ) {
-		$charset = \get_bloginfo( 'charset' );
-		if ( empty( $charset ) ) {
-			$charset = 'UTF-8';
-		}
-		if ( $this->is_valid_json( $text ) ) {
-			$decoded_text = html_entity_decode( $text, ENT_NOQUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
-		} else {
-			$decoded_text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
-		}
-
-		$decoded_text = apply_filters( 'simply_static_decoded_urls_in_script', $decoded_text, $this->static_page, $this );
+		$decoded_text = apply_filters( 'simply_static_decoded_urls_in_script', $text, $this->static_page, $this );
 
 		// Check if this is an importmap script
 		$is_importmap = $this->is_valid_json( $decoded_text ) && strpos( $decoded_text, '"imports"' ) !== false;
