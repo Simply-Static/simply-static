@@ -478,6 +478,33 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertStringContainsString( '"domains":["example.test"]', $extractor->get_body() );
 	}
 
+	public function test_final_decode_skips_preserved_html_regions(): void {
+		$entities = '&GT;&LT;&QUOT;&#060;&#045;&#x003e;&copy;';
+		$regions  = array(
+			'<!-- note --' . $entities . ' -->',
+			'<script>const label = "' . $entities . '";</script>',
+			'<xmp>' . $entities . '</xmp>',
+		);
+		$extractor = $this->extractor( 'html', '<html><body><p>Text</p>' . implode( '', $regions ) . '</body></html>' );
+
+		$extractor->extract_and_update_urls();
+
+		foreach ( $regions as $region ) {
+			self::assertStringContainsString( $region, $extractor->get_body() );
+		}
+	}
+
+	public function test_final_decode_keeps_ascii_entities_in_filtered_markup(): void {
+		add_filter( 'ss_dom_before_save', function () {
+			return '<p title="&QUOT;&#034;&#x0022;">&LT;&#060;&#x003e;&#10003;</p>';
+		} );
+		$extractor = $this->extractor( 'html', '<html><body><p>Text</p></body></html>' );
+
+		$extractor->extract_and_update_urls();
+
+		self::assertStringContainsString( '<p title="&QUOT;&#034;&#x0022;">&LT;&#060;&#x003e;✓</p>', $extractor->get_body() );
+	}
+
 	public function test_restores_comments_when_dom_filter_returns_html_string(): void {
 		add_filter( 'ss_dom_before_save', function ( $dom ) {
 			return $dom instanceof \DOMDocument ? $dom->saveHTML() : $dom;
@@ -499,6 +526,46 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertStringContainsString( '"domains":["static.example.test"]', $body );
 		self::assertStringNotContainsString( 'COMMENT_PLACEHOLDER', $body );
 		self::assertStringNotContainsString( 'SCRIPT_PLACEHOLDER', $body );
+	}
+
+	public function test_elementor_widget_settings_round_trip_as_json(): void {
+		$settings = array(
+			'_animation' => 'fadeInUp',
+			'menu'       => array( 'label' => 'Café & "日本語"', 'active' => true ),
+			'icon'       => '<svg viewBox="0 0 16 16"><title>Next &amp; Back</title></svg>',
+		);
+		$encoded = htmlspecialchars( json_encode( $settings, JSON_UNESCAPED_UNICODE ), ENT_QUOTES, 'UTF-8' );
+		$html = '<html><body><div class="elementor-widget" data-settings="' . $encoded . '"></div></body></html>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$document = new \DOMDocument();
+		$document->loadHTML( $extractor->get_body() );
+		$attribute = $document->getElementsByTagName( 'div' )->item( 0 )->getAttribute( 'data-settings' );
+		self::assertSame( $settings, json_decode( $attribute, true ) );
+	}
+
+	public function test_elementor_inline_config_rewrites_assets_without_changing_json(): void {
+		$config = array(
+			'urls' => array( 'assets' => 'https://example.test/wp-content/plugins/elementor/assets/' ),
+			'i18n' => array( 'next' => 'Suivant →', 'label' => 'A & B' ),
+		);
+		$html = '<html><body><script>var elementorFrontendConfig = ' . json_encode( $config ) . ';</script></body></html>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$config['urls']['assets'] = 'https://static.example.test/wp-content/plugins/elementor/assets/';
+		self::assertStringContainsString( 'var elementorFrontendConfig = ' . json_encode( $config ) . ';', $extractor->get_body() );
+	}
+
+	public function test_elementor_icon_font_and_xmp_template_survive_export(): void {
+		$template = '<xmp><div class="elementor-widget">{{ settings.title }} &amp; More</div></xmp>';
+		$html = '<html><head><style>.eicon-next:before{content:"&#61710;"}</style></head><body>' . $template . '</body></html>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		self::assertStringContainsString( $template, $extractor->get_body() );
+		self::assertStringContainsString( "content:\"\u{F10E}\"", $extractor->get_body() );
 	}
 
 	public function test_decodes_css_glyphs_when_dom_filter_returns_html_string(): void {
