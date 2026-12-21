@@ -114,28 +114,10 @@ class Url_Extractor {
 	protected $options = null;
 
 	/**
-	 * Array to temporarily store preserved xmp tags
-	 * @var array
-	 */
-	private $xmp_tags = [];
-
-	/**
 	 * The url of the site
 	 * @var array
 	 */
 	public $extracted_urls = array();
-
-	/**
-	 * Stores script tags extracted from HTML
-	 * @var array
-	 */
-	private $script_tags = array();
-
-	/**
-	 * Array to temporarily store preserved SVG data URIs from style attributes
-	 * @var array
-	 */
-	private $svg_data_uris = [];
 
 	/**
 	 * Form action values protected from broad URL replacement passes.
@@ -231,27 +213,8 @@ class Url_Extractor {
 			$content = '';
 		}
 
-		if ( $this->restore_form_actions_on_save && ! empty( $this->preserved_form_actions ) ) {
-			$content = str_replace(
-				array_keys( $this->preserved_form_actions ),
-				array_values( $this->preserved_form_actions ),
-				$content
-			);
-		}
-
-		// Restore script tags if they exist and there are placeholders in the content
-		if ( ! empty( $this->script_tags ) && is_string( $content ) && strpos( $content, 'SCRIPT_PLACEHOLDER' ) !== false ) {
-			$_result = preg_replace_callback( '/<!-- SCRIPT_PLACEHOLDER_(\d+) -->/', function ( $matches ) {
-				$index = (int) $matches[1];
-				if ( isset( $this->script_tags[ $index ] ) ) {
-					return $this->script_tags[ $index ];
-				} else {
-					return '';
-				}
-			}, $content );
-			if ( null !== $_result ) {
-				$content = $_result;
-			}
+		if ( $this->restore_form_actions_on_save ) {
+			$content = $this->restore_fragments( $content, $this->preserved_form_actions );
 		}
 
 		return file_put_contents( $this->options->get_archive_dir() . $this->static_page->file_path, $content );
@@ -311,8 +274,6 @@ class Url_Extractor {
 	 * @return array
 	 */
 	private function extract_and_update_urls_for_source_origins( $source_origins ) {
-		// Reset preserved tags for each extraction run
-		$this->xmp_tags = [];
 		$preserve_form_actions = $this->static_page->is_type( 'html' );
 
 		if ( $preserve_form_actions ) {
@@ -420,8 +381,9 @@ class Url_Extractor {
 							return $action_match[0];
 						}
 
-						$placeholder = 'SS_PRESERVED_FORM_ACTION_' . count( $this->preserved_form_actions );
-						$this->preserved_form_actions[ $placeholder ] = $action;
+						// DOMDocument may change single quotes around the action to double quotes.
+						$action      = str_replace( '"', '&quot;', $action );
+						$placeholder = $this->preserve_fragment( $this->preserved_form_actions, 'SS_PRESERVED_FORM_ACTION_%s', $action );
 
 						return $action_match[1] . $quote . $placeholder . $quote;
 					},
@@ -974,67 +936,123 @@ class Url_Extractor {
 	}
 
 	/**
-	 * Preserve attributes in HTML content
-	 *
-	 * @param string $content The HTML content
-	 *
-	 * @return array An array containing the modified content and the preserved JSON attributes
+	 * The CSS parser and DOM integrations also use these fixed entity markers.
+	 * They represent only individual characters, never stored page content.
 	 */
-	private function preserve_attributes( $content ) {
+	private const ATTRIBUTE_ENTITIES = array(
+		'QUOTE_PLACEHOLDER'     => '&quot;',
+		'APOS_PLACEHOLDER'      => '&apos;',
+		'LESSTHAN_PLACEHOLDER'  => '&lt;',
+		'GREATTHAN_PLACEHOLDER' => '&gt;',
+		'AMPERSAND_PLACEHOLDER' => '&amp;',
+	);
 
+	/**
+	 * Preserve encoded characters in HTML attributes, including JSON values.
+	 *
+	 * @param string $content HTML content.
+	 * @param bool   $for_dom Whether the content will be parsed by DOMDocument.
+	 * @return string
+	 */
+	private function preserve_attributes( $content, $for_dom = false ) {
 		if ( ! $this->can_preserve_attributes() || false === strpos( $content, '&' ) ) {
 			return $content;
 		}
 
-		// Protect both named and numeric (decimal/hex) entities commonly used within attributes
-		// so that subsequent global decoding steps won't turn them into raw characters and break markup.
-		$entity_variants = [
-			'quote'     => [ '&quot;', '&#34;', '&#x22;', '&#X22;' ],
-			'apos'      => [ '&apos;', '&#39;', '&#x27;', '&#X27;' ],
-			'lessthan'  => [ '&lt;', '&#60;', '&#x3C;', '&#X3C;' ],
-			'greatthan' => [ '&gt;', '&#62;', '&#x3E;', '&#X3E;' ],
-			'ampersand' => [ '&amp;', '&#38;', '&#x26;', '&#X26;' ],
-		];
-
-		foreach ( $entity_variants as $placeholder_name => $variants ) {
-			$placeholder = strtoupper( $placeholder_name ) . '_PLACEHOLDER';
-			foreach ( $variants as $entity ) {
-				if ( strpos( $content, $entity ) !== false ) {
-					$content = str_replace( $entity, $placeholder, $content );
-				}
-			}
+		// DOMDocument decodes padded decimal and hex references too. Normalize only
+		// in the DOM pass, after setting aside scripts, comments and other raw text.
+		if ( $for_dom && false !== strpos( $content, '&#' ) ) {
+			// Leave style text to the CSS parser, where HTML entities are not markup.
+			$content = preg_replace_callback(
+				'~<style\b[^>]*>.*?</style\s*>(*SKIP)(*F)|&#(?:0*(?:34|38|39|60|62)|x0*(?:22|26|27|3c|3e));~is',
+				static function ( $match ) {
+					return htmlspecialchars( htmlspecialchars_decode( $match[0], ENT_QUOTES | ENT_HTML5 ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				},
+				$content
+			) ?? $content;
 		}
 
-
-		return $content;
+		return strtr( $content, array_flip( self::ATTRIBUTE_ENTITIES ) );
 	}
 
 	/**
-	 * Restore attributes in HTML content
+	 * Restore attributes in HTML content.
 	 *
-	 * @param string $content The HTML content with placeholders
-	 *
-	 * @return string The HTML content with restored attributes
+	 * @param string $content The HTML content with placeholders.
+	 * @return string
 	 */
 	private function restore_attributes( $content ) {
-
 		if ( ! $this->can_preserve_attributes() || false === strpos( $content, '_PLACEHOLDER' ) ) {
 			return $content;
 		}
 
-		// Restore placeholders back to safe, named entities for consistency
-		$restore_map = [
-			'QUOTE_PLACEHOLDER'     => '&quot;',
-			'APOS_PLACEHOLDER'      => '&apos;',
-			'LESSTHAN_PLACEHOLDER'  => '&lt;',
-			'GREATTHAN_PLACEHOLDER' => '&gt;',
-			'AMPERSAND_PLACEHOLDER' => '&amp;',
-		];
+		return strtr( $content, self::ATTRIBUTE_ENTITIES );
+	}
 
-		foreach ( $restore_map as $placeholder => $entity ) {
-			if ( strpos( $content, $placeholder ) !== false ) {
-				$content = str_replace( $placeholder, $entity, $content );
-			}
+	/**
+	 * URL parsing needs the actual separators and path characters. Only undo
+	 * entity protection for the URL value that will be written via setAttribute().
+	 */
+	private function get_dom_url_attribute( $element, $name ) {
+		$value = $element->getAttribute( $name );
+		if ( false === strpos( $value, '_PLACEHOLDER' ) || ! $this->can_preserve_attributes() ) {
+			return $value;
+		}
+
+		return strtr( $value, array(
+			'QUOTE_PLACEHOLDER'     => '"',
+			'APOS_PLACEHOLDER'      => "'",
+			'LESSTHAN_PLACEHOLDER'  => '<',
+			'GREATTHAN_PLACEHOLDER' => '>',
+			'AMPERSAND_PLACEHOLDER' => '&',
+		) );
+	}
+
+	/**
+	 * Skip complete opening tags (including quoted attributes) when looking
+	 * for other markup. Literal examples inside an attribute are text.
+	 */
+	private const SKIP_OPENING_TAG = '<[a-zA-Z][\w:-]*\s(?:[^<>"\']++|"[^"]*"|\'[^\']*\')*+>(*SKIP)(*F)';
+
+	/**
+	 * Give each protected fragment an unpredictable marker. Page text, including
+	 * text decoded by DOMDocument in an attribute, must never select a fragment.
+	 *
+	 * @param array  $fragments Markers grouped by format for this processing pass.
+	 * @param string $format    Internal marker format with one %s for the random ID.
+	 * @param string $value     Content to restore.
+	 * @return string
+	 */
+	private function preserve_fragment( &$fragments, $format, $value ) {
+		$marker                          = sprintf( $format, bin2hex( random_bytes( 16 ) ) );
+		$fragments[ $format ][ $marker ] = $value;
+
+		return $marker;
+	}
+
+	/**
+	 * Restore only exact markers issued in this pass, each at most once.
+	 * Unwrap in reverse order so a script inside a conditional comment, for
+	 * example, is visible when we restore scripts.
+	 *
+	 * @param string $content   Processed content.
+	 * @param array  $fragments Markers grouped by format in preservation order.
+	 * @return string
+	 */
+	private function restore_fragments( $content, $fragments ) {
+		foreach ( array_reverse( $fragments ) as $format => $values ) {
+			$pattern = '/' . sprintf( preg_quote( $format, '/' ), '[a-f0-9]{32}' ) . '/';
+			$content = preg_replace_callback( $pattern, static function ( $matches ) use ( &$values ) {
+				$marker = $matches[0];
+				if ( ! isset( $values[ $marker ] ) ) {
+					return $marker;
+				}
+
+				$value             = $values[ $marker ];
+				$values[ $marker ] = '';
+
+				return $value;
+			}, $content ) ?? $content;
 		}
 
 		return $content;
@@ -1047,12 +1065,12 @@ class Url_Extractor {
 	 * <style> tag content as actual elements, which strips closing tags like </svg>.
 	 * This method encodes them before DOM processing.
 	 *
-	 * @param string $content The HTML content
+	 * @param string $content   The HTML content.
+	 * @param array  $fragments Protected fragments for this pass.
 	 *
 	 * @return string The modified content with encoded SVG data URIs
 	 */
-	private function preserve_svg_data_uris( $content ) {
-		$this->svg_data_uris = [];
+	private function preserve_svg_data_uris( $content, &$fragments ) {
 		if ( false === stripos( $content, 'data:image/svg+xml' ) ) {
 			return $content;
 		}
@@ -1061,11 +1079,10 @@ class Url_Extractor {
 		// We match style="..." or style='...' and check for data:image/svg+xml with <svg inside.
 		$_result = preg_replace_callback(
 			'/(<[^>]+\s)style\s*=\s*"([^"]*data:image\/svg\+xml[^"]*<svg[^"]*)"/is',
-			function ( $matches ) {
-				$index                 = count( $this->svg_data_uris );
-				$this->svg_data_uris[] = $matches[2];
+			function ( $matches ) use ( &$fragments ) {
+				$marker = $this->preserve_fragment( $fragments, 'SS_SVG_DATA_URI_PLACEHOLDER_%s', $matches[2] );
 
-				return $matches[1] . 'style="SS_SVG_DATA_URI_PLACEHOLDER_' . $index . '"';
+				return $matches[1] . 'style="' . $marker . '"';
 			},
 			$content
 		);
@@ -1076,11 +1093,12 @@ class Url_Extractor {
 		// Same for single-quoted style attributes
 		$_result = preg_replace_callback(
 			"/(<[^>]+\s)style\s*=\s*'([^']*data:image\/svg\+xml[^']*<svg[^']*)'/is",
-			function ( $matches ) {
-				$index                 = count( $this->svg_data_uris );
-				$this->svg_data_uris[] = $matches[2];
+			function ( $matches ) use ( &$fragments ) {
+				// The serializer normally wraps the restored value in double quotes.
+				$style  = str_replace( '"', '&quot;', $matches[2] );
+				$marker = $this->preserve_fragment( $fragments, 'SS_SVG_DATA_URI_PLACEHOLDER_%s', $style );
 
-				return $matches[1] . "style='SS_SVG_DATA_URI_PLACEHOLDER_" . $index . "'";
+				return $matches[1] . "style='" . $marker . "'";
 			},
 			$content
 		);
@@ -1095,11 +1113,8 @@ class Url_Extractor {
 		// Double-quoted url("data:image/svg+xml......</svg>")
 		$_result = preg_replace_callback(
 			"/url\(\s*\"(data:image\/svg\+xml(?:[^\"\\\\]|\\\\.)*<\/svg>)\"\s*\)/is",
-			function ( $matches ) {
-				$index                 = count( $this->svg_data_uris );
-				$this->svg_data_uris[] = $matches[0];
-
-				return 'SS_SVG_DATA_URI_PLACEHOLDER_' . $index;
+			function ( $matches ) use ( &$fragments ) {
+				return $this->preserve_fragment( $fragments, 'SS_SVG_DATA_URI_PLACEHOLDER_%s', $matches[0] );
 			},
 			$content
 		);
@@ -1110,11 +1125,8 @@ class Url_Extractor {
 		// Single-quoted url('data:image/svg+xml......</svg>')
 		$_result = preg_replace_callback(
 			"/url\(\s*'(data:image\/svg\+xml(?:[^'\\\\]|\\\\.)*<\/svg>)'\s*\)/is",
-			function ( $matches ) {
-				$index                 = count( $this->svg_data_uris );
-				$this->svg_data_uris[] = $matches[0];
-
-				return 'SS_SVG_DATA_URI_PLACEHOLDER_' . $index;
+			function ( $matches ) use ( &$fragments ) {
+				return $this->preserve_fragment( $fragments, 'SS_SVG_DATA_URI_PLACEHOLDER_%s', $matches[0] );
 			},
 			$content
 		);
@@ -1126,69 +1138,22 @@ class Url_Extractor {
 	}
 
 	/**
-	 * Restore preserved SVG data URIs in style attributes after DOM processing.
-	 *
-	 * @param string $content The HTML content with placeholders
-	 *
-	 * @return string The HTML content with restored SVG data URIs
-	 */
-	private function restore_svg_data_uris( $content ) {
-		if ( empty( $this->svg_data_uris ) ) {
-			return $content;
-		}
-
-		$restored = preg_replace_callback( '/SS_SVG_DATA_URI_PLACEHOLDER_(\d+)/', function ( $matches ) {
-			return $this->svg_data_uris[ $matches[1] ] ?? $matches[0];
-		}, $content );
-
-		return $restored ?? $content;
-	}
-
-	/**
 	 * Extract and preserve <xmp> tags to prevent corruption during processing
 	 *
-	 * @param string $content The HTML content
+	 * @param string $content   The HTML content.
+	 * @param array  $fragments Protected fragments for this pass.
 	 *
 	 * @return string The modified content with placeholders
 	 */
-	private function preserve_xmp_tags( $content ) {
-		// The <xmp> tag is deprecated but still used by some plugins like Elementor Code Highlight
-		// Using a non-comment placeholder format to avoid being captured by comment extraction
-		$placeholder = '<ss-xmp-placeholder data-index="%d"></ss-xmp-placeholder>';
-		$regex       = '/<xmp\b[^>]*>.*?<\/xmp>/is';
-
-		$content = preg_replace_callback( $regex, function ( $matches ) use ( $placeholder ) {
-			$index            = count( $this->xmp_tags );
-			$this->xmp_tags[] = $matches[0]; // Store the entire xmp tag unchanged
-
-			return sprintf( $placeholder, $index );
-		}, $content );
-
-		return $content;
-	}
-
-	/**
-	 * Restore preserved <xmp> tags in HTML content
-	 *
-	 * @param string $content The HTML content with placeholders
-	 *
-	 * @return string The HTML content with restored xmp tags
-	 */
-	private function restore_xmp_tags( $content ) {
-		if ( empty( $this->xmp_tags ) ) {
+	private function preserve_xmp_tags( $content, &$fragments ) {
+		if ( false === stripos( $content, '<xmp' ) ) {
 			return $content;
 		}
 
-		$content = preg_replace_callback( '/<ss-xmp-placeholder data-index="(\d+)"><\/ss-xmp-placeholder>/', function ( $matches ) {
-			$index = (int) $matches[1];
-			if ( isset( $this->xmp_tags[ $index ] ) ) {
-				return $this->xmp_tags[ $index ];
-			} else {
-				return '';
-			}
-		}, $content );
-
-		return $content;
+		// Use a non-comment marker so comment extraction leaves it alone.
+		return preg_replace_callback( '/<xmp\b[^>]*>.*?<\/xmp>|' . self::SKIP_OPENING_TAG . '/is', function ( $matches ) use ( &$fragments ) {
+			return $this->preserve_fragment( $fragments, '<ss-xmp-placeholder data-index="%s"></ss-xmp-placeholder>', $matches[0] );
+		}, $content ) ?? $content;
 	}
 
 	/**
@@ -1304,7 +1269,8 @@ class Url_Extractor {
 		$response_body = $this->preserve_attributes( $response_body );
 
 		// Preserve <xmp> tags
-		$response_body = $this->preserve_xmp_tags( $response_body );
+		$fragments     = array();
+		$response_body = $this->preserve_xmp_tags( $response_body, $fragments );
 
 		// replace wp_json_encode'd urls, as used by WP's `concatemoji`
 		$response_body = preg_replace( '/' . Util::json_escaped_origin_url_pattern() . '/i', addcslashes( untrailingslashit( $destination_url ), '/' ), $response_body );
@@ -1313,7 +1279,7 @@ class Url_Extractor {
 		$response_body = preg_replace( '/(https?%3A)?%2F%2F' . Util::origin_host_pattern( true ) . '/i', urlencode( $destination_url ), $response_body );
 
 		// Restore preserved <xmp> tags
-		$response_body = $this->restore_xmp_tags( $response_body );
+		$response_body = $this->restore_fragments( $response_body, $fragments );
 
 		// Restore preserved JSON attributes
 		$response_body = $this->restore_attributes( $response_body );
@@ -1336,7 +1302,8 @@ class Url_Extractor {
 		$content = $this->preserve_attributes( $content );
 
 		// Preserve <xmp> tags
-		$content = $this->preserve_xmp_tags( $content );
+		$fragments = array();
+		$content   = $this->preserve_xmp_tags( $content, $fragments );
 
 		// replace any instance of the origin url, whether it starts with https://, http://, or //.
 		$content = preg_replace( '/(https?:)?\/\/' . Util::origin_host_pattern() . '/i', $destination_url, $content );
@@ -1346,7 +1313,7 @@ class Url_Extractor {
 		$content = preg_replace( '/' . Util::json_escaped_origin_url_pattern() . '/i', addcslashes( untrailingslashit( $destination_url ), '/' ), $content );
 
 		// Restore preserved <xmp> tags
-		$content = $this->restore_xmp_tags( $content );
+		$content = $this->restore_fragments( $content, $fragments );
 
 		// Restore preserved JSON attributes
 		$content = $this->restore_attributes( $content );
@@ -1391,7 +1358,7 @@ class Url_Extractor {
 			}
 
 			foreach ( $attrs_to_check as $attr_name ) {
-				$value = $element->getAttribute( $attr_name );
+				$value = $this->get_dom_url_attribute( $element, $attr_name );
 
 				if ( empty( $value ) || stripos( $value, $origin_host ) === false ) {
 					continue;
@@ -1535,6 +1502,8 @@ class Url_Extractor {
 			$style_value = $tag->getAttribute( 'style' );
 			$updated_css = $this->extract_and_replace_urls_in_css( $style_value );
 			$tag->setAttribute( 'style', $updated_css );
+			// A CSS declaration (or its protected SVG marker) is not itself a URL.
+			$attributes = array_diff( $attributes, array( 'style' ) );
 		}
 
 		// Handle link tags with data: URIs containing CSS (e.g., inline stylesheets)
@@ -1560,7 +1529,7 @@ class Url_Extractor {
 				return;
 			}
 
-			$feed_url         = $tag->getAttribute( 'href' );
+			$feed_url         = $this->get_dom_url_attribute( $tag, 'href' );
 			$updated_feed_url = $this->add_to_extracted_urls( $feed_url );
 			if ( is_string( $updated_feed_url ) && '' !== $updated_feed_url ) {
 				$tag->setAttribute( 'href', $this->get_exported_feed_url( $feed_url, $updated_feed_url ) );
@@ -1587,7 +1556,7 @@ class Url_Extractor {
 		foreach ( $attributes as $attribute_name ) {
 			if ( $tag->hasAttribute( $attribute_name ) ) {
 				$extracted_urls  = array();
-				$attribute_value = $tag->getAttribute( $attribute_name );
+				$attribute_value = $this->get_dom_url_attribute( $tag, $attribute_name );
 
 				// Skip processing any attribute that contains valid JSON to prevent breaking JSON structure
 				if ( $this->is_valid_json( $attribute_value ) ) {
@@ -1882,6 +1851,23 @@ class Url_Extractor {
 	}
 
 	/**
+	 * Script tags bypass DOMDocument. Parse character references only in the
+	 * source URL and escape the result for insertion back into the attribute.
+	 */
+	private function replace_script_src( $html ) {
+		return preg_replace_callback(
+			'/<script\b([^>]*)src=(["\'])([^"\']+)\2([^>]*)>/i',
+			function ( $matches ) {
+				$src = htmlspecialchars_decode( $matches[3], ENT_QUOTES | ENT_HTML5 );
+				$url = $this->add_to_extracted_urls( $src );
+
+				return '<script' . $matches[1] . 'src=' . $matches[2] . esc_attr( $url ) . $matches[2] . $matches[4] . '>';
+			},
+			$html
+		) ?? $html;
+	}
+
+	/**
 	 * Loop through elements of interest in the DOM to pull out URLs
 	 *
 	 * There are specific html tags and -- more precisely -- attributes that
@@ -1894,63 +1880,32 @@ class Url_Extractor {
 		$html_string = $this->get_body();
 		$match_tags  = apply_filters( 'ss_match_tags', self::$match_tags );
 
-		// Preserve JSON attributes before processing
-		$html_string = $this->preserve_attributes( $html_string );
-
 		// Extract and preserve <xmp> tags to prevent DOMDocument from corrupting their content
-		$html_string = $this->preserve_xmp_tags( $html_string );
+		$fragments   = array();
+		$html_string = $this->preserve_xmp_tags( $html_string, $fragments );
 
 		// Preserve SVG data URIs in style attributes before DOMDocument mangles them
-		$html_string = $this->preserve_svg_data_uris( $html_string );
+		$html_string = $this->preserve_svg_data_uris( $html_string, $fragments );
 
 		// Extract and preserve non-conditional HTML comments to avoid altering their content (e.g., commented-out scripts)
-		$html_comments                 = [];
-		$comment_placeholder           = '<!-- COMMENT_PLACEHOLDER_%d -->';
-		$non_conditional_comment_regex = '/<!--(?!\s*\[if).*?-->/s';
-		$_result = preg_replace_callback( $non_conditional_comment_regex, function ( $matches ) use ( &$html_comments, &$comment_placeholder ) {
-			$index           = count( $html_comments );
-			$html_comments[] = $matches[0];
-
-			return sprintf( $comment_placeholder, $index );
+		$non_conditional_comment_regex = '/<!--(?!\s*\[if).*?-->|' . self::SKIP_OPENING_TAG . '/s';
+		$_result = preg_replace_callback( $non_conditional_comment_regex, function ( $matches ) use ( &$fragments ) {
+			return $this->preserve_fragment( $fragments, '<!-- COMMENT_PLACEHOLDER_%s -->', $matches[0] );
 		}, $html_string );
 		if ( null !== $_result ) {
 			$html_string = $_result;
 		}
 
 		// Next, extract and save all script tags using regex to ensure they're preserved
-		$this->script_tags  = []; // Reset the array for each call
-		$script_placeholder = '<!-- SCRIPT_PLACEHOLDER_%d -->';
-		$script_regex       = '/<script\b[^>]*>.*?<\/script>/is';
+		$script_regex = '/<script\b[^>]*>.*?<\/script>|' . self::SKIP_OPENING_TAG . '/is';
 
-		// Extract and preserve conditional comments
-		$conditional_comments    = [];
-		$conditional_placeholder = '<!-- CONDITIONAL_COMMENT_PLACEHOLDER_%d -->';
-		// Match conditional comments with a simpler, more direct approach
-		// First pattern: match complete conditional comments (with closing tags)
-		$complete_conditional_regex = '/<!--\[if[^\]]*\]>.*?<!\[endif\]-->/s';
-		// Second pattern: match incomplete conditional comments (without closing tags)
-		$incomplete_conditional_regex = '/<!--\[if[^\]]*\]>((?!<!--\[if).)*?(?=<!--|$)/s';
+		// Match complete conditional comments first, then repair incomplete ones.
+		$complete_conditional_regex   = '/<!--\[if[^\]]*\]>.*?<!\[endif\]-->|' . self::SKIP_OPENING_TAG . '/s';
+		$incomplete_conditional_regex = '/<!--\[if[^\]]*\]>((?!<!--\[if).)*?(?=<!--|$)|' . self::SKIP_OPENING_TAG . '/s';
 
-		// Use regex method to ensure script tags are preserved
 		// Extract script tags, process them for URL replacement, and replace them with placeholders
-		$_result = preg_replace_callback( $script_regex, function ( $matches ) use ( &$script_placeholder ) {
-			$index      = count( $this->script_tags );
-			$script_tag = $matches[0]; // The entire script tag
-
-			// Process script tag for URL replacement
-			// Replace URLs in src attribute
-			$script_tag = preg_replace_callback( '/<script\b([^>]*)src=(["\'])([^"\']+)(["\'])([^>]*)>/i', function ( $src_matches ) {
-				$before_src  = $src_matches[1];
-				$quote_start = $src_matches[2];
-				$src_url     = $src_matches[3];
-				$quote_end   = $src_matches[4];
-				$after_src   = $src_matches[5];
-
-				// Process the URL
-				$updated_url = $this->add_to_extracted_urls( $src_url );
-
-				return "<script{$before_src}src={$quote_start}{$updated_url}{$quote_end}{$after_src}>";
-			}, $script_tag );
+		$_result = preg_replace_callback( $script_regex, function ( $matches ) use ( &$fragments ) {
+			$script_tag = $this->replace_script_src( $matches[0] );
 
 			// Replace URLs in script content
 			$script_tag = preg_replace_callback( '/<script\b[^>]*>(.*?)<\/script>/is', function ( $content_matches ) {
@@ -1965,71 +1920,34 @@ class Url_Extractor {
 				return $content_matches[0];
 			}, $script_tag );
 
-			// Save the processed script tag
-			$this->script_tags[] = $script_tag;
-
-			return sprintf( $script_placeholder, $index );
+			return $this->preserve_fragment( $fragments, '<!-- SCRIPT_PLACEHOLDER_%s -->', $script_tag );
 		}, $html_string );
 		if ( null !== $_result ) {
 			$html_string = $_result;
 		}
 
 		// First, extract and preserve complete conditional comments
-		$_result = preg_replace_callback( $complete_conditional_regex, function ( $matches ) use ( &$conditional_placeholder, &$conditional_comments ) {
-			$index               = count( $conditional_comments );
-			$conditional_comment = $matches[0]; // The complete conditional comment
+		$_result = preg_replace_callback( $complete_conditional_regex, function ( $matches ) use ( &$fragments ) {
+			$conditional_comment = $this->replace_script_src( $matches[0] );
 
-			// Process URLs in the conditional comment if needed
-			$conditional_comment = preg_replace_callback( '/<script\b([^>]*)src=(["\'])([^"\']+)(["\'])([^>]*)>/i', function ( $src_matches ) {
-				$before_src  = $src_matches[1];
-				$quote_start = $src_matches[2];
-				$src_url     = $src_matches[3];
-				$quote_end   = $src_matches[4];
-				$after_src   = $src_matches[5];
-
-				// Process the URL
-				$updated_url = $this->add_to_extracted_urls( $src_url );
-
-				return "<script{$before_src}src={$quote_start}{$updated_url}{$quote_end}{$after_src}>";
-			}, $conditional_comment );
-
-			// Save the processed conditional comment
-			$conditional_comments[] = $conditional_comment;
-
-			return sprintf( $conditional_placeholder, $index );
+			return $this->preserve_fragment( $fragments, '<!-- CONDITIONAL_COMMENT_PLACEHOLDER_%s -->', $conditional_comment );
 		}, $html_string );
 		if ( null !== $_result ) {
 			$html_string = $_result;
 		}
 
 		// Then, extract and fix incomplete conditional comments
-		$_result = preg_replace_callback( $incomplete_conditional_regex, function ( $matches ) use ( &$conditional_placeholder, &$conditional_comments ) {
-			$index               = count( $conditional_comments );
+		$_result = preg_replace_callback( $incomplete_conditional_regex, function ( $matches ) use ( &$fragments ) {
 			$conditional_comment = $matches[0]; // The incomplete conditional comment
 
 			// Check if this is actually an incomplete conditional comment
 			if ( strpos( $conditional_comment, '<!--[if' ) === 0 && strpos( $conditional_comment, '<![endif]-->' ) === false ) {
-				// Process URLs in the conditional comment if needed
-				$conditional_comment = preg_replace_callback( '/<script\b([^>]*)src=(["\'])([^"\']+)(["\'])([^>]*)>/i', function ( $src_matches ) {
-					$before_src  = $src_matches[1];
-					$quote_start = $src_matches[2];
-					$src_url     = $src_matches[3];
-					$quote_end   = $src_matches[4];
-					$after_src   = $src_matches[5];
-
-					// Process the URL
-					$updated_url = $this->add_to_extracted_urls( $src_url );
-
-					return "<script{$before_src}src={$quote_start}{$updated_url}{$quote_end}{$after_src}>";
-				}, $conditional_comment );
+				$conditional_comment = $this->replace_script_src( $conditional_comment );
 
 				// Add the missing closing tag
 				$conditional_comment .= '<![endif]-->';
 
-				// Save the processed and fixed conditional comment
-				$conditional_comments[] = $conditional_comment;
-
-				return sprintf( $conditional_placeholder, $index );
+				return $this->preserve_fragment( $fragments, '<!-- CONDITIONAL_COMMENT_PLACEHOLDER_%s -->', $conditional_comment );
 			}
 
 			// If it's not actually an incomplete conditional comment, return it unchanged
@@ -2043,6 +1961,8 @@ class Url_Extractor {
 		if ( ! is_string( $html_string ) || trim( $html_string ) === '' ) {
 			return $html_string;
 		}
+
+		$html_string = $this->preserve_attributes( $html_string, true );
 
 		// Repair unclosed elements inside sectioning tags before DOMDocument parsing.
 		// Browsers (HTML5 parser) implicitly close open child elements (e.g. <div>) when
@@ -2097,7 +2017,7 @@ class Url_Extractor {
 
 		// return the original html string if dom is blank or couldn't be parsed
 		if ( ! $dom->documentElement ) {
-			return $this->restore_html_placeholders( $html_string, $conditional_comments, $html_comments );
+			return $this->restore_fragments( $this->restore_attributes( $html_string ), $fragments );
 		} else {
 			$this->remove_unexported_rest_discovery_links( $xpath );
 
@@ -2152,7 +2072,7 @@ class Url_Extractor {
 			// finalization path as DOMDocument::saveHTML() so raw-text content such as CSS
 			// does not retain numeric or named entities introduced during DOM processing.
 			if ( is_string( $dom ) ) {
-				return $this->finalize_html_after_dom( $dom, $conditional_comments, $html_comments, $charset );
+				return $this->finalize_html_after_dom( $dom, $fragments, $charset );
 			}
 
 			// Ensure a proper <meta charset> is present as the first child of <head>
@@ -2208,21 +2128,20 @@ class Url_Extractor {
 			// Save the HTML document
 			$html = $dom->saveHTML();
 
-			return $this->finalize_html_after_dom( $html, $conditional_comments, $html_comments, $charset );
+			return $this->finalize_html_after_dom( $html, $fragments, $charset );
 		}
 	}
 
 	/**
 	 * Finalize HTML after DOM processing, including when a filter serialized the DOM early.
 	 *
-	 * @param string $html                 Serialized HTML.
-	 * @param array  $conditional_comments Preserved conditional comments.
-	 * @param array  $html_comments        Preserved non-conditional comments.
-	 * @param string $charset              Site charset.
+	 * @param string $html      Serialized HTML.
+	 * @param array  $fragments Preserved HTML fragments.
+	 * @param string $charset   Site charset.
 	 *
 	 * @return string
 	 */
-	private function finalize_html_after_dom( $html, $conditional_comments, $html_comments, $charset ) {
+	private function finalize_html_after_dom( $html, $fragments, $charset ) {
 
 		// Remove closing tags for HTML5 void elements that DOMDocument incorrectly adds.
 		// PHP's DOMDocument does not recognize newer HTML5 void elements like <source>,
@@ -2249,7 +2168,7 @@ class Url_Extractor {
 			) ?? $html;
 		}
 
-		$html = $this->restore_html_placeholders( $html, $conditional_comments, $html_comments );
+		$html = $this->restore_fragments( $this->restore_attributes( $html ), $fragments );
 		$html = apply_filters( 'ss_html_after_restored_attributes', $html, $this );
 
 		// Use regex to double-check <style> attributes for things like @font-face URLs.
@@ -2274,49 +2193,6 @@ class Url_Extractor {
 		}
 
 		return $html;
-	}
-
-	/**
-	 * Restore content protected while an HTML document is processed.
-	 *
-	 * @param string $html                 Processed HTML.
-	 * @param array  $conditional_comments Preserved conditional comments.
-	 * @param array  $html_comments        Preserved non-conditional comments.
-	 *
-	 * @return string
-	 */
-	private function restore_html_placeholders( $html, $conditional_comments, $html_comments ) {
-		$_result = preg_replace_callback( '/<!-- SCRIPT_PLACEHOLDER_(\d+) -->/', function ( $matches ) {
-			$index = (int) $matches[1];
-
-			return isset( $this->script_tags[ $index ] ) ? $this->script_tags[ $index ] : '';
-		}, $html );
-		if ( null !== $_result ) {
-			$html = $_result;
-		}
-
-		$html = $this->restore_xmp_tags( $html );
-		$html = $this->restore_svg_data_uris( $html );
-
-		$_result = preg_replace_callback( '/<!-- CONDITIONAL_COMMENT_PLACEHOLDER_(\d+) -->/', function ( $matches ) use ( $conditional_comments ) {
-			$index = (int) $matches[1];
-
-			return isset( $conditional_comments[ $index ] ) ? $conditional_comments[ $index ] : '';
-		}, $html );
-		if ( null !== $_result ) {
-			$html = $_result;
-		}
-
-		$_result = preg_replace_callback( '/<!-- COMMENT_PLACEHOLDER_(\d+) -->/', function ( $matches ) use ( $html_comments ) {
-			$index = (int) $matches[1];
-
-			return isset( $html_comments[ $index ] ) ? $html_comments[ $index ] : '';
-		}, $html );
-		if ( null !== $_result ) {
-			$html = $_result;
-		}
-
-		return $this->restore_attributes( $html );
 	}
 
 	/**
@@ -2801,6 +2677,15 @@ REGEX;
 
 		if ( ! $absolute_url || ! Util::is_local_asset_url( $absolute_url ) ) {
 			return $url;
+		}
+
+		// In JavaScript, entity-like text in a query is literal. Do not let URL
+		// parsing turn the # of a numeric reference into a fragment delimiter.
+		$query_start = strpos( $url, '?' );
+		if ( false !== $query_start && preg_match( '/&(?:amp|#\d+|#x[0-9a-f]+);/i', $url, $matches, 0, $query_start ) ) {
+			$updated_path = $this->add_to_extracted_urls( substr( $url, 0, $query_start ) );
+
+			return $updated_path ? $updated_path . substr( $url, $query_start ) : $url;
 		}
 
 		$updated_url = $this->add_to_extracted_urls( $url );

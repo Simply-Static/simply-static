@@ -478,6 +478,184 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertStringContainsString( '"domains":["example.test"]', $extractor->get_body() );
 	}
 
+	public function test_comment_author_text_cannot_restore_a_comment_inside_an_attribute(): void {
+		$comment   = '<!-- " data-note="from-comment" title=" -->';
+		$html      = '<img alt="Sam &#060;!-- COMMENT_PLACEHOLDER_0 --&#062; Avatar">'
+			. '<a aria-label="Reply to Sam &#x0003C;!-- COMMENT_PLACEHOLDER_0 --&#x0003e;">Reply</a>'
+			. '<p>Thanks! ' . $comment . '</p>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$body     = $extractor->get_body();
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadHTML( $body ) );
+		$avatar = $document->getElementsByTagName( 'img' )->item( 0 );
+		$reply  = $document->getElementsByTagName( 'a' )->item( 0 );
+		self::assertSame( 'Sam <!-- COMMENT_PLACEHOLDER_0 --> Avatar', $avatar->getAttribute( 'alt' ) );
+		self::assertSame( 'Reply to Sam <!-- COMMENT_PLACEHOLDER_0 -->', $reply->getAttribute( 'aria-label' ) );
+		self::assertFalse( $avatar->hasAttribute( 'data-note' ) );
+		self::assertFalse( $reply->hasAttribute( 'data-note' ) );
+		self::assertStringContainsString( '<p>Thanks! ' . $comment . '</p>', $body );
+	}
+
+	public function test_serialized_attributes_cannot_request_preserved_page_content(): void {
+		$markers = '<!-- COMMENT_PLACEHOLDER_0 --> <!-- CONDITIONAL_COMMENT_PLACEHOLDER_0 --> '
+			. '<!-- SCRIPT_PLACEHOLDER_0 --> SS_SVG_DATA_URI_PLACEHOLDER_0';
+		// Exercise restoration independently of how libxml serializes angle brackets in attributes.
+		add_filter( 'ss_dom_before_save', static function ( $dom ) use ( $markers ) {
+			return str_replace( 'author-text', $markers, $dom->saveHTML() );
+		} );
+
+		$regions   = array(
+			'<!-- " data-note="comment" -->',
+			'<!--[if IE]><span title="legacy"></span><![endif]-->',
+			'<script type="application/json">{"label":"script"}</script>',
+			'<style>.icon{background:url("data:image/svg+xml,<svg><title>icon</title></svg>")}</style>',
+		);
+		$extractor = $this->extractor( 'html', '<html><body><img alt="author-text">' . implode( '', $regions ) . '</body></html>' );
+		$extractor->extract_and_update_urls();
+
+		$body = $extractor->get_body();
+		self::assertStringContainsString( 'alt="' . $markers . '"', $body );
+		foreach ( $regions as $region ) {
+			self::assertSame( 1, substr_count( $body, $region ), $region );
+		}
+	}
+
+	public function test_protected_fragments_are_restored_once_and_only_in_the_current_pass(): void {
+		$markers = array();
+		add_filter( 'ss_dom_before_save', static function ( $dom ) use ( &$markers ) {
+			$body      = $dom->getElementsByTagName( 'body' )->item( 0 );
+			$marker    = $dom->saveHTML( $body->firstChild );
+			$markers[] = $marker;
+
+			// Duplicate the first marker, then replay it during the next extraction.
+			return '<p>' . $marker . $markers[0] . '</p>';
+		} );
+
+		$region    = '<!--[if IE]><script src="/legacy.js"></script><![endif]-->';
+		$input     = '<html><body>' . $region . '</body></html>';
+		$expected  = str_replace( '/legacy.js', 'https://static.example.test/legacy.js', $region );
+		$extractor = $this->extractor( 'html', $input );
+		$extractor->extract_and_update_urls();
+		self::assertSame( '<p>' . $expected . '</p>', $extractor->get_body() );
+
+		$extractor->save_body( $input );
+		$extractor->extract_and_update_urls();
+		self::assertNotSame( $markers[0], $markers[1] );
+		self::assertSame( '<p>' . $expected . $markers[0] . '</p>', $extractor->get_body() );
+	}
+
+	public function test_literal_form_and_xmp_markers_survive_url_replacement(): void {
+		WpEnv::$options['simply-static']['force_replace_url'] = true;
+		Options::reinstance();
+
+		$literal   = '<p>SS_PRESERVED_FORM_ACTION_0</p><ss-xmp-placeholder data-index="0"></ss-xmp-placeholder>';
+		$form      = '<form action="https://example.test/download.php"></form>';
+		$template  = '<xmp>Sample code</xmp>';
+		$extractor = $this->extractor( 'html', $literal . $form . $template );
+		$extractor->extract_and_update_urls();
+
+		$body = $extractor->get_body();
+		self::assertStringContainsString( $literal, $body );
+		self::assertStringContainsString( $form, $body );
+		self::assertSame( 1, substr_count( $body, $template ) );
+	}
+
+	public function test_padded_decimal_and_hex_attribute_entities_remain_encoded(): void {
+		$html      = '<p title="&#034;&#00039;&#060;&#000062;&#038; &#x0022;&#X027;&#x3c;&#X00003E;&#x026;">Text</p>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$encoded = '&quot;&apos;&lt;&gt;&amp;';
+		self::assertStringContainsString( 'title="' . $encoded . ' ' . $encoded . '"', $extractor->get_body() );
+	}
+
+	public function test_literal_markup_inside_quoted_attributes_is_not_extracted_as_page_content(): void {
+		$example   = '<!-- "sample" --><xmp>Example</xmp><script src="/example.js"></script>';
+		$html      = "<div title='" . $example . "'>Example</div><!-- real comment --><script src=\"/real.js\"></script>";
+		$extractor = $this->extractor( 'html', $html );
+		$urls      = $extractor->extract_and_update_urls();
+
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadHTML( $extractor->get_body() ) );
+		self::assertSame( $example, $document->getElementsByTagName( 'div' )->item( 0 )->getAttribute( 'title' ) );
+		self::assertSame( array( 'https://example.test/real.js' ), array_values( $urls ) );
+		self::assertStringContainsString( '<!-- real comment --><script src="https://static.example.test/real.js"></script>', $extractor->get_body() );
+	}
+
+	public function test_inline_svg_styles_keep_both_quote_styles_without_queuing_markers(): void {
+		$background = 'background:url("data:image/svg+xml,<svg><title>one</title></svg>")';
+		$mask       = "mask:url('data:image/svg+xml,<svg><title>two</title></svg>')";
+		$html       = "<div style='$background'></div><span style=\"$mask\"></span>"
+			. '<div style="background:url(&#039;/photo.jpg&#039;)"></div>';
+		$extractor  = $this->extractor( 'html', $html );
+		$urls       = $extractor->extract_and_update_urls();
+
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadHTML( $extractor->get_body() ) );
+		self::assertSame( $background, $document->getElementsByTagName( 'div' )->item( 0 )->getAttribute( 'style' ) );
+		self::assertSame( $mask, $document->getElementsByTagName( 'span' )->item( 0 )->getAttribute( 'style' ) );
+		self::assertSame( array( 'https://example.test/photo.jpg' ), array_values( $urls ) );
+		self::assertStringContainsString( 'https://static.example.test/photo.jpg', $extractor->get_body() );
+	}
+
+	public function test_url_processing_uses_original_characters_without_leaking_entity_markers(): void {
+		$html = '<a href="/blog/?x=1&#038;y=2">Link</a><img src="/foo&#039;s.jpg">'
+			. '<script src="/app.js?a=1&#x026;b=2"></script>'
+			. '<!--[if IE]><script src="/legacy.js?a=1&amp;b=2"></script><![endif]-->';
+		$extractor = $this->extractor( 'html', $html );
+		$urls      = $extractor->extract_and_update_urls();
+		$body      = $extractor->get_body();
+
+		self::assertContains( "https://example.test/foo's.jpg", $urls );
+		self::assertStringNotContainsString( '_PLACEHOLDER', implode( ' ', $urls ) );
+		self::assertStringContainsString( 'href="https://static.example.test/blog/?x=1&amp;y=2"', $body );
+		self::assertStringContainsString( 'src="https://static.example.test/app.js?a=1&amp;b=2"', $body );
+		self::assertStringContainsString( '<!--[if IE]><script src="https://static.example.test/legacy.js?a=1&amp;b=2"></script><![endif]-->', $body );
+	}
+
+	public function test_numeric_entity_handling_respects_script_and_style_text(): void {
+		$html      = '<style>.quote:before{content:"&#039;"}</style>'
+			. '<script>const asset = "https://example.test/wp-content/icon.svg?a=1&#38;b=2";</script>';
+		$extractor = $this->extractor( 'html', $html );
+		$urls      = $extractor->extract_and_update_urls();
+		$body      = $extractor->get_body();
+
+		self::assertStringContainsString( '.quote:before{content:"\'"}', $body );
+		self::assertStringContainsString( '"https://static.example.test/wp-content/icon.svg?a=1&#38;b=2"', $body );
+		self::assertContains( 'https://example.test/wp-content/icon.svg', $urls );
+	}
+
+	public function test_nested_fragments_round_trip_without_any_remaining_markers(): void {
+		$script    = '<script type="text/template"><!-- template note --><xmp>{{ title }}</xmp></script>';
+		$style     = '<style>.icon{mask:url("data:image/svg+xml,<svg><title>icon</title></svg>")}</style>';
+		$region    = '<!--[if IE]>' . $script . $style . '<![endif]-->';
+		$input     = '<html><body>' . str_repeat( $region, 12 ) . '</body></html>';
+		$extractor = $this->extractor( 'html', $input );
+		$extractor->extract_and_update_urls();
+
+		self::assertSame( 12, substr_count( $extractor->get_body(), $region ) );
+		self::assertStringNotContainsString( '_PLACEHOLDER', $extractor->get_body() );
+	}
+
+	public function test_protected_form_actions_preserve_embedded_quotes_and_distinct_values(): void {
+		$html = '';
+		foreach ( range( 0, 11 ) as $index ) {
+			$html .= "<form action='/download.php?label=\"item-$index\"'></form>";
+		}
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadHTML( $extractor->get_body() ) );
+		$forms = $document->getElementsByTagName( 'form' );
+		self::assertSame( 12, $forms->length );
+		foreach ( $forms as $index => $form ) {
+			self::assertSame( '/download.php?label="item-' . $index . '"', $form->getAttribute( 'action' ) );
+		}
+	}
+
 	public function test_final_decode_skips_preserved_html_regions(): void {
 		$entities = '&GT;&LT;&QUOT;&#060;&#045;&#x003e;&copy;';
 		$regions  = array(
