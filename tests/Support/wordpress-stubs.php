@@ -270,6 +270,11 @@ function home_url( $path = '' ) {
 	return rtrim( WpEnv::$home_url, '/' ) . ( '' === $path ? '' : '/' . ltrim( (string) $path, '/' ) );
 }
 
+function get_search_query( $escaped = true ) {
+	$query = apply_filters( 'get_search_query', '' );
+	return $escaped ? esc_attr( $query ) : $query;
+}
+
 function site_url( $path = '' ) {
 	return rtrim( WpEnv::$site_url, '/' ) . ( '' === $path ? '' : '/' . ltrim( (string) $path, '/' ) );
 }
@@ -406,7 +411,8 @@ function esc_html( $text ) {
 }
 
 function esc_attr( $text ) {
-	return esc_html( $text );
+	// Like WordPress, preserve existing HTML entities when escaping attributes.
+	return htmlspecialchars( (string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false );
 }
 
 /**

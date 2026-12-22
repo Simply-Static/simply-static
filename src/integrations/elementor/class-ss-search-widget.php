@@ -188,6 +188,9 @@ class Elementor_Search_Widget extends Widget_Base {
         if ( $form_class !== null ) {
             $form_class = ltrim( $form_class, '.' );
         }
+
+		// WordPress can process shortcodes inside quoted attributes after Elementor renders the widget.
+		$search_query = strtr( get_search_query( false ), [ '[' => '&#91;', ']' => '&#93;' ] );
 		?>
 		<div class="simply-static-search-widget">
 			<div class="simply-static-search-wrapper">
@@ -198,7 +201,7 @@ class Elementor_Search_Widget extends Widget_Base {
 							type="search"
 							class="simply-static-search-input"
 							placeholder="<?php echo esc_attr( $placeholder_text ); ?>"
-							value="<?php echo get_search_query(); ?>"
+							value="<?php echo esc_attr( $search_query ); ?>"
 							name="s"
 							title="<?php echo esc_attr( $placeholder_text ); ?>"
 						/>

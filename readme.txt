@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag:  3.9.7
+Stable tag:  3.9.7.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -276,6 +276,9 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.7.1 =
+* Fixed a content injection issue in the Static Search widget for Elementor.
 
 = 3.9.7 =
 * Fixed a stored cross-site scripting issue in exported HTML. After updating, run a full export and redeploy your static site.
