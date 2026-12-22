@@ -38,10 +38,14 @@ email/dashboard confirmation after the SVN deployment.
 
 1. Update the version in `simply-static.php` (the plugin header and
    `SIMPLY_STATIC_VERSION`), `readme.txt` (`Stable tag`), and
-   `src/admin/package.json`.
+   `src/admin/package.json`. Update the root versions in `src/admin/package-lock.json`
+   and the release assertions in `tests/Unit/BootstrapCompatibilityTest.php`.
+   For a four-part release such as `3.9.7.1`, use `3.9.7+hotfix.1` in the
+   admin package and lockfile so `wp-scripts` can parse the version.
 2. Commit the generated React build directories.
-3. Create and publish a non-prerelease GitHub release whose tag is the same
-   semantic version, for example `3.8.5` (a `v3.8.5` tag is also accepted).
+3. Create and publish a non-prerelease GitHub release with the same version
+   tag. Use three numeric parts for regular releases (`3.9.7`) or four for
+   hotfixes (`3.9.7.1`). Both formats accept an optional `v` prefix.
 4. Watch the **Release** workflow. A failure before the deploy step does not
    change WordPress.org.
 
