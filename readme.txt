@@ -4,7 +4,7 @@ Tags: jamstack, performance, security, static site generator
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag:  3.9.7.1
+Stable tag:  3.9.8
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -276,6 +276,10 @@ Settings - Configure your static site export options
 Diagnostics - Check your WordPress environment for compatibility
 
 == Changelog ==
+
+= 3.9.8 =
+* Fixed an issue where escaped text could become active HTML during export. After updating, run a full export and redeploy your static site.
+* With Simply Static Pro 2.8.6 or later, you can choose pages and archives to refresh during Changes Only in Workflow, even when Single Push is off.
 
 = 3.9.7.1 =
 * Fixed a content injection issue in the Static Search widget for Elementor.
