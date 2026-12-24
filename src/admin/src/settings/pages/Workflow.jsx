@@ -174,7 +174,7 @@ function Workflow() {
 
     return (
         <div className="inner-settings ss-panel-list">
-            <SettingsSection title={__('Single Push', 'simply-static')} hint={__('Publish one post or page from the editor.', 'simply-static')}
+            <SettingsSection title={__('Single Push and Changes Only', 'simply-static')} hint={__('Choose which pages and archives to refresh.', 'simply-static')}
                 placement="single-push" requires={ !proEnabled && 'both' } initiallyOpen>
                     <ToggleControl
                         label={__('Use Single Push?', 'simply-static')}
@@ -242,13 +242,6 @@ function Workflow() {
                                     }}
                                 />
                             )}
-                            <TargetField id="ss-single-pages" kind="urls" choices={pageChoices}
-                                label={__('Pages to update', 'simply-static')} disabled={!proEnabled}
-                                value={settings.ss_single_pages || []}
-                                onChange={value => updateSetting('ss_single_pages', value.split('\n').filter(Boolean).map(Number))}
-                                help={__('Choose additional pages to update during a Single Push. Leave this empty to use the homepage.', 'simply-static')}
-                            />
-                            <Spacer margin={2}/>
                             <FormTokenField
                                 label={__('Taxonomy Archives', 'simply-static')}
                                 __next40pxDefaultSize
@@ -268,19 +261,6 @@ function Workflow() {
                                 {__('Choose which taxonomies should be updated when running a Single Push.', 'simply-static')}
                             </p>
                             <Spacer margin={2}/>
-                            <ToggleControl
-                                label={__('Update archives (author/date/post_type)', 'simply-static')}
-                                help={incArchives
-                                    ? __('Update archive URLs when running a Single Push.', 'simply-static')
-                                    : __('Do not update archive URLs.', 'simply-static')}
-                                checked={!!incArchives}
-                                disabled={!proEnabled}
-                                onChange={(value) => {
-                                    if (!proEnabled) return;
-                                    setIncArchives(value);
-                                    updateSetting('ss_single_include_archives', value);
-                                }}
-                            />
                             <ToggleControl
                                 label={__('Update pagination', 'simply-static')}
                                 help={incPagination
@@ -309,6 +289,24 @@ function Workflow() {
                             />
                         </>
                     )}
+                    <TargetField id="ss-single-pages" kind="urls" choices={pageChoices}
+                        label={__('Pages to update', 'simply-static')} disabled={!proEnabled}
+                        value={settings.ss_single_pages || []}
+                        onChange={value => updateSetting('ss_single_pages', value.split('\n').filter(Boolean).map(Number))}
+                        help={__('Single Push refreshes these pages, or the homepage if none are selected. Changes Only refreshes selected pages when you publish or edit a post. Linked translations follow the export language.', 'simply-static')}
+                    />
+                    <Spacer margin={2}/>
+                    <ToggleControl
+                        label={__('Update archives (author/date/post_type)', 'simply-static')}
+                        help={__('Refresh author, date and post type archives during Single Push and Changes Only.', 'simply-static')}
+                        checked={!!incArchives}
+                        disabled={!proEnabled}
+                        onChange={(value) => {
+                            if (!proEnabled) return;
+                            setIncArchives(value);
+                            updateSetting('ss_single_include_archives', value);
+                        }}
+                    />
                 </SettingsSection>
 
             <SettingsSection title={__('Builds', 'simply-static')} hint={__('Republish a saved group of pages and files.', 'simply-static')}
