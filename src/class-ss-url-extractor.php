@@ -990,8 +990,8 @@ class Url_Extractor {
 	}
 
 	/**
-	 * URL parsing needs the actual separators and path characters. Only undo
-	 * entity protection for the URL value that will be written via setAttribute().
+	 * Restore the original characters for URL parsing only. Encode angle
+	 * brackets before writing the resulting URL back to the document.
 	 */
 	private function get_dom_url_attribute( $element, $name ) {
 		$value = $element->getAttribute( $name );
@@ -1006,6 +1006,19 @@ class Url_Extractor {
 			'GREATTHAN_PLACEHOLDER' => '>',
 			'AMPERSAND_PLACEHOLDER' => '&',
 		) );
+	}
+
+	private function set_dom_url_attribute( $element, $name, $value ) {
+		$element->setAttribute( $name, $this->encode_url_angle_brackets( $value ) );
+	}
+
+	/**
+	 * libxml can serialize <!-- ... --> verbatim in URL attributes. Keep
+	 * markup delimiters encoded even for external URLs and when the DOM
+	 * parser decoded character references without our placeholders.
+	 */
+	private function encode_url_angle_brackets( $url ) {
+		return strtr( $url, array( '<' => '%3C', '>' => '%3E' ) );
 	}
 
 	/**
@@ -1394,7 +1407,7 @@ class Url_Extractor {
 						$updated_url       = $should_extract_url ? $this->add_to_extracted_urls( $url_part ) : $this->convert_url_without_extraction( $url_part );
 						$updated_entries[] = ( ! is_null( $updated_url ) && $updated_url !== '' ? $updated_url : $url_part ) . $descriptor;
 					}
-					$element->setAttribute( $attr_name, implode( ', ', $updated_entries ) );
+					$this->set_dom_url_attribute( $element, $attr_name, implode( ', ', $updated_entries ) );
 					continue;
 				}
 
@@ -1402,7 +1415,7 @@ class Url_Extractor {
 				$updated_url = $should_extract_url ? $this->add_to_extracted_urls( $value ) : $this->convert_url_without_extraction( $value );
 
 				if ( ! is_null( $updated_url ) ) {
-					$element->setAttribute( $attr_name, $updated_url );
+					$this->set_dom_url_attribute( $element, $attr_name, $updated_url );
 				}
 			}
 		}
@@ -1511,7 +1524,7 @@ class Url_Extractor {
 			$href_value = $tag->getAttribute( 'href' );
 			if ( stripos( $href_value, 'data:' ) === 0 && stripos( $href_value, 'text/css' ) !== false ) {
 				$updated_href = $this->process_data_uri_css( $href_value );
-				$tag->setAttribute( 'href', $updated_href );
+				$this->set_dom_url_attribute( $tag, 'href', $updated_href );
 				// Remove href from attributes to avoid double processing
 				$attributes = array_diff( $attributes, array( 'href' ) );
 			}
@@ -1532,7 +1545,7 @@ class Url_Extractor {
 			$feed_url         = $this->get_dom_url_attribute( $tag, 'href' );
 			$updated_feed_url = $this->add_to_extracted_urls( $feed_url );
 			if ( is_string( $updated_feed_url ) && '' !== $updated_feed_url ) {
-				$tag->setAttribute( 'href', $this->get_exported_feed_url( $feed_url, $updated_feed_url ) );
+				$this->set_dom_url_attribute( $tag, 'href', $this->get_exported_feed_url( $feed_url, $updated_feed_url ) );
 			}
 
 			// The feed URL was handled above; do not process href a second time in
@@ -1569,13 +1582,15 @@ class Url_Extractor {
 					$runtime_path = $this->convert_runtime_local_path( $attribute_value );
 
 					if ( $runtime_path !== $attribute_value ) {
-						$tag->setAttribute( $attribute_name, $runtime_path );
+						$this->set_dom_url_attribute( $tag, $attribute_name, $runtime_path );
 						continue;
 					}
 
-					if ( filter_var( $attribute_value, FILTER_VALIDATE_URL ) ) {
-						$extracted_urls[] = $attribute_value;
+					if ( ! filter_var( $attribute_value, FILTER_VALIDATE_URL ) ) {
+						// Descriptions and other non-URL metadata must keep their original text.
+						continue;
 					}
+					$extracted_urls[] = $attribute_value;
  			} else {
  				// srcset is a fair bit different from most html
  				if ( preg_match( '/srcset$/i', $attribute_name ) ) {
@@ -1608,7 +1623,7 @@ class Url_Extractor {
  						$updated_url       = $this->add_to_extracted_urls( $url_part );
  						$updated_entries[] = ( ! is_null( $updated_url ) && $updated_url !== '' ? $updated_url : $url_part ) . $descriptor;
  					}
- 					$tag->setAttribute( $attribute_name, implode( ', ', $updated_entries ) );
+					$this->set_dom_url_attribute( $tag, $attribute_name, implode( ', ', $updated_entries ) );
  					continue; // Srcset fully handled above; skip the generic str_replace loop.
  				} else {
  					$extracted_urls[] = $attribute_value;
@@ -1630,7 +1645,7 @@ class Url_Extractor {
 						}
 					}
 				}
-				$tag->setAttribute( $attribute_name, $attribute_value );
+				$this->set_dom_url_attribute( $tag, $attribute_name, $attribute_value );
 			}
 		}
 	}
@@ -2038,7 +2053,8 @@ class Url_Extractor {
 			// and would otherwise leak the WordPress origin URL in the static export.
 			$this->replace_origin_urls_in_data_attributes( $xpath );
 
-			// handle 'style' tag differently, since we need to parse the content.
+			// Process only actual style elements. Scanning serialized HTML for style
+			// tags can mistake text in two different attributes for a CSS block.
 			$parse_inline_style = apply_filters( 'ss_parse_inline_style', true );
 
 			if ( $parse_inline_style ) {
@@ -2169,30 +2185,8 @@ class Url_Extractor {
 		}
 
 		$html = $this->restore_fragments( $this->restore_attributes( $html ), $fragments );
-		$html = apply_filters( 'ss_html_after_restored_attributes', $html, $this );
 
-		// Use regex to double-check <style> attributes for things like @font-face URLs.
-		$origin_host = Util::origin_host();
-
-		if ( strpos( $html, $origin_host ) !== false ) {
-			$_result = preg_replace_callback(
-				'/<style\b[^>]*>(.*?)<\/style>/is',
-				function ( $style_match ) use ( $origin_host ) {
-					if ( strpos( $style_match[1], $origin_host ) === false ) {
-						return $style_match[0];
-					}
-					$updated_css = $this->extract_and_replace_urls_in_css( $style_match[1] );
-
-					return str_replace( $style_match[1], $updated_css, $style_match[0] );
-				},
-				$html
-			);
-			if ( null !== $_result ) {
-				$html = $_result;
-			}
-		}
-
-		return $html;
+		return apply_filters( 'ss_html_after_restored_attributes', $html, $this );
 	}
 
 	/**
@@ -2332,8 +2326,8 @@ REGEX;
 	}
 
 	private function replace_active_css_urls( $text, $charset, $escaped_origin, $fix_entities ) {
-		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
-
+		// Style elements are raw text. Only decode individual URLs, since
+		// decoding the stylesheet can introduce a literal closing style tag.
 		// Pass 1: Handle url(...) constructs with quoted or unquoted values, including relative URLs.
 		// Pattern breakdown:
 		// - url( optional whitespace
@@ -2360,26 +2354,17 @@ REGEX;
 					$raw   = isset( $m['unquoted'] ) ? $m['unquoted'] : '';
 				}
 
-				$raw   = trim( $raw );
-				$val   = $raw;
+				$val = html_entity_decode( $this->restore_attributes( trim( $raw ) ), ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
 
-				if ( $quote === '' && $raw !== '' ) {
-					$first_char = $raw[0];
-					$last_char  = substr( $raw, -1 );
+				if ( $quote === '' && $val !== '' ) {
+					$first_char = $val[0];
+					$last_char  = substr( $val, -1 );
 
 					if ( ( $first_char === '"' || $first_char === "'" ) && $last_char === $first_char ) {
 						$quote = $first_char;
-						$val   = substr( $raw, 1, -1 );
-					} else if ( 0 === strpos( $raw, 'APOS_PLACEHOLDER' ) && substr( $raw, -16 ) === 'APOS_PLACEHOLDER' ) {
-						$quote = "'";
-						$val   = substr( $raw, 16, -16 );
-					} else if ( 0 === strpos( $raw, 'QUOTE_PLACEHOLDER' ) && substr( $raw, -17 ) === 'QUOTE_PLACEHOLDER' ) {
-						$quote = '"';
-						$val   = substr( $raw, 17, -17 );
+						$val   = trim( substr( $val, 1, -1 ) );
 					}
 				}
-
-				$val = html_entity_decode( $this->restore_attributes( trim( $val ) ), ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, $charset );
 
 				// Skip data URIs or empty
 				if ( $val === '' || stripos( $val, 'data:' ) === 0 ) {
@@ -2392,11 +2377,7 @@ REGEX;
 				}
 
 				// Reconstruct preserving original quote style if present
-				if ( $quote === '"' || $quote === "'" ) {
-					return 'url(' . $quote . $updated . $quote . ')';
-				}
-
-				return 'url(' . $updated . ')';
+				return 'url(' . $quote . $this->encode_url_angle_brackets( $updated ) . $quote . ')';
 			},
 			$text
 		);
@@ -2411,7 +2392,7 @@ REGEX;
 				$matched_url = $m[0];
 				$updated     = $this->add_to_extracted_urls( $matched_url );
 
-				return $updated ?: $matched_url;
+				return $this->encode_url_angle_brackets( $updated ?: $matched_url );
 			},
 			$text
 		);
@@ -2419,67 +2400,54 @@ REGEX;
 			$text = $_result;
 		}
 
-		// Pass 3: Fix HTML numeric entities used inside CSS content strings (e.g., content: "&#61710;" from Elementor/EAEL)
-		// Browsers do not decode HTML entities inside CSS. Convert these to proper CSS escapes like \f10e.
-		if ( $fix_entities ) {
-			$text = $this->convert_css_content_entities_to_escapes( $text );
+		if ( $fix_entities && false !== strpos( $text, '&#' ) ) {
+			$text = $this->normalize_css_content_entities( $text, $charset );
 		}
 
 		return $text;
 	}
 
 	/**
-	 * Convert HTML numeric entities within CSS content property string literals
-	 * into CSS escape sequences so icon fonts (e.g., Font Awesome) render correctly.
-	 *
-	 * Examples:
-	 *   content: "&#61710;"  => content: "\f10e"
-	 *   content: '\xF10E'    => unchanged
-	 *   content: "\f10e"    => unchanged
-	 *
-	 * Supports both decimal (&#61710;) and hexadecimal (&#xF10E; / &#Xf10e;).
+	 * Preserve icon glyphs in quoted CSS content strings. Keep ASCII syntax
+	 * encoded as CSS escapes so it cannot form HTML or terminate the string.
 	 */
-	private function convert_css_content_entities_to_escapes( string $css ): string {
-		// Only process quoted values of the content property to avoid false positives
+	private function normalize_css_content_entities( string $css, string $charset ): string {
+		$use_utf8 = function_exists( 'mb_chr' ) && 0 === strcasecmp( $charset, 'UTF-8' );
+
 		return preg_replace_callback(
-			'/(content\s*:\s*)(["\'])((?:\\\\.|(?!\2).)*?)(\2)/is',
-			function ( $m ) {
-				$prefix = $m[1];
-				$quote  = $m[2];
-				$value  = $m[3];
-
-				// If value already contains a CSS escape (e.g., \f10e), leave those intact
-				// Convert hex entities first: &#xHHHH; or &#Xhhhh;
+			'/(content\s*:\s*)(["\'])((?:\\\\.|(?!\2).)*?)\2/is',
+			static function ( $m ) use ( $use_utf8 ) {
+				$quote = $m[2];
 				$value = preg_replace_callback(
-					'/&#x([0-9a-fA-F]+);/i',
-					function ( $hm ) {
-						$hex = strtolower( $hm[1] );
-
-						// Ensure it is prefixed with a single backslash as a CSS escape
-						return '\\' . $hex;
-					},
-					$value
-				);
-
-				// Convert decimal entities: &#DDDDD;
-				$value = preg_replace_callback(
-					'/&#([0-9]+);/',
-					function ( $dm ) {
-						$dec = (int) $dm[1];
-						if ( $dec <= 0 ) {
-							return $dm[0];
+					'/&#(?:x([a-f0-9]+)|([0-9]+));/i',
+					static function ( $entity ) use ( $quote, $use_utf8 ) {
+						$code = '' !== $entity[1] ? hexdec( $entity[1] ) : (int) $entity[2];
+						if ( $code <= 0 || $code > 0x10ffff ) {
+							return $entity[0];
 						}
-						$hex = dechex( $dec );
 
-						return '\\' . strtolower( $hex );
+						// A quote is literal only inside the opposite kind of quotes.
+						if ( ( 39 === $code && '"' === $quote ) || ( 34 === $code && "'" === $quote ) ) {
+							return chr( $code );
+						}
+						if ( $use_utf8 && $code >= 128 ) {
+							$glyph = mb_chr( $code, 'UTF-8' );
+							if ( false !== $glyph ) {
+								return $glyph;
+							}
+						}
+
+						// CSS consumes the space after a hex escape. Supply one so
+						// subsequent whitespace and hex digits stay in the string.
+						return sprintf( '\\%x ', $code );
 					},
-					$value
+					$m[3]
 				);
 
-				return $prefix . $quote . $value . $quote;
+				return $m[1] . $quote . $value . $quote;
 			},
 			$css
-		);
+		) ?? $css;
 	}
 
 	private function extract_and_replace_urls_in_script( $text ) {

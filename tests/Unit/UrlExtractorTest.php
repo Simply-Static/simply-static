@@ -199,6 +199,31 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertStringContainsString( "url('https://static.example.test/single.png')", $extractor->get_body() );
 	}
 
+	public function test_inline_styles_rewrite_font_urls_without_decoding_markup(): void {
+		$html      = '<style>@font-face{src:url("https://example.test/fonts/site.woff2?a=1&amp;b=2")}'
+			. '.label{--text:"&#60;/style&#62;&#60;em&#62;"}'
+			. '.label:before{content:"&#x3c;em&#62;&#34;"}'
+			. '.icon{background:url("https://external.test/icon.svg#&lt;/style&gt;")}</style>';
+		$extractor = $this->extractor( 'html', $html );
+		$urls      = $extractor->extract_and_update_urls();
+		$body      = $extractor->get_body();
+
+		self::assertContains( 'https://example.test/fonts/site.woff2', $urls );
+		self::assertStringContainsString( 'url("https://static.example.test/fonts/site.woff2?a=1&b=2")', $body );
+		self::assertStringContainsString( '--text:"&#60;/style&#62;&#60;em&#62;"', $body );
+		self::assertStringContainsString( 'content:"\3c em\3e \22 "', $body );
+		self::assertStringContainsString( 'url("https://external.test/icon.svg#%3C/style%3E")', $body );
+		self::assertSame( 1, substr_count( $body, '</style>' ) );
+	}
+
+	public function test_css_content_escapes_preserve_following_spaces_and_hex_characters(): void {
+		$extractor = $this->extractor( 'css', '.label::before{content:"A &#38; B &#x3c;em&#62;"}', 'label.css' );
+		$extractor->extract_and_update_urls();
+
+		// The first space terminates the escape. The second belongs to the label.
+		self::assertSame( '.label::before{content:"A \26  B \3c em\3e "}', $extractor->get_body() );
+	}
+
 	public function test_html_restores_distinct_svg_data_uris_with_multi_digit_indexes(): void {
 		$rules = array();
 		foreach ( range( 0, 14 ) as $index ) {
@@ -496,6 +521,79 @@ final class UrlExtractorTest extends UnitTestCase {
 		self::assertFalse( $avatar->hasAttribute( 'data-note' ) );
 		self::assertFalse( $reply->hasAttribute( 'data-note' ) );
 		self::assertStringContainsString( '<p>Thanks! ' . $comment . '</p>', $body );
+	}
+
+	/**
+	 * @dataProvider htmlEntityFilterProvider
+	 */
+	public function test_style_delimiters_in_comment_urls_cannot_turn_text_into_markup( bool $preserve, bool $decode ): void {
+		add_filter( 'ss_extract_html_preserve_attributes', $preserve ? '__return_true' : '__return_false' );
+		add_filter( 'simply_static_decode_final_html', $decode ? '__return_true' : '__return_false' );
+
+		$html      = '<p><a href="https://external.test/?x=&lt;!--&lt;style&gt;--&gt;">Link</a>'
+			. ' example.test &lt;em&gt;example&lt;/em&gt; '
+			. '<q cite="https://external.test/?y=&lt;!--&lt;/style&gt;--&gt;">Quote</q></p>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$body = $extractor->get_body();
+		self::assertStringContainsString( '&lt;em&gt;example&lt;/em&gt;', $body );
+		self::assertDoesNotMatchRegularExpression( '/(?:href|cite)="[^"]*[<>]/', $body );
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadHTML( $body ) );
+		self::assertSame( 0, $document->getElementsByTagName( 'em' )->length );
+		$href = $document->getElementsByTagName( 'a' )->item( 0 )->getAttribute( 'href' );
+		$cite = $document->getElementsByTagName( 'q' )->item( 0 )->getAttribute( 'cite' );
+		self::assertSame( 'https://external.test/?x=<!--<style>-->', rawurldecode( $href ) );
+		self::assertSame( 'https://external.test/?y=<!--</style>-->', rawurldecode( $cite ) );
+	}
+
+	/** @return array<string,array{bool,bool}> */
+	public function htmlEntityFilterProvider(): array {
+		return array(
+			'both enabled'          => array( true, true ),
+			'preservation disabled' => array( false, true ),
+			'final decode disabled' => array( true, false ),
+			'both disabled'         => array( false, false ),
+		);
+	}
+
+	public function test_local_and_external_image_urls_keep_angle_brackets_encoded(): void {
+		$marker    = '&#060;!--&#x3c;sample&#x3e;--&#062;';
+		$html      = '<img src="/photo.jpg#' . $marker . '" srcset="/photo.jpg 1x, https://external.test/image.jpg#' . $marker . ' 2x">';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$body = $extractor->get_body();
+		self::assertDoesNotMatchRegularExpression( '/(?:src|srcset)="[^"]*[<>]/', $body );
+		$document = new \DOMDocument();
+		self::assertTrue( $document->loadHTML( $body ) );
+		$image = $document->getElementsByTagName( 'img' )->item( 0 );
+		self::assertSame( 'https://static.example.test/photo.jpg#<!--<sample>-->', rawurldecode( $image->getAttribute( 'src' ) ) );
+		self::assertSame( 'https://static.example.test/photo.jpg 1x, https://external.test/image.jpg#<!--<sample>--> 2x', rawurldecode( $image->getAttribute( 'srcset' ) ) );
+	}
+
+	public function test_angle_brackets_are_url_encoded_only_in_urls(): void {
+		$html      = '<meta name="description" content="Use &lt;q&gt; to quote text">'
+			. '<div data-background="https://example.test/image.jpg#&lt;one&gt;"></div>';
+		$extractor = $this->extractor( 'html', $html );
+		$extractor->extract_and_update_urls();
+
+		$body = $extractor->get_body();
+		self::assertStringContainsString( 'content="Use &lt;q&gt; to quote text"', $body );
+		self::assertStringContainsString( 'data-background="https://static.example.test/image.jpg#%3Cone%3E"', $body );
+	}
+
+	public function test_style_delimiters_in_serialized_attributes_do_not_trigger_css_processing(): void {
+		// Simulate a filter returning literal angle brackets regardless of the libxml version.
+		$html = '<p title="<style>">example.test url(/sample.png) &lt;em&gt;</p><p title="</style>">End</p>';
+		add_filter( 'ss_dom_before_save', static function () use ( $html ) {
+			return $html;
+		} );
+
+		$extractor = $this->extractor( 'html', '<p>Text</p>' );
+		self::assertSame( array(), $extractor->extract_and_update_urls() );
+		self::assertSame( $html, $extractor->get_body() );
 	}
 
 	public function test_serialized_attributes_cannot_request_preserved_page_content(): void {
