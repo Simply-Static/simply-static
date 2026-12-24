@@ -1,6 +1,6 @@
 {
   "name": "simplystatic-settings",
-  "version": "3.9.7+hotfix.1",
+  "version": "3.9.8",
   "description": "",
   "main": "build/index.js",
   "scripts": {
