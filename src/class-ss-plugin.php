@@ -423,7 +423,34 @@ class Plugin {
 		}
 
 		$this->export_start_lock_token = $token;
-		return true;
+
+		// Both the background launcher and Pro CLI take this gate before preparing
+		// scope. Page selection and atomic claims require timestamps strictly
+		// before the new start, so don't reuse the last transfer's second.
+		$ready = false;
+		try {
+			$end = Options::instance()->get_stored_archive_end_time();
+			$now = microtime( true );
+			if ( $end === Util::formatted_datetime() && ! $this->is_export_active() ) {
+				$this->wait_for_next_second( $now );
+				if ( Util::formatted_datetime() <= $end ) {
+					return false;
+				}
+			}
+
+			$ready = true;
+			return true;
+		} finally {
+			// Callers only release the gate after a successful acquisition.
+			if ( ! $ready ) {
+				$this->release_export_start_lock();
+			}
+		}
+	}
+
+	/** Wait only for the remaining fraction of the colliding second. */
+	protected function wait_for_next_second( $now ) {
+		usleep( (int) ceil( ( floor( $now ) + 1 - $now ) * 1000000 ) );
 	}
 
 	/** Release the export start gate when it is still owned by this request. */

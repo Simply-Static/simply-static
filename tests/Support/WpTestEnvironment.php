@@ -106,6 +106,9 @@ final class WpTestEnvironment {
 	/** @var int */
 	public static $current_blog_id = 1;
 
+	/** @var string */
+	public static $current_time;
+
 	/** @var int[] */
 	public static $blog_stack = array();
 
@@ -165,6 +168,7 @@ final class WpTestEnvironment {
 		self::$doing_ajax       = false;
 		self::$rest_endpoint    = false;
 		self::$current_blog_id  = 1;
+		self::$current_time     = '2026-07-12 12:00:00';
 		self::$blog_stack       = array();
 		self::$multisite        = false;
 		self::$home_url         = 'https://example.test';

@@ -353,7 +353,8 @@ function wp_style_is( $handle, $status = 'enqueued' ) {
 }
 
 function wp_generate_uuid4() {
-	return '00000000-0000-4000-8000-000000000001';
+	static $id = 0;
+	return sprintf( '00000000-0000-4000-8000-%012d', ++$id );
 }
 
 function wp_is_uuid( $uuid, $version = null ) {
@@ -662,7 +663,7 @@ function wp_is_stream( $path ) {
 }
 
 function current_time( $format ) {
-	return '2026-07-12 12:00:00';
+	return WpEnv::$current_time;
 }
 
 function get_bloginfo( $show = '' ) {
