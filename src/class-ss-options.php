@@ -255,6 +255,12 @@ class Options {
 		return is_array( $options ) && $options ? self::with_default_destination( $options ) : array();
 	}
 
+	/** Read the previous worker's completion even if this request booted before it finished. */
+	public function get_stored_archive_end_time() {
+		$stored = $this->load_current_options_for_merge( is_network_admin() );
+		return $stored['archive_end_time'] ?? null;
+	}
+
 	/**
 	 * Load the latest database value before merging dirty keys.
 	 *

@@ -9,6 +9,7 @@ use Simply_Static\Background_Process;
 use Simply_Static\Multisite;
 use Simply_Static\Options;
 use Simply_Static\Pause_Exception;
+use Simply_Static\Plugin;
 use Simply_Static\Tests\Support\UnitTestCase;
 use Simply_Static\Tests\Support\WpTestEnvironment as WpEnv;
 
@@ -432,6 +433,25 @@ final class ArchiveFailureLifecycleHarness extends Archive_Creation_Job {
 	}
 }
 
+final class ExportStartPluginHarness extends Plugin {
+	public $waits = 0;
+	public $advance_clock = true;
+
+	public function __construct( ArchiveCreationJobHarness $job ) {
+		$this->archive_creation_job = $job;
+	}
+
+	protected function wait_for_next_second( $now ) {
+		++$this->waits;
+		if ( ! get_option( self::EXPORT_START_LOCK_OPTION ) || $this->acquire_export_start_lock() ) {
+			throw new \RuntimeException( 'Lost exclusive ownership while waiting.' );
+		}
+		if ( $this->advance_clock ) {
+			WpEnv::$current_time = '2026-07-12 12:00:01';
+		}
+	}
+}
+
 final class ArchiveCreationJobTest extends UnitTestCase {
 
 	/** @var Options */
@@ -530,6 +550,75 @@ final class ArchiveCreationJobTest extends UnitTestCase {
 		self::assertNotEmpty( $this->options->get( 'archive_deploy_id' ) );
 		self::assertNull( $this->options->get( 'archive_name' ) );
 		self::assertSame( array( 'setup', 'fetch_urls' ), $this->options->get( 'archive_task_list' ) );
+	}
+
+	/** @dataProvider consecutive_export_provider */
+	public function test_update_after_single_starts_after_previous_transfer( string $requested_at, int $waits ): void {
+		add_filter( 'simplystatic.archive_creation_job.task_list', static function () {
+			return array( 'setup' );
+		} );
+		$single = new ExportStartPluginHarness( $this->job );
+		self::assertTrue( $single->run_static_export( 1, 'export', static function () {
+			update_option( 'simply-static-use-single', '10' );
+		} ) );
+		self::assertSame( 0, $single->waits );
+		$deploy_id = $this->options->get( 'archive_deploy_id' );
+		$this->job->finish_for_test();
+		$end = $this->options->get( 'archive_end_time' );
+		self::assertSame( '2026-07-12 12:00:00', $end );
+
+		WpEnv::$current_time = $requested_at;
+		$job = new ArchiveCreationJobHarness( Options::reinstance() );
+		$update = new ExportStartPluginHarness( $job );
+		self::assertTrue( $update->run_static_export( 1, 'update', static function () use ( $end ) {
+			self::assertGreaterThan( $end, WpEnv::$current_time );
+			delete_option( 'simply-static-use-single' );
+		} ) );
+		$stored = get_option( Plugin::SLUG );
+		self::assertNotSame( $deploy_id, $stored['archive_deploy_id'] );
+		self::assertSame( 'update', $stored['generate_type'] );
+		self::assertSame( '2026-07-12 12:00:01', $stored['archive_start_time'] );
+		self::assertNull( $stored['archive_end_time'] );
+		self::assertSame( 1, $job->dispatch_calls );
+		self::assertSame( $waits, $update->waits );
+		self::assertFalse( get_option( Plugin::EXPORT_START_LOCK_OPTION ) );
+	}
+
+	public function consecutive_export_provider(): array {
+		return array(
+			'same second' => array( '2026-07-12 12:00:00', 1 ),
+			'later start' => array( '2026-07-12 12:00:01', 0 ),
+		);
+	}
+
+	public function test_direct_cli_gate_reads_persisted_end_even_when_options_predate_completion(): void {
+		$plugin = new ExportStartPluginHarness( $this->job );
+		WpEnv::$options[ Plugin::SLUG ]['archive_end_time'] = WpEnv::$current_time;
+		self::assertTrue( $plugin->acquire_export_start_lock() );
+		self::assertSame( '2026-07-12 12:00:01', WpEnv::$current_time );
+		$plugin->release_export_start_lock();
+		self::assertFalse( get_option( Plugin::EXPORT_START_LOCK_OPTION ) );
+	}
+
+	public function test_contended_or_busy_start_does_not_wait_and_stalled_clock_releases_gate(): void {
+		$plugin = new ExportStartPluginHarness( $this->job );
+		WpEnv::$options[ Plugin::SLUG ]['archive_end_time'] = WpEnv::$current_time;
+		$owner = array( 'token' => 'other', 'created_at' => time() );
+		add_option( Plugin::EXPORT_START_LOCK_OPTION, $owner );
+		self::assertFalse( $plugin->acquire_export_start_lock() );
+		self::assertSame( $owner, get_option( Plugin::EXPORT_START_LOCK_OPTION ) );
+		delete_option( Plugin::EXPORT_START_LOCK_OPTION );
+
+		$this->job->paused_for_test = true;
+		self::assertFalse( $plugin->run_static_export() );
+		self::assertSame( 0, $plugin->waits );
+		$this->job->paused_for_test = false;
+		$plugin->advance_clock = false;
+		self::assertFalse( $plugin->acquire_export_start_lock() );
+		self::assertFalse( get_option( Plugin::EXPORT_START_LOCK_OPTION ) );
+		$plugin->advance_clock = true;
+		self::assertTrue( $plugin->acquire_export_start_lock() );
+		$plugin->release_export_start_lock();
 	}
 
 	public function test_full_export_gets_a_fresh_archive_name(): void {
