@@ -134,6 +134,15 @@
             "Resume": [
                 "Fortsetzen"
             ],
+            "Woo Marketplace": [
+                "Woo-Marktplatz"
+            ],
+            "By %1$s \u00b7 %2$s": [
+                "Von %1$s \u00b7 %2$s"
+            ],
+            "By %s": [
+                "Von %s"
+            ],
             "Active automatically": [
                 "Automatisch aktiv"
             ],
