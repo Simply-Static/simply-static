@@ -1,0 +1,107 @@
+WooCommerce integration artwork
+===============================
+
+These local PNGs identify the supported products in the admin. Names and
+marks belong to their owners. No affiliation or endorsement is implied.
+Marketplace credits follow the publisher under the product title as described
+at https://woocommerce.com/document/marketplace-developers-customer-overview/
+For example, the Stripe Marketplace listing credits Stripe. WordPress.org
+credits both Stripe and WooCommerce as creators of the gateway.
+https://woocommerce.com/products/stripe/
+https://wordpress.org/plugins/woocommerce-gateway-stripe/
+
+Sources and changes (1 January 2027)
+-------------------------------------
+The following licenses are the upstream package declarations. WordPress.org
+directory art is subject to its plugin guidelines, sections 1 and 2.
+https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/
+GPL texts are in ../../license.txt (v2) and GPL-3.0.txt (v3). A plus sign
+permits later versions. Trademark rights remain with their owners.
+
+sswc-advanced-product-fields.png
+  Studio Wombat, Advanced Product Fields (GPLv2+). First frame.
+  https://plugins.svn.wordpress.org/advanced-product-fields-for-woocommerce/assets/icon-128x128.gif
+
+studio-wombat.png
+  Studio Wombat, Shoppable Images (GPLv2+). Publisher symbol from the lower
+  left of the directory banner (140px square at 16,340). Used for Product
+  Tables, Product Search, Discounts and Quantity Manager.
+  https://plugins.svn.wordpress.org/mabel-shoppable-images-lite/assets/banner-1544x500.jpg
+  https://profiles.wordpress.org/studiowombat/
+
+sswc-bookings.png
+  WooCommerce Bookings calendar as distributed by Uncanny Automator 8.3.0
+  (GPLv3). Rasterized from the integration's SVG.
+  https://plugins.svn.wordpress.org/uncanny-automator/tags/8.3.0/src/integrations/woocommerce-bookings/img/woo-icon.svg
+
+sswc-stripe.png and sswc-smart-coupons.png
+  WooCommerce 11.4.2, copyright 2015 by the contributors (GPLv3+).
+  Stripe gateway icon and StoreApps Smart Coupons recommendation icon.
+  Rasterized the SVGs, trimming padding and adding a light background
+  to the lightbulb.
+  https://plugins.svn.wordpress.org/woocommerce/tags/11.4.2/assets/images/onboarding/icons/stripe.svg
+  https://plugins.svn.wordpress.org/woocommerce/tags/11.4.2/assets/images/marketing/woocommerce-smart-coupons.svg
+  https://plugins.svn.wordpress.org/woocommerce/tags/11.4.2/license.txt
+
+sswc-multi-currency.png
+  VillaTheme, CURCY (GPLv2+). Globe frame from the free directory icon.
+  https://plugins.svn.wordpress.org/woo-multi-currency/assets/icon-128x128.gif
+
+sswc-product-feeds.png
+  Ademti Software Ltd., copyright 2016–2026 (GPLv2+). Resized the publisher
+  logo from Say What? 2.2.6. See the license notice in say-what.php.
+  https://plugins.svn.wordpress.org/say-what/tags/2.2.6/img/logo.png
+  https://plugins.svn.wordpress.org/say-what/tags/2.2.6/say-what.php
+
+sswc-request-a-quote.png and sswc-dynamic-pricing.png
+  YITH (GPLv2+). Cropped the quote action and polo shirt illustrations
+  from the directory icons, omitting wordmarks and padding to a square.
+  Dynamic Pricing uses the archived free edition's artwork.
+  https://plugins.svn.wordpress.org/yith-woocommerce-request-a-quote/assets/icon-128x128.gif
+  https://plugins.svn.wordpress.org/yith-woocommerce-dynamic-pricing-and-discounts/assets/icon-128x128.jpg
+  https://plugins.svn.wordpress.org/yith-woocommerce-dynamic-pricing-and-discounts/tags/1.4.8/README.txt
+
+sswc-woopayments.png
+  WooPayments 11.3.2 (GPLv3+). Cropped the card and coins illustration
+  from the transactions banner onto a blue background.
+  https://plugins.svn.wordpress.org/woocommerce-payments/tags/11.3.2/assets/images/transactions-banner.svg
+
+sswc-table-rate-shipping.png
+  WooCommerce Shipping (GPLv2+). Adapted the package illustration with
+  a rate table to distinguish Table Rate Shipping.
+  https://plugins.svn.wordpress.org/woocommerce-shipping/assets/icon-256x256.png
+
+Original Simply Static pictograms (GPLv2+)
+------------------------------------------
+The following identify features where we lack redistributable product marks.
+  sswc-product-addons.png                  Shopping bag and plus
+  sswc-product-bundles.png                 Parcel
+  sswc-conditional-shipping-payments.png   Branching paths
+  sswc-extra-product-options.png           Option sliders
+  sswc-measurement-price.png               Ruler
+
+Subscriptions icon and license
+-------------------------------
+sswc-subscriptions.png
+  Automattic, @automattic/data-stores 3.2.2 (GPLv2+). Rasterized the
+  Subscriptions add-on picker icon on a light background. The original
+  adapts Lucide repeat at 0.875 scale.
+  https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/src/add-ons/add-ons-list.ts#L129-L136
+  https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/src/add-ons/icons/woocommerce-subscriptions.tsx
+  https://github.com/lucide-icons/lucide/blob/main/LICENSE
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

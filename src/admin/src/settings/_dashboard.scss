@@ -410,6 +410,10 @@ a.ss-site-row:hover, summary.ss-site-row:hover, .ss-settings-section > summary:h
   .ss-integration-mark .ss-icon { width: 17px; height: 17px; }
   .ss-integration-description { min-width: 0; overflow-wrap: anywhere; }
   .ss-integration-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .ss-integration-source {
+    padding: 2px 7px; border-radius: 5px;
+    background: #f1f4f7; color: var(--ss-muted); font-size: 12px; font-weight: 500; line-height: 1.4;
+  }
   .ss-integration-mode {
     display: inline-flex; align-items: center; gap: 4px; cursor: help; font-family: inherit;
     padding: 2px 7px; border: 1px solid var(--ss-border); border-radius: 999px;

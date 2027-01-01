@@ -5,7 +5,7 @@ jest.mock( '@wordpress/components', () => ( {
 jest.mock( '../components/SaveSettingsButton', () => () => null );
 jest.mock( '../context/SettingsContext', () => ( { SettingsContext: require( 'react' ).createContext( {} ) } ) );
 
-global.wp = { i18n: { __: label => label } };
+global.wp = { i18n: require( '@wordpress/i18n' ) };
 const { render, screen, within } = require( '@testing-library/react' );
 const { SettingsContext } = require( '../context/SettingsContext' );
 const { searchWorkspace } = require( '../components/WorkspaceSearch' );
@@ -148,4 +148,84 @@ it( 'shows the WooCommerce filter when the add-on is active and has visible inte
     expect( screen.getByRole( 'heading', { name: 'Google Product Feed' } ) ).toBeTruthy();
     expect( screen.getByText( 'Active automatically' ) ).toBeTruthy();
     expect( screen.queryByRole( 'heading', { name: 'Yoast' } ) ).toBeNull();
+} );
+
+// Simply_Static_WooCommerce\Integrations::cards() at 35d594f.
+const wooCards = [
+    [ 'advanced-product-fields', 'Studio Wombat' ],
+    [ 'woocommerce-product-tables', 'Studio Wombat', 'studio-wombat' ],
+    [ 'product-search-woocommerce-pro', 'Studio Wombat', 'studio-wombat' ],
+    [ 'product-addons', 'Woo · Woo Marketplace' ],
+    [ 'subscriptions', 'Woo · Woo Marketplace' ],
+    [ 'product-bundles', 'Woo · Woo Marketplace' ],
+    [ 'bookings', 'Woo · Woo Marketplace' ],
+    [ 'extra-product-options', 'ThemeComplete · CodeCanyon' ],
+    [ 'request-a-quote', 'YITH' ],
+    [ 'woocommerce-discount-pricing', 'Studio Wombat', 'studio-wombat' ],
+    [ 'woocommerce-quantity-manager-pro', 'Studio Wombat', 'studio-wombat' ],
+    [ 'dynamic-pricing', 'YITH' ],
+    [ 'multi-currency', 'VillaTheme · CodeCanyon' ],
+    [ 'smart-coupons', 'StoreApps · Woo Marketplace' ],
+    [ 'conditional-shipping-payments', 'Woo · Woo Marketplace' ],
+    [ 'table-rate-shipping', 'Woo · Woo Marketplace' ],
+    [ 'woopayments', 'Woo · Woo Marketplace' ],
+    [ 'stripe', 'Stripe · Woo Marketplace' ],
+    [ 'measurement-price', 'SkyVerge · Woo Marketplace' ],
+    [ 'product-feeds', 'Ademti Software · Woo Marketplace' ],
+];
+
+it.each( wooCards )( 'ships a local decorative mark and credits the publisher of %s', ( slug, byline, logo = 'sswc-' + slug ) => {
+    const id = 'sswc-' + slug;
+    const card = { id, name: slug, category: 'woocommerce', always_active: true, hidden: false, can_run: false };
+    global.options = { woocommerce_addon_active: '1', integration_logos_url: '/logos', integrations: { card } };
+    render( <SettingsContext.Provider value={ { settings: {} } }><IntegrationsSettings /></SettingsContext.Provider> );
+    const article = screen.getByRole( 'article' );
+    const filename = logo + '.png';
+    const img = article.querySelector( 'img' );
+    expect( img.getAttribute( 'src' ) ).toBe( '/logos/' + filename );
+    expect( img.alt ).toBe( '' );
+    expect( img.closest( '[aria-hidden="true"]' ) ).toBeTruthy();
+    expect( within( article ).getByRole( 'heading', { name: slug } ) ).toBeTruthy();
+    expect( within( article ).getByText( 'By ' + byline ) ).toBeTruthy();
+    expect( within( article ).getByText( 'Not detected' ) ).toBeTruthy();
+    expect( within( article ).queryByRole( 'checkbox' ) ).toBeNull();
+
+    const file = require( 'path' ).resolve( __dirname, '../../../../../assets/integrations', filename );
+    const png = require( 'fs' ).readFileSync( file );
+    expect( png.toString( 'hex', 0, 8 ) ).toBe( '89504e470d0a1a0a' );
+    expect( png.readUInt32BE( 16 ) ).toBeGreaterThanOrEqual( 64 );
+    expect( png.readUInt32BE( 20 ) ).toBeGreaterThanOrEqual( 64 );
+} );
+
+it.each( [
+    [ 'sswc-unknown', 'woocommerce', '1' ],
+    [ 'sswc-../../other', 'woocommerce', '1' ],
+    [ 'studio-wombat', 'woocommerce', '1' ],
+    [ 'sswc-stripe', 'utilities', '1' ],
+    [ 'sswc-stripe', 'woocommerce', '' ],
+] )( 'does not infer branding for %s in %s with add-on flag %p', ( id, category, active ) => {
+    const card = { id, category, name: 'WooCommerce Stripe Gateway', site_mode: 'headless' };
+    global.options = { woocommerce_addon_active: active, integration_logos_url: '/logos', integrations: { card } };
+    render( <SettingsContext.Provider value={ { settings: {} } }><IntegrationsSettings /></SettingsContext.Provider> );
+    const article = screen.getByRole( 'article' );
+    expect( article.querySelector( 'img, .ss-integration-source' ) ).toBeNull();
+    expect( article.querySelector( '.ss-icon-settings' ) ).toBeTruthy();
+    expect( within( article ).getByRole( 'button', { name: 'Headless' } ) ).toBeTruthy();
+} );
+
+it( 'preserves publisher and active status when the logo is unavailable or fails', () => {
+    const { fireEvent } = require( '@testing-library/react' );
+    const card = { id: 'sswc-bookings', category: 'woocommerce', always_active: true, hidden: false, active: true, can_run: true };
+    global.options = { woocommerce_addon_active: '1', whitelabel: {}, integrations: { card } };
+    const catalog = () => <SettingsContext.Provider value={ { settings: { integrations: [] } } }><IntegrationsSettings /></SettingsContext.Provider>;
+    const { rerender } = render( catalog() );
+    const article = screen.getByRole( 'article' );
+    expect( article.querySelector( 'img' ) ).toBeNull();
+    options.integration_logos_url = '/logos';
+    rerender( catalog() );
+    fireEvent.error( article.querySelector( 'img' ) );
+    expect( article.querySelector( 'img' ) ).toBeNull();
+    expect( article.querySelector( '.ss-icon-settings' ) ).toBeTruthy();
+    expect( within( article ).getByText( 'By Woo · Woo Marketplace' ) ).toBeTruthy();
+    expect( within( article ).getByText( 'Active automatically' ) ).toBeTruthy();
 } );

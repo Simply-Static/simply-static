@@ -3,7 +3,7 @@ import StudioIcon from './StudioIcon';
 import { Popover, ToggleControl } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 
-const { __ } = wp.i18n;
+const { __, sprintf } = wp.i18n;
 
 const brandedIntegrations = new Set( [
     'aio-seo', 'beaver-builder', 'borlabs-cookie', 'bricks-builder', 'burst-statistics', 'complianz', 'cookieyes', 'divi', 'elementor',
@@ -23,10 +23,48 @@ const logoAliases = new Map( [
     [ 'elementor-forms', 'elementor' ], [ 'oxygen-forms', 'oxygen-builder' ],
 ] );
 
-function IntegrationMark( { id } ) {
+// Match the add-on's registered IDs only. The Marketplace byline identifies the
+// publisher, which isn't necessarily Woo even for a "WooCommerce ..." title.
+const marketplace = __( 'Woo Marketplace', 'simply-static' );
+const woo = { publisher: 'Woo', store: marketplace };
+const wombat = { publisher: 'Studio Wombat', logo: 'studio-wombat' };
+const wooSources = new Map( [
+    [ 'sswc-advanced-product-fields', { publisher: 'Studio Wombat' } ],
+    [ 'sswc-woocommerce-product-tables', wombat ],
+    [ 'sswc-product-search-woocommerce-pro', wombat ],
+    [ 'sswc-woocommerce-discount-pricing', wombat ],
+    [ 'sswc-woocommerce-quantity-manager-pro', wombat ],
+    [ 'sswc-product-addons', woo ],
+    [ 'sswc-subscriptions', woo ],
+    [ 'sswc-product-bundles', woo ],
+    [ 'sswc-bookings', woo ],
+    [ 'sswc-conditional-shipping-payments', woo ],
+    [ 'sswc-table-rate-shipping', woo ],
+    [ 'sswc-woopayments', woo ],
+    [ 'sswc-smart-coupons', { publisher: 'StoreApps', store: marketplace } ],
+    [ 'sswc-stripe', { publisher: 'Stripe', store: marketplace } ],
+    [ 'sswc-measurement-price', { publisher: 'SkyVerge', store: marketplace } ],
+    [ 'sswc-product-feeds', { publisher: 'Ademti Software', store: marketplace } ],
+    [ 'sswc-extra-product-options', { publisher: 'ThemeComplete', store: 'CodeCanyon' } ],
+    [ 'sswc-multi-currency', { publisher: 'VillaTheme', store: 'CodeCanyon' } ],
+    [ 'sswc-request-a-quote', { publisher: 'YITH' } ],
+    [ 'sswc-dynamic-pricing', { publisher: 'YITH' } ],
+] );
+
+function IntegrationSource( { publisher, store } ) {
+    return <span className="ss-integration-source">
+        { store
+            /* translators: 1: extension publisher, 2: marketplace name. */
+            ? sprintf( __( 'By %1$s · %2$s', 'simply-static' ), publisher, store )
+            /* translators: %s: extension publisher. */
+            : sprintf( __( 'By %s', 'simply-static' ), publisher ) }
+    </span>;
+}
+
+function IntegrationMark( { id, source } ) {
     const [ failed, setFailed ] = useState( false );
-    const brand = logoAliases.get( id ) || id;
-    const showLogo = options.integration_logos_url && brandedIntegrations.has( brand ) && !failed;
+    const brand = source?.logo || logoAliases.get( id ) || id;
+    const showLogo = options.integration_logos_url && ( source || brandedIntegrations.has( brand ) ) && !failed;
     return <span className="ss-integration-mark" aria-hidden="true">
         { showLogo
             ? <img src={ options.integration_logos_url + '/' + brand + '.png' } alt=""
@@ -105,12 +143,14 @@ function IntegrationAction( { integration, settings, toggleIntegration } ) {
 
 export default function Integration( { integration, settings, toggleIntegration } ) {
     const { id, name, description } = integration;
+    const source = options.woocommerce_addon_active && integration.category === 'woocommerce' ? wooSources.get( id ) : null;
     const headlessOnly = integration.category !== 'forms' && ( integration.site_mode || integration.category ) === 'headless';
     return <article className="ss-integration">
-        <IntegrationMark id={ id } />
+        <IntegrationMark id={ id } source={ source } />
         <div className="ss-integration-description">
             <div className="ss-integration-title">
                 <h3>{ name || id }</h3>
+                { source && <IntegrationSource { ...source } /> }
                 { headlessOnly && <HeadlessBadge id={ id } /> }
             </div>
             { description && <p>{ description }</p> }
