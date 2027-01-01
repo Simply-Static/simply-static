@@ -5550,3 +5550,19 @@ msgstr "Nicht erkannt"
 #: src/admin/src/settings/components/Integration.jsx:50
 msgid "Inactive"
 msgstr "Inaktiv"
+
+#: src/admin/src/settings/components/Integration.jsx:28
+msgid "Woo Marketplace"
+msgstr "Woo-Marktplatz"
+
+#. translators: 1: extension publisher, 2: marketplace name.
+#: src/admin/src/settings/components/Integration.jsx:58
+#, js-format
+msgid "By %1$s · %2$s"
+msgstr "Von %1$s · %2$s"
+
+#. translators: %s: extension publisher.
+#: src/admin/src/settings/components/Integration.jsx:60
+#, js-format
+msgid "By %s"
+msgstr "Von %s"
