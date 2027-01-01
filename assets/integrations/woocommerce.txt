@@ -23,16 +23,18 @@ sswc-advanced-product-fields.png
   https://plugins.svn.wordpress.org/advanced-product-fields-for-woocommerce/assets/icon-128x128.gif
 
 studio-wombat.png
-  Studio Wombat, Shoppable Images (GPLv2+). Publisher symbol from the lower
-  left of the directory banner (140px square at 16,340). Used for Product
-  Tables, Product Search, Discounts and Quantity Manager.
+  Studio Wombat, Shoppable Images (Lookbook) for WooCommerce (GPLv2+).
+  Publisher symbol from the lower left of the free WordPress.org banner
+  (140px square at 16,340, resized to 128px). Used for Product Tables,
+  Product Search, Discounts and Quantity Manager. The source is directory
+  artwork from the publisher. No website or purchased product files were
+  used. See sections 1 and 7 of the publisher's terms and the directory
+  guidelines above. No separate trademark license or endorsement is claimed.
+  Banner SHA-256 928ddf35458a0df569542768fe4ff463c859d3cfb37cd0696b8c327261cdc635
   https://plugins.svn.wordpress.org/mabel-shoppable-images-lite/assets/banner-1544x500.jpg
+  https://plugins.svn.wordpress.org/mabel-shoppable-images-lite/tags/1.3.1/readme.txt
   https://profiles.wordpress.org/studiowombat/
-
-sswc-bookings.png
-  WooCommerce Bookings calendar as distributed by Uncanny Automator 8.3.0
-  (GPLv3). Rasterized from the integration's SVG.
-  https://plugins.svn.wordpress.org/uncanny-automator/tags/8.3.0/src/integrations/woocommerce-bookings/img/woo-icon.svg
+  https://www.studiowombat.com/terms-conditions/
 
 sswc-stripe.png and sswc-smart-coupons.png
   WooCommerce 11.4.2, copyright 2015 by the contributors (GPLv3+).
@@ -80,13 +82,15 @@ The following identify features where we lack redistributable product marks.
   sswc-extra-product-options.png           Option sliders
   sswc-measurement-price.png               Ruler
 
-Subscriptions icon and license
--------------------------------
-sswc-subscriptions.png
+Bookings and Subscriptions icons
+--------------------------------
+sswc-bookings.png and sswc-subscriptions.png
   Automattic, @automattic/data-stores 3.2.2 (GPLv2+). Rasterized the
-  Subscriptions add-on picker icon on a light background. The original
-  adapts Lucide repeat at 0.875 scale.
-  https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/src/add-ons/add-ons-list.ts#L129-L136
+  Calypso add-on picker icons on a light background. The originals adapt
+  Lucide calendar-check and repeat (the latter at 0.875 scale).
+  https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/package.json
+  https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/src/add-ons/add-ons-list.ts#L119-L136
+  https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/src/add-ons/icons/woocommerce-bookings.tsx
   https://github.com/Automattic/wp-calypso/blob/2f273cd968be1a8923db50dd8b67d6cb29693bce/packages/data-stores/src/add-ons/icons/woocommerce-subscriptions.tsx
   https://github.com/lucide-icons/lucide/blob/main/LICENSE
 
